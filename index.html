@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f3a5f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Viaggio">
+  <title>Viaggio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="dist/app.css">
+</head>
+<body>
+  <header id="top">
+    <h1 id="top-title">Viaggio</h1>
+    <span id="top-sub"></span>
+  </header>
+  <main id="view"></main>
+  <nav id="tabs">
+    <button data-tab="oggi"><span class="ico">☀️</span>Oggi</button>
+    <button data-tab="mappa"><span class="ico">🗺️</span>Mappa</button>
+    <button data-tab="chiedi"><span class="ico">💬</span>Chiedi</button>
+    <button data-tab="viaggio"><span class="ico">🧳</span>Viaggio</button>
+  </nav>
+  <div id="toast" hidden></div>
+  <script type="module" src="dist/app.js"></script>
+</body>
+</html>
