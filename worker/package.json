@@ -1,0 +1,21 @@
+{
+  "name": "viaggio-servizio",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "vitest run",
+    "controllo": "tsc --noEmit",
+    "giro": "node prove/giro-completo.mjs",
+    "prova-pubblicazione": "wrangler deploy --dry-run --outdir .prova"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@cloudflare/workers-types": "^5.20261211.1",
+    "http_ece": "^1.2.2",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.173.1"
+  }
+}
