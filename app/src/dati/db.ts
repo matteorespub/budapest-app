@@ -20,6 +20,8 @@ export interface Impostazioni {
   /** Claude simulato (risposte registrate, gratis). Se non è mai stato scelto: attivo finché non c'è una chiave. */
   claudeSimulato?: boolean;
   cambio: Cambio;
+  /** indirizzo del servizio in rete (Cloudflare), scritto in Impostazioni (fetta 3); il collegamento lo usa la fetta 5 */
+  servizioUrl?: string;
 }
 
 export const PREDEFINITE: Impostazioni = {

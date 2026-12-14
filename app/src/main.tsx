@@ -3,7 +3,8 @@ import { useEffect, useState } from 'preact/hooks';
 import '@fontsource-variable/geist';
 import './ui/stile.css';
 import { Icone } from './ui/icone';
-import { Cerca, Strumenti } from './schermate/aree';
+import { Cerca } from './schermate/aree';
+import { Strumenti } from './schermate/strumenti';
 import { Prepara } from './schermate/prepara';
 import { Adesso, Benvenuto } from './schermate/adesso';
 import { Unisciti } from './schermate/home';
@@ -97,7 +98,7 @@ function App() {
   if (rotta === 'unisciti') return <div class="app"><main class="senza-schede"><Unisciti /></main></div>;
   const cartolina = rotta === 'adesso' && !!dati.viaggio;
   const giornoPrep = rotta === 'prepara'; // Prepara ha la sua testata, con le quattro tappe
-  const propriaTesta = giornoPrep || rotta === 'crea'; // anche Crea (dal prototipo "nuovo")
+  const propriaTesta = giornoPrep || (['crea', 'strumenti', 'impostazioni'] as Rotta[]).includes(rotta); // anche Crea (dal prototipo "nuovo"), Strumenti e Impostazioni (fetta 3)
   const mappaPiena = rotta === 'prepara' && hash.includes('/mappa/');
   const titolo = rotta === 'crea' ? (dati.viaggio ? 'Il viaggio' : 'Nuovo viaggio') : area ? area.nome : 'Impostazioni';
   const sub = rotta === 'crea' ? 'Si salva a ogni passo' : area ? area.sub : 'Chiave, livello, spesa, tema';
@@ -119,12 +120,12 @@ function App() {
       <main class={rotta === 'impostazioni' || rotta === 'crea' ? 'senza-schede' : cartolina ? 'con-cartolina' : undefined}>
         {cartolina && false && <a class="tondo" href="#/impostazioni" aria-label="Impostazioni" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 44px);right:16px;background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.25);box-shadow:none"><Icone.impostazioni /></a>}
         {guasto && <div class="esito warn" role="alert" style="margin:4px 2px 8px;position:relative;z-index:6"><i />{guasto}</div>}
-        {rotta === 'adesso' && dati.viaggio && <Adesso dati={tutto} salva={salva} imp={imp} />}
+        {rotta === 'adesso' && dati.viaggio && <Adesso dati={tutto} salva={salva} imp={imp} percorso={hash} />}
         {rotta === 'crea' && <Crea passo={passo} dati={tutto} imp={imp} salva={salva} />}
         {rotta === 'prepara' && <Prepara dati={tutto} imp={imp} percorso={hash} />}
         {rotta === 'cerca' && <Cerca />}
-        {rotta === 'strumenti' && <Strumenti key={imp.cambio.ftPerEuro} imp={imp} onCambio={(n) => salva((i) => ({ ...i, cambio: { ftPerEuro: n, data: new Date().toISOString().slice(0, 10), fonte: 'inserito a mano' } }))} />}
-        {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} dati={tutto} />}
+        {rotta === 'strumenti' && <Strumenti dati={tutto} imp={imp} salva={salva} percorso={hash} />}
+        {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} dati={tutto} indietro={hashCompleto.startsWith('#/impostazioni') ? `#/${daDove}` : hashCompleto} />}
       </main>
       {rotta !== 'impostazioni' && rotta !== 'crea' && !mappaPiena && (
         <div class="schede">

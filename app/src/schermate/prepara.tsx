@@ -45,7 +45,7 @@ const giornoDi = (d: Date, fuso: string) => new Intl.DateTimeFormat('en-CA', { t
 
 type Stato = Pick<CtxPrepara, 'luoghi' | 'idee' | 'piano' | 'chiar' | 'chiarParco' | 'risposte' | 'bozza' | 'meteo' | 'criteri' | 'risposteDelPiano' | 'fuori'>;
 
-function useCtx(dati: Dati, imp: Impostazioni): CtxPrepara | null {
+export function useCtx(dati: Dati, imp: Impostazioni): CtxPrepara | null {
   const [s, setS] = useState<Stato | null>(null);
   const v = dati.viaggio;
   const dest = v ? DESTINAZIONI.find((d) => d.id === v.destinazione) ?? null : null;

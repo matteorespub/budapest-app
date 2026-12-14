@@ -3,7 +3,7 @@
 
 const FOTO: [RegExp, string][] = [
   [/parlament|orsz[aá]gh[aá]z/i, 'parlamento'], [/basilica|szent istv/i, 'basilica'], [/bastion|hal[aá]szb/i, 'bastione'],
-  [/castell|palazzo reale|galleria nazionale/i, 'castello'], [/ponte delle catene|l[aá]nch[ií]d/i, 'catene'], [/gell[eé]rt/i, 'gellert'],
+  [/castell|palazzo reale|galleria nazionale/i, 'castello'], [/ponte delle catene|l[aá]nch[ií]d|crociera/i, 'catene'], [/gell[eé]rt/i, 'gellert'],
   [/mercato centrale|v[aá]s[aá]rcsarnok/i, 'mercato'], [/v[oö]r[oö]smarty|mercatin|natale|avvento/i, 'natale'], [/opera/i, 'opera'],
   [/sinagog|doh[aá]ny/i, 'sinagoga'], [/sz[eé]chenyi/i, 'szechenyi'], [/szimpla|ruin bar/i, 'szimpla'], [/belle arti|sz[eé]pm/i, 'belle'],
 ];

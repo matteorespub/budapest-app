@@ -28,7 +28,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,woff2,jpg}'], // jpg: le foto dei luoghi anche senza rete (fetta 3)
         // nessuna regola runtimeCaching: le chiamate a Claude e ai servizi esterni non passano mai dalla cache.
         // Se un giorno se ne aggiunge una, deve escludere api.anthropic.com.
         navigateFallback: 'index.html',

@@ -1,103 +1,28 @@
-import { inOrdine } from '../motore/prenotazioni';
-import { Assistente } from '../ui/componenti';
-import { Mezzi, iconaMezzo } from '../ui/icone';
-import { DESTINAZIONI } from '../motore/destinazioni';
-import { catena } from '../motore/catena';
-import { controllaCatena } from '../motore/logistica';
-import { contoAllaRovescia, oraIn, giornoIn, dataBreve, notti, istante } from '../motore/date';
-import { Cartolina } from './crea';
+// Adesso: prima della partenza la Home con la cartolina (fetta 1); durante il viaggio la giornata, uno stato alla volta (fetta 3).
 import { HomePrima, primaDellaPartenza } from './home';
-import type { Salva } from '../main';
+import { Giornata, leggiProva, Selettore } from './giornata';
+import { useCtx } from './prepara';
+import { simulatoAttivo } from '../ai/simulato';
+import type { Salva, Dati } from '../main';
 import type { Impostazioni } from '../dati/db';
 export { Benvenuto } from './home';
-import type { Dati } from '../main';
 
-/** Home prima della partenza: cartolina, conto alla rovescia, primo passo. */
-export function Adesso(p: { dati: Dati; salva: Salva; imp: Impostazioni }) {
-  // prima della partenza: la Home con cartolina e primo passo (fetta 1). Durante il viaggio: fetta 3.
-  if (primaDellaPartenza(p.dati)) return <HomePrima dati={p.dati} salva={p.salva} imp={p.imp} />;
-  const v = p.dati.viaggio!;
-  const dest = DESTINAZIONI.find((d) => d.id === v.destinazione)!;
-  const c = catena(v, dest, p.dati.prenotazioni, p.dati.tratte);
-  const problemi = controllaCatena(c);
-  const adesso = new Date();
-  const prossima = c.find((t) => new Date(t.partenza) > adesso);
-  const inizio = c[0] ? new Date(c[0].partenza) : istante(v.dal, '08:00', dest.fuso);
-  const conto = contoAllaRovescia(adesso, inizio, dest.fuso);
-  const fine = istante(v.al, '23:59', dest.fuso);
-  const inViaggio = !conto && adesso <= fine;
-  const giorno = inViaggio ? Math.min(notti(v.dal, new Intl.DateTimeFormat('en-CA', { timeZone: dest.fuso }).format(adesso)) + 1, notti(v.dal, v.al) + 1) : 0;
-  const confermate = inOrdine(p.dati.prenotazioni.filter((x) => x.confermata));
-  const mancano: string[] = [];
-  if (!confermate.some((x) => x.tipo === 'volo' || x.tipo === 'treno')) mancano.push('il viaggio di andata e ritorno');
-  if (!v.alloggio?.nome && !confermate.some((x) => x.tipo === 'alloggio')) mancano.push("l'alloggio");
-  return (
-    <>
-      <div class="nv"><div class="pg"><Cartolina viaggio={v} sopra={conto ? `si parte tra ${conto.numero} ${conto.unita}` : inViaggio ? `Giorno ${giorno} di ${notti(v.dal, v.al) + 1}` : 'Viaggio concluso'} /></div></div>
-      <div class="foglio">
-        {prossima && (
-          <>
-            <div class="etq" style="margin-top:4px">{c.indexOf(prossima) === 0 ? 'Il primo passo' : 'Il prossimo passo'}</div>
-            <PassoCard t={prossima} fuso={(prossima.fusi ?? [dest.fuso])[0]} />
-          </>
-        )}
-        {!prossima && !inViaggio && conto && (
-          <><div class="etq" style="margin-top:4px">Il primo passo</div>
-            <div class="card"><div class="t1">Partenza {dataBreve(v.dal)}</div><div class="t2">Aggiungete come arrivate per vedere qui il primo passo.</div></div></>
-        )}
-        {inViaggio && <Assistente tipo="guida" ruolo="vi accompagna durante la giornata">Siete a {dest.nome}. La giornata passo per passo arriva con la fetta 3; intanto trovate qui il prossimo spostamento.</Assistente>}
-        {problemi.length > 0 && (
-          <div class="card" style="margin-top:12px;border-color:var(--warn)">
-            <div class="t1">Da sistemare</div>
-            {problemi.map((x) => <div class="avviso grave"><i />{x.testo}</div>)}
-            <a class="pic" href="#/crea/3" style="margin-top:10px">Apri la logistica</a>
-          </div>
-        )}
-        {mancano.length > 0 && (
-          <div class="card" style="margin-top:12px">
-            <div class="t1">Manca ancora {mancano.join(' e ')}</div>
-            <a class="pic" href="#/crea/2" style="margin-top:10px">Aggiungi</a>
-          </div>
-        )}
-        <div class="etq">Il viaggio</div>
-        <div class="card">
-          {c.length === 0 && <p class="t2" style="margin:0">Nessuno spostamento ancora.</p>}
-          {c.map((t) => {
-            const I = iconaMezzo(t.mezzo); const [fp, fa] = t.fusi ?? [dest.fuso, dest.fuso];
-            return (
-              <div class="tratta">
-                <div class="ora num">{oraIn(new Date(t.partenza), fp)}<span>{giornoIn(new Date(t.partenza), fp)}</span></div>
-                <div style="flex:1;min-width:0">
-                  <div class="riga" style="gap:8px"><span style="width:18px;height:18px;flex:none"><I /></span><span class="t1">{t.da} › {t.a}</span></div>
-                  <div class="t2">arrivo {oraIn(new Date(t.arrivo), fa)}{t.note ? ` · ${t.note}` : ''}</div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-        {(v.alloggio?.nome || v.alloggio?.indirizzo) && (
-          <div class="card pren" style="margin-top:12px">
-            <div class="ico"><Mezzi.alloggio /></div>
-            <div><div class="t1">{v.alloggio.nome ?? 'Alloggio'}</div><div class="t2">{v.alloggio.indirizzo ?? ''}</div></div>
-          </div>
-        )}
-        {confermate.length > 0 && <div class="etq">Prenotazioni</div>}
-        {confermate.map((x) => <div class="card pren"><div class="t1">{x.titolo}</div></div>)}
-        <a class="btn sec" href="#/crea/1" style="margin-top:18px;text-decoration:none">Modifica il viaggio</a>
-      </div>
-    </>
-  );
+export function Adesso(p: { dati: Dati; salva: Salva; imp: Impostazioni; percorso?: string }) {
+  const hash = p.percorso ?? location.hash;
+  const anteprima = simulatoAttivo(p.imp);
+  // il selettore d'ora di prova (solo anteprima/simulato) porta nella giornata anche prima di partire
+  if ((!anteprima || !leggiProva(hash)) && primaDellaPartenza(p.dati)) {
+    return <>
+      <HomePrima dati={p.dati} salva={p.salva} imp={p.imp} />
+      {anteprima && <ProvaPrima dati={p.dati} imp={p.imp} />}
+    </>;
+  }
+  return <Giornata dati={p.dati} imp={p.imp} salva={p.salva} hash={hash} />;
 }
 
-function PassoCard(p: { t: import('../motore/logistica').Tratta; fuso: string }) {
-  const I = iconaMezzo(p.t.mezzo);
-  return (
-    <div class="card pren">
-      <div class="ico"><I /></div>
-      <div style="flex:1">
-        <div class="t1">{p.t.da} › {p.t.a}</div>
-        <div class="t2">{giornoIn(new Date(p.t.partenza), p.fuso)}, partenza alle <b class="num">{oraIn(new Date(p.t.partenza), p.fuso)}</b>{p.t.note ? ` · ${p.t.note}` : ''}</div>
-      </div>
-    </div>
-  );
+/** In anteprima, sotto la Home: provate la giornata scegliendo giorno e ora. */
+function ProvaPrima(p: { dati: Dati; imp: Impostazioni }) {
+  const ctx = useCtx(p.dati, p.imp);
+  if (!ctx) return null;
+  return <div class="gd" style="margin:0 -16px;padding-bottom:12px"><Selettore v={ctx.v} ctx={ctx} data={ctx.v.dal} t={0} prova={false} /></div>;
 }

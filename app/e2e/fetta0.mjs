@@ -47,7 +47,8 @@ for (const a of ['prepara', 'cerca', 'strumenti']) {
   ok(`scheda ${a}`, (await p.getAttribute(`nav a[href="#/${a}"]`, 'aria-current')) === 'page');
   await foto(`A-${a}`);
 }
-// valuta
+// valuta (fetta 3: ogni strumento nella sua pagina; il cambio a mano si apre con "Inserisci a mano")
+await p.click('a[href="#/strumenti/valuta"]'); await p.waitForTimeout(200);
 await p.fill('#ft', '5000');
 ok('5.000 Ft in euro', (await p.inputValue('#eu')) === '12,82', await p.inputValue('#eu'));
 await p.fill('#eu', '10');
@@ -56,9 +57,9 @@ await p.fill('#eu', '2.5');
 ok('2.5 € letto come 2,5', (await p.inputValue('#ft')) === '975', await p.inputValue('#ft'));
 await p.fill('#eu', 'boh');
 ok('numero incomprensibile segnalato', (await p.textContent('main')).includes('Non capisco il numero') && (await p.inputValue('#ft')) === '');
-await p.fill('#cambio', '390.5'); await p.press('#cambio', 'Tab'); await p.waitForTimeout(200);
-ok('cambio 390.5 accettato', (await p.inputValue('#cambio')) === '390,5', await p.inputValue('#cambio'));
-await p.fill('#cambio', '39x'); await p.press('#cambio', 'Tab'); await p.waitForTimeout(200);
+await p.click('button:has-text("Inserisci a mano")'); await p.fill('#cambio', '390.5'); await p.press('#cambio', 'Tab'); await p.waitForTimeout(200);
+ok('cambio 390.5 accettato', (await p.textContent('main')).includes('1 € = 390,5 Ft'));
+await p.click('button:has-text("Inserisci a mano")'); await p.fill('#cambio', '39x'); await p.press('#cambio', 'Tab'); await p.waitForTimeout(200);
 ok('cambio sbagliato rifiutato', (await p.textContent('main')).includes('Cambio non valido'));
 await p.fill('#cambio', '390'); await p.press('#cambio', 'Tab'); await p.waitForTimeout(200);
 
@@ -66,7 +67,7 @@ await p.fill('#cambio', '390'); await p.press('#cambio', 'Tab'); await p.waitFor
 await p.click('a[aria-label=Impostazioni]'); await p.waitForTimeout(200);
 ok('impostazioni', (await p.textContent('h1')) === 'Impostazioni');
 await p.click('button[aria-label=Indietro]'); await p.waitForTimeout(200);
-ok('indietro torna a Strumenti', (await p.textContent('h1')) === 'Strumenti');
+ok('indietro torna a Strumenti (alla pagina della valuta)', ['Strumenti', 'Valuta'].includes(await p.textContent('h1')));
 await p.click('a[aria-label=Impostazioni]'); await p.waitForTimeout(200);
 await p.fill('#chiave', 'abc');
 ok('chiave di forma strana: lo dice, ma si può provare', (await p.textContent('main')).includes('Di solito una chiave di Claude inizia con sk-ant-'));
@@ -80,7 +81,7 @@ await p.waitForSelector('text=Chiave verificata');
 ok('chiave verificata', true);
 // livello e tetto
 await p.click('button[role=radio]:has-text("Massimo")');
-ok('livello massimo: itinerario su Opus, Guida su Sonnet', (await p.textContent('.card:has-text("Con questo livello")')).includes("Costruire l'itinerarioOpus") && (await p.textContent('.card:has-text("Con questo livello")')).includes('GuidaSonnet'));
+ok('livello massimo: itinerario su Opus, Guida su Sonnet', (await p.textContent('.blk:has-text("Livello")')).includes("Costruire l'itinerarioOpus") && (await p.textContent('.blk:has-text("Livello")')).includes('GuidaSonnet'));
 await p.click('text=50 $');
 await foto('A-impostazioni'); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: `${OUT}/A-imp-vista.png` });
 // notte

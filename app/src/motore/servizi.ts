@@ -90,6 +90,8 @@ export interface MeteoGiorno {
   pioggia: number[]; // ore con probabilità di precipitazioni dal 50% in su
   neve: boolean;
   sintesi: 'sereno' | 'nuvoloso' | 'pioggia' | 'neve' | 'nebbia';
+  /** ora per ora (fetta 3): temperatura, probabilità di pioggia, codice del tempo */
+  ore?: { ora: number; t: number; p: number; c: number }[];
 }
 export interface RispostaOpenMeteo { hourly?: { time?: string[]; temperature_2m?: (number | null)[]; precipitation_probability?: (number | null)[]; weather_code?: (number | null)[] } }
 
@@ -97,15 +99,16 @@ export interface RispostaOpenMeteo { hourly?: { time?: string[]; temperature_2m?
 export function meteoDaOpenMeteo(j: RispostaOpenMeteo): MeteoGiorno[] {
   const h = j.hourly;
   if (!h?.time?.length) return [];
-  const giorni = new Map<string, { t: number[]; p: number[]; c: number[] }>();
+  const giorni = new Map<string, { t: number[]; p: number[]; c: number[]; ore: { ora: number; t: number; p: number; c: number }[] }>();
   h.time.forEach((iso, i) => {
     const d = iso.slice(0, 10), ora = Number(iso.slice(11, 13));
-    if (!giorni.has(d)) giorni.set(d, { t: [], p: [], c: [] });
+    if (!giorni.has(d)) giorni.set(d, { t: [], p: [], c: [], ore: [] });
     const g = giorni.get(d)!;
     const t = h.temperature_2m?.[i], p = h.precipitation_probability?.[i], c = h.weather_code?.[i];
     if (typeof t === 'number') g.t.push(t);
     if (typeof p === 'number' && p >= 50) g.p.push(ora);
     if (typeof c === 'number' && ora >= 8 && ora <= 22) g.c.push(c);
+    if (typeof t === 'number') g.ore.push({ ora, t: Math.round(t), p: typeof p === 'number' ? p : 0, c: typeof c === 'number' ? c : 0 });
   });
   return [...giorni].filter(([, g]) => g.t.length).map(([data, g]) => {
     const neve = g.c.some((c) => (c >= 71 && c <= 77) || c === 85 || c === 86);
@@ -113,6 +116,6 @@ export function meteoDaOpenMeteo(j: RispostaOpenMeteo): MeteoGiorno[] {
     const nebbia = g.c.filter((c) => c === 45 || c === 48).length;
     const nuvole = g.c.filter((c) => c === 2 || c === 3).length;
     const sintesi: MeteoGiorno['sintesi'] = neve ? 'neve' : piove >= 3 || g.p.length >= 4 ? 'pioggia' : nebbia >= 5 ? 'nebbia' : nuvole >= g.c.length / 2 ? 'nuvoloso' : 'sereno';
-    return { data, min: Math.round(Math.min(...g.t)), max: Math.round(Math.max(...g.t)), pioggia: g.p, neve, sintesi };
+    return { data, min: Math.round(Math.min(...g.t)), max: Math.round(Math.max(...g.t)), pioggia: g.p, neve, sintesi, ore: g.ore };
   });
 }
