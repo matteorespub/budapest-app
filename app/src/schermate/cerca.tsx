@@ -561,7 +561,7 @@ function Cambia(p: { s: Extract<Sh, { k: 'cambia' }>; cat: TipoCerca; conferma: 
           : (r.tipo === 'ora' || r.tipo === 'rientro') && r.prima !== undefined && r.dopo !== undefined ? <><s>{hm(r.prima)} {r.nome}</s><div class="nv">{hm(r.dopo)} {r.nome}</div><div class="w">{r.dopo > r.prima ? `${r.dopo - r.prima} min più tardi` : `${r.prima - r.dopo} min prima`}</div></>
           : <><div class="nv">{r.nome}</div><div class="mu" style="font-size:13px">{r.testo}</div></>}
       </div></div>)}
-      {c.nuoviAvvisi.map((a) => <div class="dr"><span class="g" style="color:var(--warn)">Nota</span><div class="w">{a.testo}</div></div>)}
+      {c.nuoviAvvisi.filter((a) => !/va prenotato\.$/.test(a.testo)).map((a) => <div class="dr"><span class="g" style="color:var(--warn)">Nota</span><div class="w">{a.testo}</div></div>)}
       {c.avvisiRisolti.map((a) => <div class="dr"><span class="g" style="color:var(--ok)">Risolto</span><div class="okk">{a.testo}</div></div>)}
       {!c.righe.some((r) => r.tipo === 'ora') && <div class="dr"><span class="g">{g}</span><div class="okk">Il resto della giornata non cambia.</div></div>}
     </div>}

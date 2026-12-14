@@ -1,0 +1,72 @@
+# Fetta 4 · Cerca (15 dic 2026)
+
+Cerca nasce dal markup e dal CSS del prototipo approvato `percorsi/cerca` (`schermate/cerca.tsx`, `schermate/cerca.css`, tutto sotto
+`.cr`; i nomi già usati in `stile.css` sono rinominati: ccard, cstato, cb, cnota, csim, copz, ctxt). L'assistente è il Cercatore
+(colore `--cerc`, Sonnet, compito `cercatore`).
+
+## Cosa c'è
+- **Una barra sola** (testo libero, fotocamera, voce). Il codice (`capisci` in `motore/cerca.ts`) capisce se è una domanda o una ricerca
+  e di che tipo, e apre i criteri già compilati ("Ho capito questo dalla vostra frase"). Voce: riconoscimento vocale del browser se c'è,
+  altrimenti lo dice.
+- **Proposta legata al momento**: ora + piano + posizione stimata come in Adesso (`proposta`, `momentoPer`, `posizioneStimata`):
+  pranzo/cena libera nel piano, pausa caffè, sera. "Siete alla Basilica…", "Nel piano: pranzo libero 12:50–13:50, poi …".
+- **Cinque tipi** con criteri propri (`CAT`): mangiare, caffè e dolci, bere la sera (guarda a dopo cena), servizi, informazioni.
+- **Criteri**: "Cosa vi va" a scelta multipla + campo Dettagli (una cucina scritta, es. «cucina georgiana», diventa un filtro vero),
+  "Cosa offre la città" (i generi trovati qui intorno) e "Sorprendimi" (un posto per genere, cucine non ungheresi in alto).
+  **Come arrivarci**: a piedi / anche con i mezzi, con il tempo totale massimo (5-30 min). I posti raggiungibili coi mezzi non sono esclusi.
+  Prezzo con le soglie in fiorini e l'euro accanto. Il numero di posti si aggiorna mentre si sceglie (codice, niente AI).
+- **Risultati**: mappa sopra con segnaposti numerati, schede sotto, sincronizzati (tocco sul numero → scheda evidenziata e scorsa;
+  tocco sulla scheda → mappa centrata). Parere del Cercatore "perché per voi" sotto ogni posto, esclusi con il motivo ("apre alle 18:00",
+  "non è cucina georgiana", "24 min a piedi (coi mezzi 14)"), criteri come etichette, ordine per voi / più vicini / prezzo, "Allarga" se
+  sono pochi, affinare a parole (`affina`: le richieste comuni diventano criteri, il resto va al Cercatore come nota).
+- **Scheda**: come arrivarci, orari di oggi, spesa a testa (Ft + €), attesa, perché, recensioni con fonte, piatti con Ft ed €, Portami lì
+  (indicazioni di Google Maps, a piedi o coi mezzi).
+- **Confronto** fino a tre: tabella con il migliore per voce in verde; "Per voi oggi sceglierei…" calcolato dal codice (`migliore`).
+- **Scelta nel piano**: `conIlPosto` costruisce il giorno nuovo (il ristorante prende il posto del pranzo libero; caffè dopo la tappa in
+  corso; locale la sera dopo cena), `cosaCambia` mostra prima/dopo, Conferma salva luogo e piano (riga nello storico), poi "Nel piano"
+  con il resto di oggi. Senza piano per quel giorno il posto va tra le idee del parco.
+- **Foto** di menu/monumento/cartello spiegata dal Cercatore (`leggiFoto`): piatti tradotti e descritti, prezzi letti in fiorini, euro
+  calcolato dall'app con il cambio salvato, dubbi segnalati.
+- **Informazioni**: domande con risposta, fonte e data (`chiediInfo`, ricerca web).
+- **Cosa so di voi**: niente turistici, budget, a piedi fino a…, più i criteri imparati in Prepara; "Modifica" salva sul telefono.
+- Prova del momento (`#/cerca/AAAA-MM-GG/HHMM` e la barra "Prova"): SOLO con Claude simulato, come in Adesso.
+
+## Il codice calcola, Claude ragiona
+`motore/cerca.ts` (testato in `cerca.test.ts`): tempi a piedi e coi mezzi (stima in linea retta di `piano.ts`), apertura all'ora
+d'arrivo con permanenza minima (anche orari che passano la mezzanotte; orari ignoti = "da verificare", non esclusi), filtro per genere,
+cucina, prezzo, tempo; punteggio (voto, atmosfera, turistici in fondo, distanza, dettagli), ordinamento, minuti a tavola prima della tappa
+dopo, allargamento, confronto. Il Cercatore (`ai/cercatore.ts`) riceve solo i primi 8 posti già calcolati e gli esclusi: **una chiamata
+per ricerca**, solo dopo un gesto (Mostra, Sorprendimi, Allarga, affinare). Niente indirizzi: "dove siete" è il nome della tappa.
+
+## Fonte dei luoghi
+- Con la chiave di Google: Places Text Search (`servizi/posti.ts`, una richiesta per tipo, più una se scrivete una cucina), con voto,
+  fascia e prezzo in fiorini, orari. Conta nel tetto giornaliero di `google.ts`.
+- Senza: catalogo simulato `servizi/posti-simulati.ts` (locali veri di Budapest, posizioni approssimate; orari, prezzi, voti e recensioni
+  STIMATI e dichiarati "da verificare") + ricerca web del Cercatore (dichiarata, badge "dal web", fonte e data, posizione da verificare)
+  quando una cucina non c'è.
+
+## Modifiche a file condivisi
+- `motore/piano.ts`: `Voce.pasto` ('pranzo' | 'cena'): il motore del giorno non aggiunge il pasto libero se c'è il locale scelto.
+- `ui/mappa.tsx`: esportati `stileBase` e `ricolora` (la mappa dei risultati ne ha bisogno per evidenziare senza ricrearsi).
+- `main.tsx`: Cerca usa la propria testata e riceve dati, impostazioni, salva, hash. `schermate/aree.tsx`: tolta la vecchia Cerca segnaposto.
+
+## Simulazioni (`ai/simulazioni/cercatore.ts`)
+`cercatore.parere` (pranzo vicino alla Basilica, caffè e dolci, bere la sera, farmacia, Sorprendimi, cucina georgiana trovata sul web),
+`cercatore.foto` (menu ungherese: Gulyásleves, Halászlé, Töltött káposzta… con prezzi e servizio del 12%), `cercatore.domanda`
+(mance, euro, Basilica, abbonamento, negozi la domenica, acqua del rubinetto; altrimenti "non ho trovato una risposta sicura").
+
+## Prove
+- Vitest 170 (nuovo `motore/cerca.test.ts`, 22 prove: tempi, aperture, filtro, esclusi, ordinamento, mezzi, cucina, prezzi Ft/€, barra,
+  affinare, proposta, pranzo nel piano, Google Places).
+- `node e2e/fetta4.mjs pixel|iphone`: 74/74 su Pixel 7 e iPhone 13 (Chromium), nei due temi: pranzo fino a dentro il piano con cosa cambia
+  (piano salvato controllato in IndexedDB), cucina georgiana, Sorprendimi, bere la sera anche coi mezzi, confronto di tre, foto di un menu,
+  domanda con fonte e data, farmacia, senza Google, nessuna chiamata a Claude/Google, nessun errore JS. Immagini in /tmp/shots/cerca/.
+- Confronto col prototipo: `node e2e/confronto.mjs cerca "#/cerca/2026-12-16/1240" --prepara e2e/giornata-dati.mjs` (home);
+  criteri e risultati con `--proto-js`/`--app-js` (vedi resoconto). Restano verdi fetta0-3 e simulato.
+
+## Limiti noti
+- Google Places e Claude vero non provati (rete chiusa): solo simulati. I tipi di Google per le cucine sono letti dai `types`.
+- Tempi sempre stimati in linea retta (nessuna chiamata Routes per ogni risultato, per non consumare quota).
+- Foto dei posti: segnaposto colorato con le iniziali, come nel prototipo (niente foto di Google scaricate per i risultati).
+- La voce dipende dal browser (su iPhone Safari c'è; su alcuni Android no: lo dice).
+- Le schermate interne di Cerca non cambiano l'indirizzo: il tasto Indietro del telefono esce da Cerca.

@@ -9,6 +9,8 @@ import { cucinaDa } from '../../motore/cerca';
 import type { Parere } from '../cercatore';
 
 const hm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+// "dell'Opera", "della Basilica", "del Parlamento"
+const di = (n: string) => (/^[AEIOU]/i.test(n) ? `dell'${n}` : /^(Basilica|Crociera|Chiesa|Grande|Sinagoga|Casa)/.test(n) ? `della ${n}` : /^(Parlamento|Mercato|Museo|Castello|Bastione|Teatro)/.test(n) ? `del ${n}` : `di ${n}`);
 const ft = (n: number) => n.toLocaleString('it-IT') + ' Ft';
 
 function perche(x: Risultato, cat: TipoCerca, c: Criteri, m: Momento): string {
@@ -20,7 +22,7 @@ function perche(x: Risultato, cat: TipoCerca, c: Criteri, m: Momento): string {
   if (cat === 'mangiare' && /gulyás|gulasch/i.test(p0?.[0] ?? '') && !x.turistico) parti.push(`il gulasch qui costa ${ft(p0![1])} ed è quello di casa`);
   else if (pro) parti.push(pro.charAt(0).toLowerCase() + pro.slice(1));
   if (x.modo === 'mezzi') parti.push(`ci arrivate in ${x.min} minuti con il tram, a piedi sarebbero ${x.piedi}`);
-  if (cat === 'mangiare' && x.aTavola !== undefined && m.dopo) parti.push(x.aTavola >= 45 ? `ci state comodi prima di ${m.dopo.nome}` : `tempi stretti: ${x.aTavola} minuti a tavola prima di ${m.dopo.nome}`);
+  if (cat === 'mangiare' && x.aTavola !== undefined && m.dopo) parti.push(x.aTavola >= 45 ? `ci state comodi prima ${di(m.dopo.nome)}` : `tempi stretti: ${x.aTavola} minuti a tavola prima ${di(m.dopo.nome)}`);
   if (c.sorpresa && !x.tag.includes('ung')) parti.push('non è la solita cucina ungherese: vale la deviazione');
   if (x.orariIgnoti) parti.push('gli orari non li ho trovati sicuri, meglio chiamare');
   const t = parti.join('; ') || 'buone recensioni recenti';
