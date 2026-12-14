@@ -5,7 +5,7 @@ import { totaleDelMese, dollari, type VoceSpesa } from '../motore/spesa';
 import { albaTramonto, oraLocale, BUDAPEST } from '../motore/tramonto';
 import type { SceltaTema } from '../motore/tema';
 import { leggiSpese, type Impostazioni, type EsitoChiave } from '../dati/db';
-import { formaValida, verificaChiave } from '../ai/chiave';
+import { formaValida, verificaChiave, pulisciChiave, problemaForma } from '../ai/chiave';
 import type { Salva, Dati } from '../main';
 import { eliminaViaggio } from '../dati/db';
 import { verificaChiaveGoogle } from '../servizi/google';
@@ -72,10 +72,12 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
   useEffect(() => { leggiSpese().then(setSpese); }, []);
 
   const [rifiuto, setRifiuto] = useState<EsitoChiave | null>(null);
-  async function verifica(chiave: string) {
-    setInCorso(true); setRifiuto(null);
+  const [dettaglio, setDettaglio] = useState<string | null>(null);
+  async function verifica(testo: string) {
+    const chiave = pulisciChiave(testo);
+    setInCorso(true); setRifiuto(null); setDettaglio(null);
     let esito: EsitoChiave = 'errore';
-    try { esito = await verificaChiave(chiave); } catch { esito = 'errore'; } finally { setInCorso(false); }
+    try { const r = await verificaChiave(chiave); esito = r.esito; setDettaglio(r.dettaglio ?? null); } catch (e) { esito = 'errore'; setDettaglio(String(e).slice(0, 160)); } finally { setInCorso(false); }
     const quando = new Date().toISOString();
     if (esito === 'verificata' || esito === 'senza-rete' || imp.chiave === chiave) {
       // si salva solo una chiave buona (o non verificabile ora); una già salvata aggiorna solo l'esito
@@ -101,6 +103,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
               <div class="cresce"><div class="t1">Chiave di Claude</div><div class="t2 num">sk-ant-…{imp.chiave.slice(-4)}</div></div>
             </div>
             {esito && <div class={`esito ${esito[0]}`} role="status"><i />{esito[1]}{imp.chiaveEsito && imp.chiaveEsito.esito === 'verificata' && <span class="mu" style="font-weight:500">· {new Date(imp.chiaveEsito.quando).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}</div>}
+            {dettaglio && <p class="nota">{dettaglio}</p>}
             <div class="az" style="display:flex;gap:8px;margin-top:14px">
               <button class="pic" disabled={inCorso} onClick={() => verifica(imp.chiave!)}>{inCorso ? 'Verifico…' : 'Verifica di nuovo'}</button>
               <button class="pic" onClick={() => salva(({ chiave: _c, chiaveEsito: _e, ...resto }) => resto)}>Togli la chiave</button>
@@ -110,10 +113,11 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
           <>
             <label class="nome" for="chiave">Chiave di Claude</label>
             <input id="chiave" class="campo" type="password" autoComplete="off" spellcheck={false} placeholder="sk-ant-…"
-              value={bozza} onInput={(e) => setBozza((e.target as HTMLInputElement).value)} />
+              value={bozza} onInput={(e) => setBozza((e.target as HTMLInputElement).value)} onChange={(e) => setBozza((e.target as HTMLInputElement).value)} onPaste={(e) => { const t = e.clipboardData?.getData('text'); if (t) { e.preventDefault(); setBozza(t); } }} />
             <p class="t2" style="margin-top:8px">La create nella console di Anthropic, alla voce API keys. Resta su questo telefono: non va mai all'AI come dato e non finisce nel repository.</p>
-            {bozza && !bozzaOk && <div class="esito mu"><i />Una chiave inizia con sk-ant- ed è lunga: copiatela intera.</div>}
+            {bozza && !bozzaOk && <div class="esito mu"><i />{problemaForma(bozza) ?? 'Una chiave inizia con sk-ant- ed è lunga: copiatela intera.'}</div>}
             {rifiuto && <div class={`esito ${TESTO_ESITO[rifiuto][0]}`} role="alert"><i />{TESTO_ESITO[rifiuto][1]} Non l'ho salvata.</div>}
+            {rifiuto && dettaglio && <p class="nota">{dettaglio}</p>}
             <button class="btn pri" style="margin-top:14px" disabled={!bozzaOk || inCorso} onClick={() => verifica(bozza.trim())}>
               {inCorso ? 'Verifico…' : 'Salva e verifica'}
             </button>

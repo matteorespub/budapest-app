@@ -34,7 +34,10 @@ export async function chiediJSON<T>(o: {
   } catch (e) {
     if (e instanceof sdk.AuthenticationError || e instanceof sdk.PermissionDeniedError) throw new ErroreAI('chiave', 'Claude non accetta la chiave.');
     if (e instanceof sdk.APIConnectionError) throw new ErroreAI('rete', 'Claude non è raggiungibile.');
-    throw new ErroreAI('altro', 'Claude ha risposto con un errore. Riprovate tra poco.');
+    if (e instanceof sdk.RateLimitError) throw new ErroreAI('altro', 'Troppe richieste a Claude in poco tempo. Riprovate tra un minuto.');
+    const det = e instanceof sdk.APIError ? `${e.status ?? ''} ${(e.error as { error?: { message?: string } } | undefined)?.error?.message ?? ''}`.trim() : '';
+    if (/credit|billing|balance/i.test(det)) throw new ErroreAI('altro', 'Sul conto Anthropic non c\'è credito: aggiungetelo in Billing della console.');
+    throw new ErroreAI('altro', `Claude ha risposto con un errore${det ? ` (${det.slice(0, 120)})` : ''}. Riprovate tra poco.`);
   }
   const u = r.usage;
   await registraSpesa({ quando: new Date().toISOString(), compito: o.compito, consumo: {
