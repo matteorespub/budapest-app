@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viaggio · Cerca sul posto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../prototipo/lib/maplibre-gl.css">
+<style>
+
+:root,.A{--bg:#FFFFFF;--sf:#F3F4F6;--sf2:#E8EAEE;--tx:#0E1013;--mu:#6A6F78;--ln:#E3E5E9;--ac:#FF4F1F;--acTx:#fff;--as:#2F62F5;--asBg:#EDF2FF;--ok:#13895F;--okBg:#E7F6EF;--warn:#B54708;--warnBg:#FFF4E5;
+ --g1:#2F62F5;--g2:#E2572B;--g3:#16936B;--g4:#8A4FD6;--g5:#C98A00;--g6:#0F8FA6;--sh:0 -4px 24px rgba(16,24,40,.12)}
+.B{--bg:#0C0E12;--sf:#171A20;--sf2:#22262E;--tx:#F3F1EC;--mu:#9399A3;--ln:#262A32;--ac:#FFB23F;--acTx:#1A1206;--as:#86B6FF;--asBg:rgba(134,182,255,.12);--ok:#5FD3A4;--okBg:rgba(95,211,164,.12);--warn:#FFB23F;--warnBg:rgba(255,178,63,.12);
+ --g1:#86B6FF;--g2:#FF8A5C;--g3:#5FD3A4;--g4:#C3A0FF;--g5:#FFD166;--g6:#5CD0E6;--sh:0 -4px 24px rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#cfd3d9}
+body{font:400 16px/1.45 "Geist",system-ui,sans-serif;color:var(--tx);background:var(--bg);max-width:440px;margin:0 auto;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+img{display:block;width:100%;object-fit:cover;background:var(--sf2)}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.1;font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+.mu{color:var(--mu)}
+.lbl{font-size:12px;font-weight:700;color:var(--mu);letter-spacing:.05em;text-transform:uppercase}
+.top{position:sticky;top:0;z-index:10;background:var(--bg);padding:10px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--ln)}
+.top .tt{flex:1}
+.top h1{font-size:20px}
+.top .sub{font-size:13px;color:var(--mu);font-weight:500}
+.ib{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--sf);flex:none}
+.wx{display:flex;align-items:center;gap:6px;background:var(--sf);border-radius:12px;height:40px;padding:0 10px;font-weight:700;font-size:15px}
+.wx small{font-weight:500;color:var(--mu);font-size:12px}
+.sim{margin:10px 16px 0;border:1.5px dashed var(--ln);border-radius:14px;padding:8px 10px}
+.sim .h{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.sim .ch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.sim .ch::-webkit-scrollbar{display:none}
+.sim .ch button{flex:none;border-radius:99px;padding:6px 10px;font-size:13px;font-weight:600;background:var(--sf);white-space:nowrap}
+.sim .ch button.on{background:var(--tx);color:var(--bg)}
+.pg{padding:14px 16px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:14px;font-weight:600;font-size:15px;text-align:center}
+.btn.as{background:var(--as);color:var(--bg)}
+.btn.tx{background:var(--tx);color:var(--bg)}
+.btn.ln{border:1.5px solid var(--ln)}
+.btn.gh{color:var(--mu)}
+.btn.full{width:100%}
+.btn.sm{min-height:36px;font-size:14px;padding:0 12px;border-radius:11px}
+.row2{display:flex;gap:8px;margin-top:12px}.row2 .btn{flex:1}
+.firma{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--as)}
+.firma i{width:20px;height:20px;border-radius:6px;background:var(--as);color:var(--bg);font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center}
+.ph{display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px}
+.sec h3{font-size:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:76px;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;z-index:60;width:calc(100% - 32px);max-width:400px;animation:t .25s}
+@keyframes t{from{opacity:0;transform:translate(-50%,-8px)}}
+.nota{font-size:12px;color:var(--mu);margin-top:14px}
+
+
+/* barra in basso */
+.foot{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);border-top:1px solid var(--ln);z-index:20;padding:8px 12px 0}
+.comp{display:flex;gap:8px;align-items:center;background:var(--sf);border-radius:14px;padding:4px 4px 4px 12px}
+.comp .ci{width:24px;height:24px;border-radius:7px;background:var(--as);color:var(--bg);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.comp input{flex:1;border:0;background:transparent;font:inherit;font-size:15px;color:var(--tx);padding:8px 0;outline:none;min-width:0}
+.comp input::placeholder{color:var(--mu)}
+.comp button{width:38px;height:38px;border-radius:11px;background:var(--tx);color:var(--bg);display:flex;align-items:center;justify-content:center;flex:none}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mu);padding:4px 0}
+.tabs button.on{color:var(--tx)}
+.spacer{height:150px}
+
+/* fogli */
+.vel{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;animation:t2 .2s}
+@keyframes t2{from{opacity:0}}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));z-index:41;box-shadow:var(--sh);animation:su .22s;max-height:88vh;overflow:auto}
+@keyframes su{from{transform:translate(-50%,30px);opacity:0}}
+.sheet h3{font-size:21px;margin-bottom:4px}
+.sheet .himg{margin:-20px -16px 14px;height:180px}
+.sheet .himg img{height:180px;border-radius:24px 24px 0 0}
+.fatti{display:grid;gap:10px;margin-top:12px}
+.fatto{background:var(--sf);border-radius:16px;padding:12px 14px;font-size:15px}
+.fatto b{display:block;margin-bottom:2px}
+.fonte{font-size:12px;color:var(--mu);margin-top:10px}
+.diff{border:1px solid var(--ln);border-radius:18px;overflow:hidden;margin-top:14px}
+.dr{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:11px 14px;border-bottom:1px solid var(--ln);font-size:14px}
+.dr:last-child{border-bottom:0}
+.dr .g{font-weight:700;font-size:13px;color:var(--g2)}
+.dr s{color:var(--mu)}
+.dr .nv{font-weight:600}
+.dr .w{font-size:13px;color:var(--warn)}
+.dr .okk{font-size:13px;color:var(--ok)}
+.conv{display:grid;gap:10px}
+.cvt{display:grid;gap:8px;margin-top:12px}
+.cvt label{display:flex;align-items:center;gap:10px;background:var(--sf);border-radius:14px;padding:6px 14px}
+.cvt input{flex:1;border:0;background:transparent;font:700 24px "Geist",sans-serif;color:var(--tx);padding:8px 0;outline:none;min-width:0;letter-spacing:-.02em}
+.cvt span{font-weight:700;color:var(--mu)}
+.qk{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.qk button{border:1.5px solid var(--ln);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600}
+.sos{display:grid;gap:8px;margin-top:12px}
+.sos div{display:flex;justify-content:space-between;align-items:center;background:var(--sf);border-radius:14px;padding:12px 14px}
+.sos b{font-size:22px;letter-spacing:-.02em}
+
+
+.mk{width:28px;height:28px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 12px "Geist",sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.mk.casa{border-radius:8px;background:#0E1013}
+.B .mk{color:#0C0E12;border-color:#0C0E12}
+.B .mk.casa{background:#F3F1EC}
+.io{width:18px;height:18px;border-radius:50%;background:#2F62F5;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,98,245,.25)}
+
+/* Cerca */
+.ctx{display:flex;gap:12px;align-items:center;background:var(--sf);border-radius:18px;padding:12px 14px;font-size:14px}
+.ctx .ic{width:36px;height:36px;border-radius:11px;background:var(--bg);display:flex;align-items:center;justify-content:center;flex:none;color:var(--as)}
+.ctx b{display:block;font-size:15px}
+.big{display:flex;gap:10px;align-items:center;border:2px solid var(--tx);border-radius:18px;padding:6px 6px 6px 14px;margin-top:14px}
+.big input{flex:1;border:0;background:transparent;font:500 17px "Geist",sans-serif;color:var(--tx);padding:10px 0;outline:none;min-width:0}
+.big input::placeholder{color:var(--mu)}
+.big button{width:44px;height:44px;border-radius:13px;background:var(--tx);color:var(--bg);display:flex;align-items:center;justify-content:center;flex:none}
+.hint{font-size:13px;color:var(--mu);margin-top:8px}
+.now{border-radius:22px;padding:16px;background:var(--asBg);margin-top:18px}
+.now h2{font-size:22px;margin:8px 0 4px}
+.now p{font-size:15px}
+.now .btn{margin-top:12px}
+.tipi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tipo{background:var(--sf);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:104px;width:100%}
+.tipo .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff}
+.tipo b{font-size:16px;letter-spacing:-.015em;display:block}
+.tipo small{font-size:12px;color:var(--mu);display:block;margin-top:2px;line-height:1.3}
+.tipo.wide{grid-column:span 2;flex-direction:row;align-items:center;min-height:0}
+.pref{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pref span{background:var(--sf);border-radius:99px;padding:6px 11px;font-size:13px;font-weight:600}
+.lnk{color:var(--as);font-weight:600;font-size:14px}
+/* criteri */
+.grp{margin-top:20px}
+.grp h4{font-size:15px;font-weight:700;letter-spacing:-.01em;display:flex;justify-content:space-between;align-items:baseline}
+.grp h4 small{font-weight:500;color:var(--mu);font-size:12px}
+.opz{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.opz button{border:1.5px solid var(--ln);border-radius:14px;padding:9px 13px;font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
+.opz button small{font-weight:500;font-size:12px;color:var(--mu);margin-top:2px}
+.opz button.on{border-color:var(--tx);background:var(--tx);color:var(--bg)}
+.opz button.on small{color:var(--bg);opacity:.7}
+.gia{display:grid;gap:6px;margin-top:10px}
+.gia div{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.gia div span:first-child{color:var(--ok);flex:none;margin-top:1px}
+.tx{width:100%;border:1.5px solid var(--ln);border-radius:14px;padding:12px 14px;font:inherit;font-size:15px;color:var(--tx);background:transparent;outline:none;margin-top:8px}
+.tx:focus{border-color:var(--tx)}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--sf);border-radius:16px;padding:12px 14px;margin-top:8px;width:100%;font-size:15px}
+.tog small{display:block;color:var(--mu);font-size:12px}
+.tog i{width:44px;height:26px;border-radius:99px;background:var(--sf2);position:relative;flex:none;transition:.2s}
+.tog i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tog.on i{background:var(--ok)}
+.tog.on i:after{left:21px}
+.cta{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);border-top:1px solid var(--ln);padding:10px 16px calc(12px + env(safe-area-inset-bottom));z-index:20}
+.cta .btn{width:100%}
+.cta small{display:block;text-align:center;font-size:12px;color:var(--mu);margin-top:6px}
+/* risultati */
+.res{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;display:flex;flex-direction:column;background:var(--bg)}
+.res .top{position:relative}
+.rmap{height:34vh;min-height:220px;position:relative;flex:none;background:var(--sf2)}
+.rmap #rm{position:absolute;inset:0}
+.rmap .leg{position:absolute;left:10px;top:10px;z-index:2;display:flex;gap:6px}
+.rmap .leg span{background:var(--bg);border-radius:99px;padding:5px 10px;font-size:12px;font-weight:600;box-shadow:0 1px 5px rgba(0,0,0,.15);display:flex;gap:6px;align-items:center}
+.fil{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--ln);flex:none;scrollbar-width:none}
+.fil::-webkit-scrollbar{display:none}
+.fil button{flex:none;border-radius:99px;padding:7px 12px;font-size:13px;font-weight:600;background:var(--sf);white-space:nowrap;display:flex;gap:6px;align-items:center}
+.fil button.ed{background:var(--tx);color:var(--bg)}
+.lista{flex:1;overflow:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch}
+.ord{display:flex;justify-content:space-between;align-items:center;margin:12px 0 4px;font-size:14px}
+.ord .sg{display:flex;background:var(--sf);border-radius:11px;padding:3px}
+.ord .sg button{padding:6px 10px;border-radius:9px;font-size:13px;font-weight:600;color:var(--mu)}
+.ord .sg button.on{background:var(--bg);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.rc{display:flex;gap:12px;background:var(--sf);border-radius:18px;padding:12px;margin-top:10px;border:2px solid transparent;width:100%;position:relative}
+.rc.on{border-color:var(--as);background:var(--bg);box-shadow:0 2px 14px rgba(16,24,40,.08)}
+.rc .ph{width:74px;height:74px;border-radius:14px;flex:none;font-size:22px;position:relative}
+.rc .ph em{position:absolute;left:6px;top:6px;width:22px;height:22px;border-radius:50%;background:var(--bg);color:var(--tx);font:700 12px "Geist",sans-serif;font-style:normal;display:flex;align-items:center;justify-content:center}
+.rc .c{flex:1;min-width:0}
+.rc .t{font-weight:700;font-size:16px;letter-spacing:-.015em;padding-right:30px}
+.rc .d{font-size:13px;color:var(--mu);margin-top:1px}
+.rc .pv{font-size:13px;margin-top:6px;display:flex;gap:6px;align-items:flex-start}
+.rc .pv i{font-style:normal;color:var(--as);font-weight:700;flex:none}
+.rc .cf{position:absolute;right:10px;top:10px;width:28px;height:28px;border-radius:9px;border:2px solid var(--ln);display:flex;align-items:center;justify-content:center;color:transparent;background:var(--bg)}
+.rc .cf.on{background:var(--as);border-color:var(--as);color:#fff}
+.stelle{font-weight:700;color:var(--tx)}
+.ok{color:var(--ok);font-weight:600}
+.no{color:var(--warn);font-weight:600}
+.escl{margin-top:16px;border-top:1px solid var(--ln);padding-top:12px;font-size:14px;color:var(--mu)}
+.escl button{color:var(--as);font-weight:600}
+.escl ul{list-style:none;margin-top:8px;display:grid;gap:6px}
+.escl li{display:flex;justify-content:space-between;gap:10px}
+.rfoot{flex:none;border-top:1px solid var(--ln);padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:var(--bg)}
+.cmpbar{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.cmpbar span{flex:1;font-size:14px;font-weight:600}
+.cambio{display:flex;gap:10px;align-items:flex-start;background:var(--asBg);border-radius:14px;padding:10px 12px;font-size:14px;margin-top:12px}
+.cambio .firma{flex:none}
+/* scheda */
+.xch{position:absolute;right:12px;top:12px;z-index:3;background:var(--bg);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.hph{height:170px;margin:-20px -16px 14px;border-radius:24px 24px 0 0;font-size:44px;position:relative}
+.hph small{position:absolute;right:12px;bottom:10px;font-size:11px;font-weight:600;background:rgba(0,0,0,.35);padding:3px 8px;border-radius:99px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kv div{background:var(--sf);border-radius:14px;padding:10px 12px;font-size:14px}
+.kv small{display:block;color:var(--mu);font-size:12px}
+.kv b{font-size:15px}
+.rec{margin-top:14px}
+.rec ul{list-style:none;display:grid;gap:6px;margin-top:8px}
+.rec li{display:flex;gap:10px;font-size:15px}
+.rec li span{flex:none;font-weight:800;width:16px}
+.rec li.p span{color:var(--ok)}
+.rec li.m span{color:var(--warn)}
+.piatti{margin-top:14px;font-size:15px;display:grid;gap:6px}
+.piatti div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--ln);padding-bottom:6px}
+/* confronto */
+.cmp{display:grid;gap:0;margin-top:12px;border:1px solid var(--ln);border-radius:16px;overflow:hidden;font-size:14px}
+.cmp .r{display:grid;grid-template-columns:88px repeat(var(--n),1fr)}
+.cmp .r>div{padding:9px 8px;border-bottom:1px solid var(--ln);border-left:1px solid var(--ln)}
+.cmp .r>div:first-child{border-left:0;color:var(--mu);font-size:12px;font-weight:600}
+.cmp .r:last-child>div{border-bottom:0}
+.cmp .hd>div{font-weight:700;font-size:14px;letter-spacing:-.01em}
+.cmp .best{background:var(--okBg)}
+/* fatto */
+.okbig{width:56px;height:56px;border-radius:18px;background:var(--okBg);color:var(--ok);display:flex;align-items:center;justify-content:center;margin-top:10px}
+.oggi{display:grid;gap:0;margin-top:8px}
+.og{display:grid;grid-template-columns:52px 14px 1fr;gap:10px;align-items:center;padding:8px 0;font-size:15px}
+.og .h{font-size:13px;font-weight:700;color:var(--mu)}
+.og .b{width:10px;height:10px;border-radius:50%;border:2px solid var(--ln);justify-self:center}
+.og.nw{font-weight:700}
+.og.nw .b{background:var(--ok);border-color:var(--ok);box-shadow:0 0 0 4px var(--okBg)}
+.og small{font-weight:400;color:var(--mu);font-size:13px;margin-left:4px}
+/* info */
+.qa{margin-top:14px;display:grid;gap:10px}
+.src{font-size:12px;color:var(--mu);margin-top:8px;display:flex;gap:6px;align-items:center}
+.mk.on{transform:scale(1.25);z-index:3;box-shadow:0 0 0 4px rgba(47,98,245,.35)}
+.mk.tp{background:#0E1013;border-radius:8px}
+.B .mk.tp{background:#F3F1EC}
+</style>
+</head>
+<body class="A">
+<div id="app"></div>
+<script src="../../prototipo/lib/maplibre-gl.js"></script>
+<script>
+// ===================================================== dati (luoghi INVENTATI, solo per il prototipo)
+const ORA=760; // 12:40 di mercoledì 16
+const QUI={lat:47.5008,lng:19.0540,n:'Basilica di Santo Stefano'};
+const OPERA={lat:47.5026,lng:19.0587,n:'Teatro dell\'Opera',t:835};
+const SLOT={da:765,a:825}; // pranzo libero nel piano 12:45-13:45
+const tm=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const r5=m=>Math.ceil(m/5)*5;
+const walk=(a,b)=>{const dx=(a.lng-b.lng)*75.2,dy=(a.lat-b.lat)*111.2;return Math.max(1,Math.round(Math.sqrt(dx*dx+dy*dy)*20))};
+const ft=n=>n.toLocaleString('it-IT')+' Ft';
+
+const CAT={
+ mangiare:{n:'Mangiare',d:'pranzo, cena, uno spuntino',col:'#E2572B',em:'🍲',titolo:'Pranzo qui vicino',
+  gruppi:[
+   {id:'cosa',n:'Cosa vi va',multi:1,opz:[['ung','Ungherese tradizionale','gulasch, pörkölt, lángos'],['street','Street food','veloce, in piedi o quasi'],['zuppe','Zuppe e piatti leggeri','főzelék, zuppe calde'],['veg','Vegetariano'],['altro','Altro','pizza, asiatico']]},
+   {id:'prezzo',n:'Quanto a testa',multi:1,opz:[['1','€','fino a 3.500 Ft'],['2','€€','3.500–7.000 Ft'],['3','€€€','oltre 7.000 Ft']]},
+   {id:'dist',n:'Quanto camminare',opz:[['5','5 min'],['10','10 min'],['15','15 min']]},
+   {id:'atm',n:'Che posto',multi:1,opz:[['tipico','Tipico','dove mangiano gli ungheresi'],['tranq','Tranquillo','si parla e ci si scalda'],['veloce','Veloce','si mangia in mezz\'ora']]}]},
+ caffe:{n:'Caffè e dolci',d:'una pausa al caldo',col:'#8A4FD6',em:'☕',titolo:'Caffè e dolci',
+  gruppi:[
+   {id:'cosa',n:'Cosa cercate',multi:1,opz:[['storico','Caffè storico','sale d\'epoca'],['dolci','Dolci e strudel','rétes, torte'],['spec','Caffè fatto bene','specialty']]},
+   {id:'prezzo',n:'Quanto a testa',multi:1,opz:[['1','€','fino a 2.000 Ft'],['2','€€','oltre']]},
+   {id:'dist',n:'Quanto camminare',opz:[['5','5 min'],['10','10 min'],['15','15 min']]},
+   {id:'atm',n:'Che posto',multi:1,opz:[['tranq','Sedersi al caldo'],['veloce','Da portare via']]}]},
+ bere:{n:'Bere la sera',d:'vino, birra, cocktail',col:'#0F8FA6',em:'🍷',titolo:'Un posto per la sera',
+  gruppi:[
+   {id:'cosa',n:'Cosa bere',multi:1,opz:[['vino','Vino ungherese','Tokaj, Eger'],['birra','Birra'],['cocktail','Cocktail']]},
+   {id:'dist',n:'Quanto camminare',opz:[['5','5 min'],['10','10 min'],['15','15 min']]},
+   {id:'atm',n:'Che posto',multi:1,opz:[['tranq','Tranquillo'],['tipico','Tipico'],['vivace','Vivace']]}]},
+ servizi:{n:'Servizi',d:'farmacia, bancomat, bagno, spesa',col:'#16936B',em:'✚',titolo:'Servizi qui vicino',
+  gruppi:[{id:'cosa',n:'Cosa serve',opz:[['farmacia','Farmacia'],['atm','Bancomat'],['wc','Bagno'],['spesa','Supermercato']]}]}
+};
+// tg: valori dei criteri; p: fascia di prezzo; tur: zona turistica
+const L=[
+ {id:'zsofi',c:'mangiare',n:'Kisvendéglő Zsófi',tipo:'Cucina ungherese',lat:47.5021,lng:19.0512,p:2,eur:4500,v:4.7,nr:860,tg:['ung','zuppe','tipico','tranq'],tur:0,ap:'11:30',ch:'22:00',att:'tavolo subito, alle 13 si riempie',
+  pro:['Il gulasch è citato in quasi tutte le recensioni recenti','Porzioni grandi, prezzi onesti','Pochi turisti: a pranzo ci sono gli impiegati della zona'],contro:['Solo 9 tavoli','Menù in ungherese e inglese, senza foto'],
+  piatti:[['Gulyásleves (gulasch)',2900],['Pörkölt di manzo con nokedli',4800],['Somlói galuska',1900]],nota:'A pranzo c\'è il menù del giorno, zuppa e secondo, a 3.400 Ft.'},
+ {id:'muhely',c:'mangiare',n:'Pörkölt Műhely',tipo:'Ungherese moderna',lat:47.4996,lng:19.0571,p:3,eur:7800,v:4.6,nr:2100,tg:['ung','tranq'],tur:0,ap:'12:00',ch:'23:00',att:'meglio prenotare',
+  pro:['Piatti classici rifatti con cura','Ottima carta dei vini ungheresi'],contro:['Il più caro della zona','A pranzo serve almeno un\'ora'],piatti:[['Pörkölt di guancia',6900],['Lecsó con salsiccia',4200],['Túrós csusza',3600]]},
+ {id:'bazilika',c:'mangiare',n:'Gulyás Bár Bazilika',tipo:'Cucina ungherese',lat:47.5004,lng:19.0547,p:2,eur:6200,v:4.1,nr:5300,tg:['ung','veloce'],tur:1,ap:'10:00',ch:'23:00',att:'tavolo subito',
+  pro:['Proprio sulla piazza','Servizio rapido'],contro:['Prezzi da piazza turistica','Molte recensioni recenti parlano di gulasch "da turisti"','Servizio del 12% già nel conto'],piatti:[['Gulyásleves',3900],['Pörkölt',6400],['Palacsinta',2400]]},
+ {id:'langos',c:'mangiare',n:'Lángos Sarok',tipo:'Street food',lat:47.5013,lng:19.0558,p:1,eur:2200,v:4.5,nr:1400,tg:['street','ung','veloce'],tur:0,ap:'09:00',ch:'16:00',att:'coda di 5-10 minuti',
+  pro:['Lángos fritto al momento','Spendete poco e ripartite presto'],contro:['Pochi sgabelli, si mangia quasi in piedi','Fuori fa freddo: 3 gradi'],piatti:[['Lángos con panna acida e formaggio',1900],['Lángos all\'aglio',1400]]},
+ {id:'fozelek',c:'mangiare',n:'Főzelék Kert',tipo:'Zuppe e verdure',lat:47.5035,lng:19.0530,p:1,eur:2800,v:4.6,nr:980,tg:['zuppe','veg','tipico','veloce'],tur:0,ap:'11:00',ch:'17:00',att:'self-service, si aspetta poco',
+  pro:['Il főzelék è il piatto di casa degli ungheresi','Caldo, veloce, economico'],contro:['Self-service, niente di elegante'],piatti:[['Főzelék di piselli con polpette',2600],['Zuppa di fagioli',1800]]},
+ {id:'oktober',c:'mangiare',n:'Menza Október',tipo:'Ungherese, stile mensa anni \'70',lat:47.5052,lng:19.0575,p:2,eur:5200,v:4.4,nr:3200,tg:['ung','tipico'],tur:0,ap:'11:30',ch:'23:30',att:'tavolo subito',
+  pro:['Arredamento curioso','Menù del giorno conveniente'],contro:['Un po\' rumoroso','Verso il centro, un po\' più lontano'],piatti:[['Gulyásleves',2700],['Rántott csirke',4600]]},
+ {id:'duna',c:'mangiare',n:'Trattoria Duna',tipo:'Pizza e cucina italiana',lat:47.4990,lng:19.0516,p:2,eur:5500,v:4.3,nr:1100,tg:['altro','tranq'],tur:0,ap:'12:00',ch:'23:00',att:'tavolo subito',
+  pro:['Pizza al forno a legna'],contro:['Cucina italiana: la mangiate anche a casa'],piatti:[['Margherita',3900],['Lasagna',4800]]},
+ {id:'zold',c:'mangiare',n:'Zöld Tál',tipo:'Vegetariano',lat:47.5029,lng:19.0494,p:2,eur:4200,v:4.7,nr:640,tg:['veg','zuppe','tranq'],tur:0,ap:'11:30',ch:'21:00',att:'tavolo subito',
+  pro:['Versioni vegetariane dei piatti ungheresi','Sala piccola e calda'],contro:['Poco adatto a chi cerca la carne'],piatti:[['Gulasch di funghi',3600],['Lecsó',3200]]},
+ {id:'etkezde',c:'mangiare',n:'Belvárosi Étkezde',tipo:'Trattoria ungherese',lat:47.4979,lng:19.0559,p:1,eur:3200,v:4.5,nr:720,tg:['ung','tipico','veloce'],tur:0,ap:'11:00',ch:'15:00',att:'tavoli in condivisione',
+  pro:['Cucina di casa, menù scritto a mano','Il pranzo meno caro della zona'],contro:['Solo contanti','Chiude alle 15'],piatti:[['Gulyásleves',1900],['Pörkölt con nokedli',3200]],nota:'Solo contanti: il bancomat più vicino è a 2 minuti.'},
+ {id:'nador',c:'mangiare',n:'Bisztró Nádor',tipo:'Ungherese moderna',lat:47.5040,lng:19.0508,p:3,eur:8500,v:4.8,nr:900,tg:['ung','tranq'],tur:0,ap:'18:00',ch:'23:00',att:'solo su prenotazione',pro:['Ottimo per una cena'],contro:['A pranzo è chiuso'],piatti:[]},
+ {id:'falafel',c:'mangiare',n:'Pita Pont',tipo:'Street food mediorientale',lat:47.5066,lng:19.0620,p:1,eur:2500,v:4.4,nr:500,tg:['street','veg','veloce','altro'],tur:0,ap:'11:00',ch:'22:00',att:'subito',pro:['Veloce e caldo'],contro:['Lontano dal vostro giro'],piatti:[['Falafel',2300]]},
+ {id:'andrassy',c:'caffe',n:'Kávéház Andrássy',tipo:'Caffè storico',lat:47.5024,lng:19.0569,p:2,eur:3500,v:4.5,nr:4100,tg:['storico','dolci','tranq'],tur:1,ap:'08:00',ch:'22:00',att:'coda all\'ingresso nel pomeriggio',pro:['Sala d\'epoca con specchi e stucchi'],contro:['Caro per un caffè'],piatti:[['Cappuccino',1600],['Dobos torta',2900]]},
+ {id:'retes',c:'caffe',n:'Rétes Ház',tipo:'Strudel e dolci',lat:47.5010,lng:19.0528,p:1,eur:1500,v:4.7,nr:1300,tg:['dolci','veloce'],tur:0,ap:'08:00',ch:'19:00',att:'subito',pro:['Strudel caldo appena sfornato'],contro:['Due tavolini'],piatti:[['Rétes al papavero',900],['Rétes alle ciliegie',950]]},
+ {id:'bogre',c:'caffe',n:'Fekete Bögre',tipo:'Caffè specialty',lat:47.4998,lng:19.0532,p:1,eur:1800,v:4.8,nr:700,tg:['spec','tranq','veloce'],tur:0,ap:'07:30',ch:'18:00',att:'subito',pro:['Il caffè migliore della zona'],contro:['Pochi dolci'],piatti:[['Flat white',1500]]},
+ {id:'mici',c:'caffe',n:'Cukrászda Mici',tipo:'Pasticceria',lat:47.5039,lng:19.0552,p:2,eur:2600,v:4.6,nr:880,tg:['dolci','tranq'],tur:0,ap:'10:00',ch:'20:00',att:'subito',pro:['Torte della tradizione'],contro:['Poco spazio'],piatti:[['Esterházy torta',1500]]},
+ {id:'kalman',c:'bere',n:'Borpince Kálmán',tipo:'Enoteca',lat:47.5000,lng:19.0560,p:2,eur:4000,v:4.7,nr:600,tg:['vino','tranq','tipico'],tur:0,ap:'16:00',ch:'00:00',att:'',pro:['Vini di Tokaj ed Eger al bicchiere'],contro:['Apre alle 16'],piatti:[['Calice di Furmint',1800]]},
+ {id:'udvar',c:'bere',n:'Sörkert Udvar',tipo:'Birreria in un cortile',lat:47.4975,lng:19.0610,p:1,eur:2500,v:4.4,nr:2800,tg:['birra','vivace'],tur:1,ap:'15:00',ch:'02:00',att:'',pro:['Cortile con stufe'],contro:['Affollato la sera'],piatti:[['Birra artigianale 0,5 l',1600]]},
+ {id:'szoba',c:'bere',n:'Koktél Szoba',tipo:'Cocktail bar',lat:47.5030,lng:19.0545,p:3,eur:5000,v:4.6,nr:450,tg:['cocktail','tranq'],tur:0,ap:'18:00',ch:'02:00',att:'',pro:['Cocktail con distillati ungheresi'],contro:['Caro'],piatti:[['Cocktail alla pálinka',3800]]},
+ {id:'patika',c:'servizi',n:'Farmacia (Gyógyszertár)',tipo:'Farmacia',lat:47.5016,lng:19.0525,p:0,v:4.6,nr:120,tg:['farmacia'],ap:'08:00',ch:'20:00',pro:['Parlano inglese'],contro:[],piatti:[],nota:'Per il mal di gola: chiedete "torokfájásra".'},
+ {id:'atm1',c:'servizi',n:'Bancomat di una banca',tipo:'Bancomat',lat:47.5003,lng:19.0552,p:0,v:0,nr:0,tg:['atm'],ap:'00:00',ch:'24:00',pro:['Sportello di una banca: commissioni più basse'],contro:[],piatti:[],nota:'Rifiutate la "conversione in euro" proposta dallo sportello: conviene il cambio della vostra banca.'},
+ {id:'wc',c:'servizi',n:'Bagno pubblico',tipo:'Bagno, 300 Ft',lat:47.5011,lng:19.0533,p:0,v:0,nr:0,tg:['wc'],ap:'08:00',ch:'20:00',pro:['Pulito, si paga con carta o monete'],contro:[],piatti:[]},
+ {id:'spesa',c:'servizi',n:'Supermercato di quartiere',tipo:'Supermercato',lat:47.4995,lng:19.0545,p:0,v:0,nr:0,tg:['spesa'],ap:'07:00',ch:'22:00',pro:['Acqua, snack, souvenir alimentari'],contro:[],piatti:[]}
+];
+L.forEach(x=>x.min=walk(QUI,x));
+const PREF={tur:true,txt:'gulasch fatto bene'}; // imparate in Prepara
+
+// ===================================================== stato
+const S={scr:'home',cat:null,sel:{},noTur:true,nota:'',ord:'voi',scelto:null,cmp:[],att:null,cambio:null,info:null,inPiano:null,aperti:false};
+function def(cat){const s={};CAT[cat].gruppi.forEach(g=>s[g.id]=[]);
+ if(cat==='mangiare'){s.prezzo=['1','2'];s.dist=['10']}else if(cat==='servizi'){s.dist=['15']}else s.dist=['10'];return s}
+
+// ===================================================== motore (deterministico)
+const quando=()=>S.cat==='bere'?1290:ORA;
+const chiude=x=>{const c=tm(x.ch);return c<=tm(x.ap)?c+1440:c};
+const aperto=x=>tm(x.ap)<=quando()&&quando()<chiude(x);
+function valuta(){const c=S.cat,sel=S.sel,out=[],esc=[];const max=+(sel.dist&&sel.dist[0]||15);
+ L.filter(x=>x.c===c).forEach(x=>{
+  if(!aperto(x)){esc.push([x,tm(x.ap)>quando()?'apre alle '+x.ap:'chiuso adesso']);return}
+  if(sel.cosa&&sel.cosa.length&&!sel.cosa.some(v=>x.tg.includes(v))){esc.push([x,'non è '+lab('cosa',sel.cosa).toLowerCase()]);return}
+  if(sel.prezzo&&sel.prezzo.length&&x.p&&!sel.prezzo.includes(String(x.p))){esc.push([x,'fuori prezzo']);return}
+  if(x.min>max){esc.push([x,x.min+' min a piedi']);return}
+  let s=x.v*2;(sel.atm||[]).forEach(a=>{if(x.tg.includes(a))s+=1.5});if(S.noTur&&x.tur)s-=3;s-=x.min*.08;
+  if(c==='mangiare'&&/gulasch/.test(PREF.txt+' '+S.nota)&&x.piatti.some(p=>/Gulyás/.test(p[0]))&&!x.tur)s+=1;
+  if(/econom|poco/.test(S.nota)&&x.p===1)s+=1.5;
+  out.push({...x,s})});
+ out.sort(S.ord==='vicini'?(a,b)=>a.min-b.min:S.ord==='prezzo'?(a,b)=>(a.eur||0)-(b.eur||0):(a,b)=>b.s-a.s);
+ const rank=[...out].sort((a,b)=>b.s-a.s).map(x=>x.id);out.forEach(x=>x.rk=rank.indexOf(x.id)+1);return{out,esc}}
+function lab(g,vals){const G=CAT[S.cat].gruppi.find(x=>x.id===g);return vals.map(v=>(G.opz.find(o=>o[0]===v)||[v,v])[1]).join(', ')}
+function perVoi(x){const c=S.cat,sel=S.sel,r=[];
+ if(c==='servizi')return `A ${x.min} min a piedi, aperto fino alle ${x.ch}.`;
+ const m=(sel.cosa||[]).filter(v=>x.tg.includes(v));if(m.length)r.push(lab('cosa',[m[0]]).toLowerCase());
+ const a=(sel.atm||[]).filter(v=>x.tg.includes(v));if(a.length)r.push(lab('atm',a).toLowerCase());
+ if(S.noTur&&!x.tur)r.push('fuori dal giro turistico');if(S.noTur&&x.tur)return 'Zona turistica: lo tengo in fondo, come mi avete chiesto.';
+ let t=r.length?r.join(', '):'buone recensioni';t=t[0].toUpperCase()+t.slice(1);
+ if(c==='mangiare'){const fine=SLOT.a-(ORA+x.min);t+=fine>=45?`. Ci state comodi prima dell'Opera.`:`. Tempi stretti: ${fine} min a tavola.`}
+ return t+'.'}
+function inTempo(x){if(S.cat!=='mangiare')return '';const ar=ORA+x.min,fine=SLOT.a-ar;return fine>=45?`<span class="ok">${fine} min a tavola</span>`:`<span class="no">${fine} min a tavola</span>`}
+const prezzoTxt=x=>x.p?'€'.repeat(x.p)+(x.eur?' · circa '+ft(x.eur)+' a testa':''):'';
+const voto=x=>x.v?`<span class="stelle">★ ${String(x.v).replace('.',',')}</span> <span class="mu">(${x.nr.toLocaleString('it-IT')})</span>`:'';
+
+// ===================================================== icone
+const I={
+ moon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>',
+ sun:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+ x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ map:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+ send:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+ wk:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-3 4"/></svg>',
+ mz:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/></svg>',
+ pin:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+ ca:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+ fork:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg>',
+ doc:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
+ eur:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/></svg>',
+ sos:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v5M12 17h.01"/></svg>',
+ mapb:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+ home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+ cal:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+ srch:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+ tool:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
+ warn:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+ info:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>',
+ caffe:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9h11v5a5 5 0 01-5 5h-1a5 5 0 01-5-5zM16 10h2a2 2 0 010 4h-2M8 3v3M12 3v3"/></svg>',
+ passeggio:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-3 4"/></svg>',
+ casa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+ ck:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+};
+const ICX={
+ back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg>',
+ chk:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+ big:'<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10"/></svg>',
+ info:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>',
+ edit:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ flag:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>',
+ phone:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-3 2a11 11 0 005 5l2-3 5 2v4a2 2 0 01-2 2A17 17 0 013 6a2 2 0 012-2"/></svg>'
+};
+const C=(t='Cercatore')=>`<span class="firma"><i>C</i>${t}</span>`;
+const ph=(x,cls)=>`<div class="ph ${cls||''}" style="background:linear-gradient(135deg,${CAT[x.c].col},${CAT[x.c].col}99)">${x.n.split(' ').filter(w=>/^[A-ZÁÉÖŐÜŰ]/.test(w)).slice(0,2).map(w=>w[0]).join('')}</div>`;
+
+// ===================================================== mappa
+let mapsAlive=[],baseStyle=null,RM=null,MK={};
+const pal=()=>document.body.classList.contains('B')?{bg:'#12151A',wa:'#1F3340',bu:'#1B1F26',rd:'#232830',lb:'#7C838D',pk:'#14201B'}:{bg:'#F4F5F7',wa:'#BFD7EA',bu:'#E7E9ED',rd:'#FFFFFF',lb:'#7A808A',pk:'#E3EFE6'};
+function stile(){const c=pal();const s=JSON.parse(JSON.stringify(baseStyle));
+ for(const l of s.layers){const p=l.paint||(l.paint={});
+  if(l.id==='background')p['background-color']=c.bg;else if(l.id==='water'||l.id==='waterway')p[l.type==='fill'?'fill-color':'line-color']=c.wa;
+  else if(l.id==='park'||l.id==='landcover_wood')p['fill-color']=c.pk;else if(l.id==='landuse_residential')p['fill-color']=c.bg;
+  else if(l.id==='building'){p['fill-color']=c.bu;p['fill-outline-color']=c.bu}
+  else if(l.type==='line'&&/rail|transit/.test(l.id))p['line-color']=c.bu;
+  else if(l.type==='line'&&/highway|road/.test(l.id)&&!/casing/.test(l.id))p['line-color']=c.rd;else if(l.type==='line'&&/casing/.test(l.id))p['line-color']=c.bu;
+  else if(l.type==='symbol'&&p['text-color']){p['text-color']=c.lb;p['text-halo-color']=c.bg}}return s}
+async function loadBase(){if(!baseStyle){baseStyle=await (await fetch('https://tiles.openfreemap.org/styles/positron')).json()}return baseStyle}
+
+function mk(m,ll,html,cls,col){const e=document.createElement('div');e.className='mk '+(cls||'');e.innerHTML=html;if(col)e.style.background=col;new maplibregl.Marker({element:e}).setLngLat(ll).addTo(m);return e}
+async function mappaRis(list){const el=document.getElementById('rm');if(!el||!window.maplibregl)return;await loadBase();
+ const bb=new maplibregl.LngLatBounds();bb.extend([QUI.lng,QUI.lat]);list.forEach(x=>bb.extend([x.lng,x.lat]));
+ const m=new maplibregl.Map({container:el,style:stile(),bounds:bb,fitBoundsOptions:{padding:{top:40,bottom:46,left:36,right:36},maxZoom:16.5},attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});
+ m.touchZoomRotate.disableRotation();mapsAlive.push(m);RM=m;MK={};
+ const io=document.createElement('div');io.className='io';new maplibregl.Marker({element:io}).setLngLat([QUI.lng,QUI.lat]).addTo(m);
+ if(S.cat==='mangiare')mk(m,[OPERA.lng,OPERA.lat],ICX.flag,'tp');
+ list.forEach(x=>{const e=mk(m,[x.lng,x.lat],x.rk,'',CAT[x.c].col);e.style.cursor='pointer';e.addEventListener('click',ev=>{ev.stopPropagation();seleziona(x.id,true)});MK[x.id]=e});
+ if(S.att)MK[S.att]&&MK[S.att].classList.add('on')}
+function seleziona(id,scroll){S.att=id;document.querySelectorAll('.rc').forEach(e=>e.classList.toggle('on',e.dataset.card===id));Object.entries(MK).forEach(([k,e])=>e.classList.toggle('on',k===id));
+ if(scroll){const c=document.querySelector(`.rc[data-card="${id}"]`);c&&c.scrollIntoView({behavior:'smooth',block:'nearest'})}
+ else if(RM){const x=L.find(y=>y.id===id);RM.easeTo({center:[x.lng,x.lat],duration:400})}}
+
+// ===================================================== schermate
+const app=document.getElementById('app');
+const barra=(t,sub,back)=>`<div class="top">${back?`<button class="ib" data-back="${back}" aria-label="Indietro">${ICX.back}</button>`:''}<div class="tt"><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>${back?'':`<div class="wx">${I.sun}3° <small>sereno</small></div>`}<button class="ib" data-tema aria-label="Tema">${document.body.className==='B'?I.sun:I.moon}</button></div>`;
+const tabs=()=>`<div class="tabs">${[['Adesso',I.home],['Prepara',I.cal],['Cerca',I.srch],['Strumenti',I.mapb]].map(([n,i])=>`<button class="${n==='Cerca'?'on':''}" data-tab="${n}">${i}${n}</button>`).join('')}</div>`;
+
+function scrHome(){return barra('Cerca','mer 16 dicembre · 12:40')+`<div class="pg">
+ <div class="ctx"><span class="ic">${I.pin}</span><div><b>Siete alla Basilica di Santo Stefano</b><span class="mu">Nel piano: pranzo libero 12:45–13:45, poi Teatro dell'Opera alle 13:55</span></div></div>
+ <form class="big" data-cerca-libera><input name="q" placeholder="Cosa cercate? Scrivete come parlate" autocomplete="off"><button aria-label="Cerca">${I.srch}</button></form>
+ <div class="hint">Per esempio: «gulasch buono e non caro», «farmacia aperta», «si lascia la mancia?»</div>
+ <div class="now">${C()}<h2>È ora di pranzo</h2><p>Avete un'ora libera qui vicino. Ho già i vostri criteri dal piano: vi faccio solo due domande e vi mostro i posti sulla mappa.</p><button class="btn as full" data-cat="mangiare">Cerca il pranzo</button></div>
+ <div class="sec"><h3>Cosa cercate</h3></div>
+ <div class="tipi">${['mangiare','caffe','bere','servizi'].map(k=>`<button class="tipo" data-cat="${k}"><span class="ic" style="background:${CAT[k].col}">${CAT[k].em}</span><span><b>${CAT[k].n}</b><small>${CAT[k].d}</small></span></button>`).join('')}
+ <button class="tipo wide" data-info><span class="ic" style="background:var(--as)">?</span><span><b>Informazioni e curiosità</b><small>mance, biglietti, cosa c'è dietro un palazzo</small></span></button></div>
+ <div class="sec"><h3>Cosa so di voi</h3><button class="lnk" data-toast="Nell'app si modificano qui, e valgono per tutte le ricerche">Modifica</button></div>
+ <div class="pref"><span>Niente posti turistici</span><span>Gulasch fatto bene</span><span>Budget medio</span><span>A piedi fino a 10 min</span></div>
+ <div class="nota">L'ho imparato in Prepara e dalle vostre scelte. È il punto di partenza di ogni ricerca: nelle domande potete sempre cambiarlo.</div>
+ <div class="nota">Prototipo: i locali sono inventati, voti e recensioni sono di esempio. Nell'app i dati arrivano da Google Places e dalle recensioni online, sempre con fonte e data.</div>
+ <div class="spacer" style="height:90px"></div></div><div class="foot" style="padding-top:0">${tabs()}</div>`}
+
+function scrCriteri(){const c=CAT[S.cat];const n=valuta().out.length;
+ const gia=S.cat==='mangiare'?[`Siete alla Basilica, a piedi`,`Tempo: dalle 12:45 alle 13:45, poi l'Opera alle 13:55`,`Dal piano: «${PREF.txt}», niente posti turistici`]:S.cat==='servizi'?[`Siete alla Basilica, a piedi`,`Solo posti aperti adesso`]:S.cat==='bere'?[`Per stasera: dopo la cena, verso le 21:30`,`Partite dalla zona del centro, a piedi`]:[`Siete alla Basilica, a piedi`,`Solo posti aperti adesso`];
+ return barra(c.titolo,'',  'home')+`<div class="pg">
+ ${C()}<div style="font-size:15px;margin-top:6px">${S.cambio||'Vi chiedo solo quello che non so già. Potete scegliere più risposte, o scrivermi in fondo.'}</div>
+ <div class="card" style="margin-top:12px"><div class="lbl">Già so</div><div class="gia">${gia.map(g=>`<div><span>${ICX.chk}</span><span>${g}</span></div>`).join('')}</div></div>
+ ${c.gruppi.map(g=>`<div class="grp"><h4>${g.n}<small>${g.multi?'anche più di una':'una sola'}</small></h4><div class="opz">${g.opz.map(o=>`<button class="${(S.sel[g.id]||[]).includes(o[0])?'on':''}" data-opz="${g.id}|${o[0]}">${o[1]}${o[2]?`<small>${o[2]}</small>`:''}</button>`).join('')}</div></div>`).join('')}
+ ${S.cat!=='servizi'?`<button class="tog ${S.noTur?'on':''}" data-notur><span>Evita i posti per turisti<small>li metto in fondo, non li nascondo</small></span><i></i></button>`:''}
+ <div class="grp"><h4>Altro da dirmi<small>facoltativo</small></h4><input class="tx" id="nota" value="${S.nota.replace(/"/g,'&quot;')}" placeholder="Per esempio: lei non mangia piccante"></div>
+ <div class="spacer" style="height:120px"></div></div>
+ <div class="cta"><button class="btn tx full" data-vai>${n?`Mostra ${n} ${n===1?'posto':'posti'} sulla mappa`:'Nessun posto: allargate i criteri'}</button><small>Il numero si aggiorna mentre scegliete</small></div>`}
+
+function scrRis(){const{out,esc}=valuta();const c=CAT[S.cat];
+ const chips=[];CAT[S.cat].gruppi.forEach(g=>{const v=S.sel[g.id]||[];if(v.length)chips.push(g.id==='dist'?'entro '+v[0]+' min':lab(g.id,v))});if(S.noTur&&S.cat!=='servizi')chips.push('niente turistici');if(S.nota)chips.push('«'+S.nota+'»');
+ return `<div class="res">${barra(c.titolo,`${out.length} ${out.length===1?'posto aperto':'posti aperti'}${S.cat==='bere'?' alle 21:30':''} · ordinati per voi`,'criteri')}
+ <div class="rmap"><div id="rm"></div><div class="leg"><span><i class="io" style="width:12px;height:12px;border-width:2px;box-shadow:none;display:inline-block"></i>voi</span>${S.cat==='mangiare'?`<span>${ICX.flag} Opera, 13:55</span>`:''}</div></div>
+ <div class="fil"><button class="ed" data-back="criteri">${ICX.edit} Criteri</button>${chips.map(x=>`<button data-back="criteri">${x}</button>`).join('')}</div>
+ <div class="lista" id="lista">
+ ${S.cambio?`<div class="cambio">${C('')}<span>${S.cambio}</span></div>`:''}
+ ${(()=>{if(out.length>=3||S.cat==='servizi')return '';const a=allargamento();S.alla=a;return a?`<div class="cambio">${C('')}<span>Pochi risultati. Con ${a.l} ne trovo ${a.n}. <button class="lnk" data-allarga>Allarga</button></span></div>`:''})()}
+ <div class="ord"><span class="mu">Ordina</span><div class="sg">${[['voi','Per voi'],['vicini','Più vicini'],['prezzo','Prezzo']].map(([k,n])=>`<button class="${S.ord===k?'on':''}" data-ord="${k}">${n}</button>`).join('')}</div></div>
+ ${out.map(x=>`<div class="rc ${S.att===x.id?'on':''}" data-card="${x.id}" role="button" tabindex="0">${ph(x).replace('</div>',`<em>${x.rk}</em></div>`)}<div class="c"><div class="t">${x.n}</div><div class="d">${x.tipo}${x.p?' · '+'€'.repeat(x.p):''} · ${x.min} min a piedi</div>
+  <div class="d">${voto(x)}${x.v?' · ':''}fino alle ${x.ch}${S.cat==='mangiare'?' · '+inTempo(x):''}</div>
+  <div class="pv"><i>C</i><span>${perVoi(x)}</span></div></div>${S.cat!=='servizi'?`<button class="cf ${S.cmp.includes(x.id)?'on':''}" data-cf="${x.id}" aria-label="Confronta">${ICX.chk}</button>`:''}</div>`).join('')}
+ ${esc.length?`<div class="escl">${esc.length} esclusi dai criteri. <button data-escl>${S.aperti?'Nascondi':'Vedi perché'}</button>${S.aperti?`<ul>${esc.map(([x,r])=>`<li><span>${x.n}</span><span>${r}</span></li>`).join('')}</ul>`:''}</div>`:''}
+ <div class="nota">Locali inventati per il prototipo. Nell'app: dati di Google Places, recensioni lette online con fonte e data.</div></div>
+ <div class="rfoot">${S.cmp.length?`<div class="cmpbar"><span>${S.cmp.length} da confrontare${S.cmp.length<2?': sceglietene un altro':''}</span>${S.cmp.length>=2?`<button class="btn as sm" data-confronta>Confronta</button>`:''}<button class="btn gh sm" data-cmpvia>Togli</button></div>`:''}
+ <form class="comp" data-affina><span class="ci">C</span><input name="q" placeholder="Affinate: più economico, tavolo subito…" autocomplete="off"><button aria-label="Invia">${I.send}</button></form></div></div>`}
+
+function scrInfo(){return barra('Informazioni e curiosità','','home')+`<div class="pg">
+ ${C()}<div style="font-size:15px;margin-top:6px">Chiedetemi qualcosa di pratico o una curiosità su quello che avete davanti. Rispondo con la fonte e la data in cui l'ho controllata.</div>
+ <form class="big" data-chiedi><input name="q" placeholder="Fate una domanda" autocomplete="off" value=""><button aria-label="Chiedi">${I.send}</button></form>
+ <div class="qk">${['Si lascia la mancia?','Possiamo pagare in euro?','Perché si chiama Santo Stefano?','Il nostro abbonamento vale sul tram?'].map(q=>`<button data-q="${q}">${q}</button>`).join('')}</div>
+ <div class="qa">${(S.info||[]).map(a=>`<div class="me">${a.q}</div><div class="say">${C()}<p>${a.r}</p><div class="src">${I.doc.replace(/22/g,'14')} ${a.f}</div></div>`).join('')}</div>
+ <div class="nota">Prototipo: risposte di esempio. Nell'app il Cercatore cerca online e cita la fonte.</div>
+ <div class="spacer" style="height:90px"></div></div><div class="foot" style="padding-top:0">${tabs()}</div>`}
+
+function scrFatto(){const p=S.inPiano;const x=L.find(y=>y.id===p.id);
+ return barra('Nel piano','','home')+`<div class="pg"><div class="okbig">${ICX.big}</div>
+ <div class="stato" style="font-size:28px;font-weight:800;letter-spacing:-.04em;margin-top:12px">${p.tit}</div>
+ <div class="mu" style="font-size:16px">${p.sub}</div>
+ ${x.nota?`<div class="cambio">${C('')}<span>${x.nota}</span></div>`:''}
+ ${x.att==='meglio prenotare'?`<div class="cambio">${C('')}<span>Qui conviene telefonare. Nell'app vi preparo due righe in ungherese da leggere, o da mostrare al cameriere.</span></div>`:''}
+ <div class="sec"><h3>${S.cat==='bere'?'Stasera':'Il resto di oggi'}</h3></div>
+ <div class="oggi">${p.oggi.map(([h,t,c,s])=>`<div class="og ${c}"><span class="h num">${h}</span><span class="b"></span><span>${t}${s?`<small>${s}</small>`:''}</span></div>`).join('')}</div>
+ <div class="row2"><button class="btn tx" data-toast="Nell'app si apre Adesso con le indicazioni a piedi">${I.wk} Portami lì</button><button class="btn ln" data-back="home">Torna a Cerca</button></div>
+ <div class="nota">La scelta resta salvata anche se chiudete l'app. Il pranzo è ora un luogo del piano: la Sentinella ne controlla l'orario di chiusura.</div>
+ <div class="spacer" style="height:90px"></div></div><div class="foot" style="padding-top:0">${tabs()}</div>`}
+
+// ===================================================== fogli
+function apriFoglio(h){chiudiFoglio();const v=document.createElement('div');v.className='vel';v.dataset.chiudi='';const s=document.createElement('div');s.className='sheet';s.innerHTML=`<button class="ib xch" data-chiudi aria-label="Chiudi">${I.x}</button>`+h;document.body.append(v,s)}
+function chiudiFoglio(){document.querySelectorAll('.vel,.sheet').forEach(e=>e.remove())}
+function shScheda(id){const x=L.find(y=>y.id===id);const serv=x.c==='servizi';
+ return `<div class="hph ph" style="background:linear-gradient(135deg,${CAT[x.c].col},${CAT[x.c].col}88)">${CAT[x.c].em}<small>foto segnaposto</small></div>
+ <h3>${x.n}</h3><div class="mu" style="font-size:14px">${x.tipo}${x.p?' · '+'€'.repeat(x.p):''} · ${voto(x)}</div>
+ <div class="kv"><div><small>A piedi</small><b>${x.min} min</b></div><div><small>Oggi</small><b>${x.ap}–${x.ch}</b></div>${x.eur?`<div><small>A testa</small><b>circa ${ft(x.eur)}</b></div>`:''}${x.att?`<div><small>Attesa</small><b>${x.att}</b></div>`:''}</div>
+ ${serv?'':`<div class="say" style="margin-top:12px">${C('Perché ve lo propongo')}<p>${perVoi(x)}</p>${x.nota?`<p>${x.nota}</p>`:''}</div>`}
+ ${(x.pro.length||x.contro.length)?`<div class="rec"><div class="lbl">Cosa dicono le recensioni</div><ul>${x.pro.map(p=>`<li class="p"><span>+</span>${p}</li>`).join('')}${x.contro.map(p=>`<li class="m"><span>–</span>${p}</li>`).join('')}</ul>
+ ${x.nr?`<div class="src">Sintesi di esempio. Nell'app: ${x.nr.toLocaleString('it-IT')} recensioni Google e 2 siti, lette oggi alle 12:38, con i link.</div>`:''}</div>`:''}
+ ${x.piatti.length?`<div class="piatti"><div class="lbl" style="border:0">Piatti e prezzi</div>${x.piatti.map(([n,p])=>`<div><span>${n}</span><b class="num">${ft(p)}</b></div>`).join('')}</div>`:''}
+ ${serv?`<div class="row2"><button class="btn tx" data-toast="Nell'app si apre Adesso con le indicazioni a piedi">${I.wk} Portami lì</button><button class="btn ln" data-chiudi>Chiudi</button></div>`:
+ `<button class="btn as full" style="margin-top:16px" data-scegli="${x.id}">${S.cat==='mangiare'?'Scegliamo questo per il pranzo':'Aggiungilo al piano'}</button>
+ <div class="row2" style="margin-top:8px"><button class="btn ln" data-cf2="${x.id}">${S.cmp.includes(x.id)?'Togli dal confronto':'Confronta'}</button><button class="btn ln" data-toast="Nell'app si apre Adesso con le indicazioni a piedi">${I.wk} Portami lì</button></div>`}`}
+function shConfronto(){const xs=S.cmp.map(id=>L.find(y=>y.id===id));const best=[...xs].sort((a,b)=>valutaUno(b)-valutaUno(a))[0];
+ const row=(n,f,b)=>`<div class="r"><div>${n}</div>${xs.map(x=>`<div class="${b&&b(x)?'best':''}">${f(x)}</div>`).join('')}</div>`;
+ const minE=Math.min(...xs.map(x=>x.eur)),minM=Math.min(...xs.map(x=>x.min));
+ return `<h3>Confronto</h3><div class="mu" style="font-size:14px">In verde il migliore per ogni voce.</div>`+
+ `<div class="cmp" style="--n:${xs.length}"><div class="r hd"><div></div>${xs.map(x=>`<div>${x.n}</div>`).join('')}</div>
+ ${row('A piedi',x=>x.min+' min',x=>x.min===minM)}
+ ${row('A testa',x=>ft(x.eur),x=>x.eur===minE)}
+ ${S.cat==='mangiare'?row('A tavola',x=>(SLOT.a-ORA-x.min)+' min',x=>SLOT.a-ORA-x.min>=45):''}
+ ${row('Voto',x=>'★ '+String(x.v).replace('.',','),x=>x.v===Math.max(...xs.map(y=>y.v)))}
+ ${row('Attesa',x=>x.att)}
+ ${row('Turistico',x=>x.tur?'sì':'no',x=>!x.tur)}
+ ${row('Da provare',x=>x.piatti[0]?x.piatti[0][0]:'–')}</div>
+ <div class="say" style="margin-top:12px">${C()}<p>Per voi oggi sceglierei <b>${best.n}</b>: ${motivo(best,xs)}</p></div>
+ <div style="display:grid;gap:8px;margin-top:12px">${xs.map(x=>`<button class="btn ${x===best?'as':'ln'} full" data-scegli="${x.id}">Scegliamo ${x.n}</button>`).join('')}</div>
+ <button class="btn gh full" data-chiudi>Torna ai risultati</button>`}
+function valutaUno(x){return valuta().out.find(y=>y.id===x.id)?.s??0}
+function motivo(b,xs){const r=[];if(!b.tur)r.push('non è un posto per turisti');if(b.min===Math.min(...xs.map(x=>x.min)))r.push('è il più vicino');if(b.eur===Math.min(...xs.map(x=>x.eur)))r.push('spendete meno');if(b.piatti.some(p=>/Gulyás/.test(p[0])))r.push('il gulasch è quello che cercavate');if(S.cat==='mangiare'&&SLOT.a-ORA-b.min>=45)r.push('ci state comodi prima dell\'Opera');return (r.slice(0,3).join(', ')||'ha le recensioni migliori')+'.'}
+function shCambia(id){const x=L.find(y=>y.id===id);const da=Math.max(SLOT.da,r5(ORA+x.min));const opMin=walk(x,OPERA);const op=Math.max(OPERA.t,r5(SLOT.a+opMin));
+ S.prop={id,da,a:SLOT.a,op,opMin,tit:'Pranzo da '+x.n,sub:`${x.min} min a piedi · a tavola dalle ${hm(da)} alle ${hm(SLOT.a)}`,
+  oggi:[[hm(da),'Pranzo da '+x.n,'nw','appena scelto'],[hm(op),'Teatro dell\'Opera','',opMin+' min a piedi dal ristorante'],['19:00','Crociera sul Danubio','',''],['20:00','Cena libera','',''],['21:30','Rientro in alloggio','','']]};
+ if(S.cat==='caffe'){const fine=r5(ORA+x.min+25);S.prop={id,tit:x.n+', ora',sub:`${x.min} min a piedi · una pausa di 25 minuti`,oggi:[[hm(ORA),x.n,'nw','appena scelto'],[hm(fine),'Pranzo libero','','resta fino alle 13:45, più corto'],['13:55','Teatro dell\'Opera','',''],['19:00','Crociera sul Danubio','','']],
+  righe:[['oggi',`<div class="nv">${hm(ORA)} ${x.n}</div><div class="mu" style="font-size:13px">${x.min} min a piedi, circa 25 minuti</div>`],['oggi',`<s>12:45 Pranzo libero</s><div class="nv">${hm(fine)} Pranzo libero</div><div class="w">il pranzo si accorcia a ${SLOT.a-fine} minuti</div>`]]}}
+ if(S.cat==='bere'){S.prop={id,tit:x.n+', stasera',sub:'dopo la cena, verso le 21:30',oggi:[['19:00','Crociera sul Danubio','',''],['20:00','Cena libera','',''],['21:30',x.n,'nw','appena scelto'],['23:00','Rientro in alloggio','','con il tram notturno o a piedi']],
+  righe:[['stasera',`<div class="nv">21:30 ${x.n}</div><div class="mu" style="font-size:13px">dopo la cena</div>`],['stasera',`<s>21:30 Rientro in alloggio</s><div class="nv">23:00 Rientro in alloggio</div><div class="okk">la crociera e la cena non cambiano</div>`]]}}
+ const righe=S.prop.righe||(S.cat==='mangiare'?[['oggi',`<s>12:45 Pranzo libero</s><div class="nv">${hm(da)} Pranzo da ${x.n}</div><div class="mu" style="font-size:13px">${x.min} min a piedi da qui</div>`],
+  [op!==OPERA.t?'oggi':'',op!==OPERA.t?`<s>13:55 Teatro dell'Opera</s><div class="nv">${hm(op)} Teatro dell'Opera</div><div class="w">${opMin} min a piedi dal ristorante: entrate ${op-OPERA.t} min più tardi</div>`:`<div>13:55 Teatro dell'Opera</div><div class="okk">invariato: ${opMin} min a piedi dal ristorante</div>`]]
+  :[]);
+ return `${C()}<h3 style="margin-top:8px">${S.prop.tit}?</h3><div class="mu" style="font-size:14px">Ecco cosa cambia nel piano di oggi.</div>
+ <div class="diff">${righe.map(([g,h])=>`<div class="dr"><span class="g">${g}</span><div>${h}</div></div>`).join('')}</div>
+ ${x.att==='meglio prenotare'?`<div class="avv"><span class="ic">${I.warn}</span><span><b>Meglio prenotare</b>Vi preparo il messaggio in ungherese dopo la conferma.</span></div>`:''}
+ <div class="row2"><button class="btn tx" data-conferma>Conferma</button><button class="btn ln" data-chiudi>Annulla</button></div>`}
+
+// ===================================================== testo libero
+function capisci(q){const t=q.toLowerCase();
+ if(/\?|perch|come si|si può|si lascia|mancia|quanto costa il biglietto|vale/.test(t)&&!/dove|vicin/.test(t))return{info:1};
+ if(/farmac|medicin/.test(t))return{cat:'servizi',sel:{cosa:['farmacia'],dist:['15']}};
+ if(/bancomat|atm|contanti|prelev/.test(t))return{cat:'servizi',sel:{cosa:['atm'],dist:['15']}};
+ if(/bagn|toilet|wc/.test(t))return{cat:'servizi',sel:{cosa:['wc'],dist:['15']}};
+ if(/supermerc|spesa|acqua/.test(t))return{cat:'servizi',sel:{cosa:['spesa'],dist:['15']}};
+ if(/caff|dolc|strudel|rétes|torta/.test(t)){const s=def('caffe');if(/strudel|rétes|dolc|torta/.test(t))s.cosa=['dolci'];if(/storic/.test(t))s.cosa=['storico'];return{cat:'caffe',sel:s}}
+ if(/vino|birr|cocktail|bere|stasera/.test(t)){const s=def('bere');if(/vino/.test(t))s.cosa=['vino'];if(/birr/.test(t))s.cosa=['birra'];return{cat:'bere',sel:s}}
+ const s=def('mangiare');if(/veg/.test(t))s.cosa=['veg'];else if(/street|lángos|langos|veloce/.test(t))s.cosa=['street'];else if(/zupp|legger/.test(t))s.cosa=['zuppe'];
+ if(/econom|non caro|poco|spendere poco/.test(t))s.prezzo=['1'];if(/tranquill/.test(t))s.atm=['tranq'];if(/vicin/.test(t))s.dist=['5'];return{cat:'mangiare',sel:s}}
+function riassunto(){const c=CAT[S.cat],p=[];c.gruppi.forEach(g=>{const v=S.sel[g.id]||[];if(v.length)p.push(g.id==='dist'?'entro '+v[0]+' min a piedi':lab(g.id,v).toLowerCase())});return 'Ho capito: '+p.join(', ')+'. Controllate e cambiate quello che non va.'}
+function affina(q){const t=q.toLowerCase(),prima=JSON.stringify(S.sel),s=S.sel;let msg='';
+ if(/econom|meno car|spender|costa/.test(t)){s.prezzo=['1'];msg='Ho tenuto solo i posti fino a 3.500 Ft a testa.'}
+ else if(/vicin|cammin|freddo/.test(t)){s.dist=['5'];msg='Solo posti entro 5 minuti a piedi.'}
+ else if(/veg/.test(t)){s.cosa=['veg'];msg='Solo posti con piatti vegetariani.'}
+ else if(/subito|veloc|fretta/.test(t)){s.atm=['veloce'];msg='Prima i posti dove si mangia in mezz\'ora.'}
+ else if(/tranquill|calm|rumor/.test(t)){s.atm=['tranq'];msg='Prima i posti tranquilli.'}
+ else if(/ungher|tipic|gulasch/.test(t)){s.cosa=['ung'];s.atm=['tipico'];msg='Solo cucina ungherese, prima i posti tipici.'}
+ else if(/qualsiasi|tutto|allarga/.test(t)){S.sel=def(S.cat);S.sel.cosa=[];S.sel.prezzo=[];S.sel.dist=['15'];msg='Ho allargato: tutti i posti aperti entro 15 minuti.'}
+ else{S.nota=q;msg=`Ne tengo conto: nell'app rileggo le recensioni cercando «${q}» e riordino.`}
+ const n=valuta().out.length;if(!n){S.sel=JSON.parse(prima);S.cambio=`Con questa richiesta non resta nessun posto, quindi ho lasciato i criteri com'erano. Scrivete «allarga» per vedere tutto.`;return}
+ S.cambio=msg+` ${n===1?'Resta 1 posto':'Restano '+n+' posti'}.`}
+function allargamento(){const base=valuta().out.length,prova=[];const c=JSON.stringify(S.sel);
+ const g=CAT[S.cat].gruppi.map(x=>x.id);
+ if(g.includes('prezzo')&&S.sel.prezzo.length&&S.sel.prezzo.length<3){const t=JSON.parse(c);const nx=['1','2','3'].find(v=>!t.prezzo.includes(v));t.prezzo=[...t.prezzo,nx];prova.push([t,'anche '+'€'.repeat(+nx)])}
+ if(g.includes('dist')&&S.sel.dist[0]!=='15'){const t=JSON.parse(c);t.dist=['15'];prova.push([t,'fino a 15 min a piedi'])}
+ if(S.sel.cosa&&S.sel.cosa.length){const t=JSON.parse(c);t.cosa=[];prova.push([t,'qualsiasi cucina'])}
+ let best=null;prova.forEach(([t,l])=>{const o=S.sel;S.sel=t;const n=valuta().out.length;S.sel=o;if(n>base&&(!best||n>best.n))best={t,l,n}});return best}
+const RISP=[
+ [/manc/,'In Ungheria si lascia di solito il 10-15%. Guardate però il conto: molti ristoranti aggiungono già il servizio (szervízdíj, 10-15%). Se c\'è, non serve altro.','Fonte di esempio: guida pratica, controllata il 16 dic'],
+ [/euro|pagare/,'Molti posti accettano euro, ma con un cambio sfavorevole e resto in fiorini. Meglio pagare con la carta in fiorini, o in contanti in fiorini.','Fonte di esempio: sito ufficiale del turismo, controllato il 16 dic'],
+ [/stefano|basilica/,'È dedicata a Santo Stefano, primo re d\'Ungheria, incoronato nell\'anno 1000. Nella cappella a sinistra dell\'altare è conservata la sua mano destra, la «Sacra Destra».','Fonte di esempio: sito della Basilica, controllato il 16 dic'],
+ [/abbonament|tram|bigliett|metro/,'Sì: l\'abbonamento da 72 ore che avete nei Documenti vale su metro, tram, bus e filobus. Tenetelo a portata di mano, i controlli sono frequenti.','Fonte di esempio: sito BKK, controllato il 16 dic']];
+function rispInfo(q){const r=RISP.find(([re])=>re.test(q.toLowerCase()));return r?{q,r:r[1],f:r[2]}:{q,r:'Nell\'app cerco la risposta online e vi mostro da dove viene. In questo prototipo rispondo solo alle domande suggerite.',f:'Prototipo'}}
+
+// ===================================================== render ed eventi
+function tema(){if(S.temaManuale)document.body.className=S.temaManuale}
+function render(){mapsAlive.forEach(m=>{try{m.remove()}catch(e){}});mapsAlive=[];RM=null;chiudiFoglio();tema();
+ app.innerHTML=({home:scrHome,criteri:scrCriteri,ris:scrRis,info:scrInfo,fatto:scrFatto})[S.scr]();
+ if(S.scr==='ris'){mappaRis(valuta().out);if(S.att)setTimeout(()=>seleziona(S.att,true),50)}window.scrollTo(0,0)}
+function toast(t){document.querySelectorAll('.toast').forEach(e=>e.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2800)}
+function vaiCat(k,sel,msg){S.cat=k;S.sel=sel||def(k);S.nota='';S.cmp=[];S.att=null;S.aperti=false;S.ord='voi';S.cambio=msg||null;S.scr='criteri';render()}
+function aggiornaCta(){const n=valuta().out.length;const b=document.querySelector('[data-vai]');if(b)b.textContent=n?`Mostra ${n} ${n===1?'posto':'posti'} sulla mappa`:'Nessun posto: allargate i criteri'}
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;const v=(f.q.value||'').trim();if(!v)return;
+ if(f.dataset.cercaLibera!==undefined){const r=capisci(v);if(r.info){S.info=[rispInfo(v)];S.scr='info';render();return}vaiCat(r.cat,{...def(r.cat),...r.sel});S.cambio=riassunto();render();return}
+ if(f.dataset.chiedi!==undefined){S.info=[...(S.info||[]),rispInfo(v)];render();return}
+ if(f.dataset.affina!==undefined){affina(v);S.att=null;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='nota')S.nota=e.target.value});
+document.addEventListener('click',e=>{
+ const card=e.target.closest('.rc');const b=e.target.closest('button,[data-chiudi]');
+ if(card&&!(b&&b.dataset.cf)){seleziona(card.dataset.card);apriFoglio(shScheda(card.dataset.card));return}
+ if(!b||b.disabled)return;if(b.type==='submit'&&b.closest('form'))return;const d=b.dataset;
+ if(d.chiudi!==undefined){chiudiFoglio();return}
+ if(d.tema!==undefined){S.temaManuale=document.body.className==='B'?'A':'B';render();return}
+ if(d.tab!==undefined){toast('In questo prototipo si prova solo Cerca');return}
+ if(d.toast){toast(d.toast);return}
+ if(d.back){if(d.back==='criteri'){S.cambio=null}S.scr=d.back;render();return}
+ if(d.cat){vaiCat(d.cat);return}
+ if(d.info!==undefined){S.scr='info';render();return}
+ if(d.q){S.info=[...(S.info||[]),rispInfo(d.q)];render();setTimeout(()=>window.scrollTo(0,document.body.scrollHeight),30);return}
+ if(d.opz){const[g,v]=d.opz.split('|');const G=CAT[S.cat].gruppi.find(x=>x.id===g);let a=S.sel[g]||[];
+  if(G.multi)a=a.includes(v)?a.filter(x=>x!==v):[...a,v];else a=[v];S.sel[g]=a;
+  document.querySelectorAll(`[data-opz^="${g}|"]`).forEach(x=>x.classList.toggle('on',a.includes(x.dataset.opz.split('|')[1])));aggiornaCta();return}
+ if(d.notur!==undefined){S.noTur=!S.noTur;b.classList.toggle('on',S.noTur);aggiornaCta();return}
+ if(d.vai!==undefined){if(!valuta().out.length)return;S.cambio=null;S.scr='ris';render();return}
+ if(d.allarga!==undefined&&S.alla){S.sel=S.alla.t;S.cambio=`Ho allargato: ${S.alla.l}. Restano ${S.alla.n} posti.`;render();return}
+ if(d.ord){S.ord=d.ord;render();return}
+ if(d.escl!==undefined){S.aperti=!S.aperti;const y=document.getElementById('lista').scrollTop;render();document.getElementById('lista').scrollTop=y+200;return}
+ if(d.cf||d.cf2){const id=d.cf||d.cf2;S.cmp=S.cmp.includes(id)?S.cmp.filter(x=>x!==id):[...S.cmp,id].slice(-3);const y=document.getElementById('lista').scrollTop;render();document.getElementById('lista').scrollTop=y;return}
+ if(d.cmpvia!==undefined){S.cmp=[];const y=document.getElementById('lista').scrollTop;render();document.getElementById('lista').scrollTop=y;return}
+ if(d.confronta!==undefined){apriFoglio(shConfronto());return}
+ if(d.scegli){apriFoglio(shCambia(d.scegli));return}
+ if(d.conferma!==undefined){S.inPiano=S.prop;S.scr='fatto';render();toast('Fatto. Da qui cambia solo se lo decidete voi.');return}
+});
+render();
+</script>
+</body>
+</html>
