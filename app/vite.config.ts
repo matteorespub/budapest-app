@@ -32,6 +32,8 @@ export default defineConfig({
         // nessuna regola runtimeCaching: le chiamate a Claude e ai servizi esterni non passano mai dalla cache.
         // Se un giorno se ne aggiunge una, deve escludere api.anthropic.com.
         navigateFallback: 'index.html',
+        // notifiche della Sentinella (fetta 6): gestori "push" e "notificationclick" in public/sw-avvisi.js
+        importScripts: ['sw-avvisi.js'],
       },
     }),
   ],

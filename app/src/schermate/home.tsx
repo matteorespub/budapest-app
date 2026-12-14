@@ -5,6 +5,7 @@ import './crea.css';
 import { contoAllaRovescia, istante } from '../motore/date';
 import { Cartolina, Riepilogo, PrimoPasso, datiCatena, IC, BottoneTema } from './crea';
 import { Icone } from '../ui/icone';
+import { DaSapere } from './avvisi';
 import type { Dati, Salva } from '../main';
 import type { Impostazioni } from '../dati/db';
 import type { Nodo } from '../motore/catena';
@@ -32,26 +33,6 @@ export function Benvenuto() {
           <div class="cr">Foto: aussiegall, CC BY 2.0, Wikimedia Commons</div>
         </div>
       </div>
-    </div>
-  );
-}
-
-/** Unisciti: inquadrare il QR del primo telefono. Il collegamento vero arriva con il servizio in rete (fetta 5). */
-export function Unisciti() {
-  return (
-    <div class="nv">
-      <div class="ntop" style="border:0">
-        <a class="ib" href="#/adesso" aria-label="Indietro"><IC.back /></a>
-        <div class="tt"><div class="sub">Unisciti a un viaggio</div></div>
-      </div>
-      <div class="pg">
-        <h1 class="h1x">Inquadrate il codice dell'altro telefono</h1>
-        <div class="lead">Sul telefono che ha già il viaggio aprite Impostazioni › Telefoni collegati: compare un codice QR. Inquadratelo qui e vedrete lo stesso viaggio.</div>
-        <div class="qr-box" aria-hidden="true"><span /><span /><span /><span /></div>
-        <div class="avv info"><span class="ic"><IC.info /></span><span><b>Non ancora attivo</b>Il collegamento tra due telefoni arriva con il servizio in rete. Per ora create il viaggio su questo telefono.</span></div>
-        <div style="height:110px" />
-      </div>
-      <div class="cta"><a class="nb tx" href="#/crea/1">Crea il viaggio qui</a></div>
     </div>
   );
 }
@@ -104,13 +85,7 @@ export function HomePrima(p: { dati: Dati; salva: Salva; imp: Impostazioni }) {
         <Riepilogo dati={p.dati} />
         <div class="sec"><h3>Il primo passo</h3></div>
         <PrimoPasso dati={p.dati} />
-        {lista.length > 0 && <div class="sec"><h3>Da sapere</h3></div>}
-        {lista.map((a) => (
-          <a class={`avv ${a.tipo === 'info' ? 'info' : ''}`} href={a.href}>
-            <span class="ic">{a.tipo === 'info' ? <IC.info /> : <IC.warn />}</span>
-            <span><b>{a.titolo}</b>{a.testo}<span class="lnk" style="display:block;margin-top:4px">{a.az} ›</span></span>
-          </a>
-        ))}
+        <DaSapere oggi={new Intl.DateTimeFormat('en-CA', { timeZone: dest.fuso }).format(new Date())} altri={lista} Ic={IC} />{/* con gli avvisi della Sentinella (fetta 6), al massimo due */}
         <div class="sec"><h3>Il viaggio completo</h3></div>
         <div class="fis" style="margin-top:0">
           <a class="fx ok" href="#/crea/2"><span class="ic"><IC.plane /></span><span style="flex:1;min-width:0"><b>Prenotazioni</b><small>{conf.length ? `${conf.length} ${conf.length === 1 ? 'cosa fissata' : 'cose fissate'}, con i codici sul telefono` : 'nessuna ancora'}</small></span><span class="pl">›</span></a>

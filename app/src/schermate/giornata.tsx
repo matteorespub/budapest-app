@@ -4,6 +4,7 @@ import './giornata.css';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { useCtx, Foto, toast, type CtxPrepara } from './prepara';
+import { DaSapere } from './avvisi';
 import { Mappa, type Segnaposto, type Tratto } from '../ui/mappa';
 import { Icone, iconaMezzo } from '../ui/icone';
 import { calcolaGiorno, cosaCambia, hm, durataTesto, nomeVoce, NOMI_GIORNO, giornoSettimana, type Riga, type Voce, type Giorno, type Cambio, type Luogo, type PercorsiNoti, type Punto, type Linea, type Calcolo } from '../motore/piano';
@@ -237,7 +238,7 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
       {anteprima && <Selettore v={v} ctx={ctx} data={data} t={t} prova={!!prova} />}
       <div class="pg">
         {corpo}
-        {av.length > 0 && <><div class="sec"><h3>Da sapere</h3></div>{av.map((a) => <div class={`avv ${a.tipo === 'info' ? 'info' : ''}`}><span class="ic">{a.tipo === 'info' ? <GI.info /> : <GI.warn />}</span><div><b>{a.titolo}</b>{a.testo}</div></div>)}</>}
+        <DaSapere oggi={data} altri={av} Ic={GI} />{/* avvisi della Sentinella prima, al massimo due in tutto (fetta 6) */}
         {meteoG?.ore && !transito && stato.tipo !== 'sera' && <MeteoOre ore={meteoG.ore} t={t} tram={tram} />}
         {!meteoG && !transito && stato.tipo !== 'sera' && <p class="dnota">Meteo non disponibile adesso: lo riprovo quando c'è rete.</p>}
         {calc && !transito && stato.tipo !== 'sera' && stato.tipo !== 'vuoto' && <>

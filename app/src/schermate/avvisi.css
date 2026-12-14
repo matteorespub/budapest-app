@@ -1,0 +1,80 @@
+/* Avvisi della Sentinella (fetta 6): nasce dal CSS del prototipo approvato percorsi/avvisi, con i token della
+   tavola 3. Sta sotto .gd.sv (riusa barra, pulsanti, fogli e "cosa cambia" della giornata). L'assistente è la Sentinella. */
+.gd.sv { --as: var(--sent); --asBg: var(--sentBg); --c-meteo: #2F62F5; --c-chiusura: #E2572B; --c-mezzi: #C98A00; --c-ritardo: #8A4FD6; --c-volo: #0F8FA6; --c-ok: #16936B }
+.B .gd.sv { --c-meteo: #2F62F5; --c-chiusura: #E2572B; --c-mezzi: #B07800; --c-volo: #0F8FA6; --c-ok: #16936B }
+.sv .sent { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--sent) }
+.sv .sent i { width: 20px; height: 20px; border-radius: 6px; background: var(--sent); color: var(--bg); display: flex; align-items: center; justify-content: center }
+.sv .sent i svg { width: 14px; height: 14px }
+.sv .stato2 { display: flex; gap: 14px; align-items: center; background: var(--sf); border-radius: 20px; padding: 14px; margin-top: 4px }
+.sv .stato2 .pul { width: 44px; height: 44px; border-radius: 14px; background: var(--okBg); color: var(--ok); display: flex; align-items: center; justify-content: center; flex: none }
+.sv .stato2 .pul.w { background: var(--warnBg); color: var(--warn) }
+.sv .stato2 b { display: block; font-size: 16px; letter-spacing: -.015em }
+.sv .stato2 small { color: var(--mu); font-size: 13px; display: block }
+.sv .av { display: flex; gap: 12px; align-items: flex-start; background: var(--sf); border-radius: 18px; padding: 14px; margin-top: 10px; width: 100%; position: relative; border: 2px solid transparent }
+.sv .ic.t { width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #fff; flex: none }
+.sv .ic.t svg { width: 22px; height: 22px }
+.sv .av .c { flex: 1; min-width: 0 }
+.sv .av b { display: block; font-size: 16px; letter-spacing: -.015em; line-height: 1.25 }
+.sv .av small { display: block; color: var(--mu); font-size: 13px; margin-top: 3px }
+.sv .av .q { font-size: 12px; font-weight: 700; color: var(--mu); white-space: nowrap }
+.sv .av.dec { background: var(--bg); border-color: var(--tx) }
+.sv .av .tag { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 4px 9px; background: var(--tx); color: var(--bg) }
+.sv .av.ris { opacity: .75 }
+.sv .vuoto { font-size: 14px; color: var(--mu); padding: 8px 0 }
+.sv .hd2 { display: flex; gap: 12px; align-items: center; margin-top: 4px }
+.sv .hd2 .ic.t { width: 48px; height: 48px; border-radius: 15px }
+.sv .tit { font-size: 27px; font-weight: 800; letter-spacing: -.04em; line-height: 1.1; margin-top: 14px }
+.sv .fonte2 { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 600; color: var(--mu); background: var(--sf); border-radius: 99px; padding: 5px 10px; margin-top: 10px }
+.sv .fonte2 svg { width: 13px; height: 13px }
+.sv .tocca { display: grid; margin-top: 8px; border: 1px solid var(--ln); border-radius: 18px; overflow: hidden }
+.sv .tc { display: grid; grid-template-columns: 52px 1fr; gap: 10px; padding: 10px 14px; font-size: 15px; border-bottom: 1px solid var(--ln); align-items: center }
+.sv .tc:last-child { border: 0 }
+.sv .tc .h { font-size: 13px; font-weight: 700; color: var(--mu) }
+.sv .tc.hit { background: var(--warnBg) }
+.sv .tc.hit span:last-child { font-weight: 700 }
+.sv .tc small { display: block; font-size: 12px; color: var(--warn); font-weight: 600 }
+.sv .ragion { background: var(--sf); border-radius: 4px 18px 18px 18px; padding: 14px; font-size: 15px; margin-top: 10px }
+.sv .opz2 { display: grid; gap: 10px; margin-top: 8px }
+.sv .op { border: 2px solid var(--ln); border-radius: 18px; padding: 14px; width: 100%; display: block }
+.sv .op.on { border-color: var(--tx) }
+.sv .op .r1 { display: flex; gap: 10px; align-items: flex-start }
+.sv .op .rad { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ln); flex: none; margin-top: 1px; display: flex; align-items: center; justify-content: center }
+.sv .op.on .rad { border-color: var(--tx) }
+.sv .op.on .rad:after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--tx) }
+.sv .op b { font-size: 16px; letter-spacing: -.015em; display: block }
+.sv .op small { display: block; color: var(--mu); font-size: 14px; margin-top: 2px }
+.sv .op .rec { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--ok); margin-bottom: 4px }
+.sv .op .eff { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--ln); font-size: 13px; display: grid; gap: 4px }
+.sv .op .eff div { display: flex; gap: 8px }
+.sv .op .eff .p { color: var(--ok) }
+.sv .op .eff .m { color: var(--warn) }
+.sv .esito2 { display: flex; gap: 12px; align-items: flex-start; background: var(--okBg); border-radius: 18px; padding: 14px; margin-top: 14px; font-size: 15px }
+.sv .esito2 .ic { color: var(--ok); flex: none }
+.sv .lnk { color: var(--as); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center }
+.sv .cta { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--piede); width: 100%; max-width: 440px; background: var(--bg); border-top: 1px solid var(--ln); padding: 10px 16px 12px; z-index: 20 }
+.sv .cta .row2 { margin-top: 0 }
+.sv .cta form { margin-bottom: 8px }
+.sv .card { background: var(--sf); border-radius: 18px; padding: 14px }
+.sv .chk { display: grid; gap: 6px }
+.sv .chk div { display: flex; gap: 10px; font-size: 14px; align-items: flex-start }
+.sv .chk div span:first-child { color: var(--ok); flex: none }
+.sv .set { display: grid; gap: 8px; margin-top: 8px }
+.sv .tog { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--sf); border-radius: 16px; padding: 12px 14px; width: 100%; font-size: 15px; min-height: 56px }
+.sv .tog b { font-weight: 600; display: block }
+.sv .tog small { display: block; color: var(--mu); font-size: 12px; margin-top: 1px }
+.sv .tog i { width: 44px; height: 26px; border-radius: 99px; background: var(--sf2); position: relative; flex: none; transition: .2s }
+.sv .tog i:after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3) }
+.sv .tog[aria-checked='true'] i { background: var(--ok) }
+.sv .tog[aria-checked='true'] i:after { left: 21px }
+.sv .spacer2 { height: 90px }
+.sv .spacer3 { height: 190px }
+/* in Adesso, "Da sapere": un avviso della Sentinella si apre */
+a.avv.sv-da { text-decoration: none; color: inherit }
+/* stato discreto dei due telefoni */
+.ins-chip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 30; background: var(--tx); color: var(--bg); font-size: 13px; font-weight: 600; border-radius: 99px; padding: 7px 14px; max-width: calc(100% - 32px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 4px 14px rgba(0,0,0,.18) }
+.ins-chip.w { background: var(--card); color: var(--tx); border: 1.5px solid var(--ln) }
+.ins-qr { background: #fff; border-radius: 18px; padding: 14px; display: flex; justify-content: center; margin-top: 10px }
+.ins-qr svg, .ins-qr img { width: 220px; height: 220px }
+.ins-cam { position: relative; border-radius: 20px; overflow: hidden; background: #000; aspect-ratio: 1; margin-top: 14px }
+.ins-cam video { width: 100%; height: 100%; object-fit: cover; display: block }
+.ins-cam .mira { position: absolute; inset: 18%; border: 3px solid rgba(255,255,255,.85); border-radius: 18px }

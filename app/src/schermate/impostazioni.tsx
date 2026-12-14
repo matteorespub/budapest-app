@@ -12,6 +12,7 @@ import { formaValida, verificaChiave, pulisciChiave, problemaForma } from '../ai
 import { verificaChiaveGoogle } from '../servizi/google';
 import { statoRete, normalizzaUrl } from '../servizi/rete';
 import { GI } from './giornata';
+import { TelefoniCollegati, DiarioUso } from './insieme';
 import type { Salva, Dati } from '../main';
 import type { ComponentChildren } from 'preact';
 
@@ -181,6 +182,15 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
         </div>
       </Sez>
 
+      <Sez t="Telefoni collegati" nota="un viaggio, due telefoni">
+        <div class="grp" style="margin-top:0"><TelefoniCollegati imp={imp} dati={p.dati} /></div>
+      </Sez>
+
+      {p.dati.viaggio && <Sez t="Avvisi" nota="Sentinella">
+        <div class="grp" style="margin-top:0"><a class="ri" href="#/adesso/avvisi/impostazioni"><span class="c"><b>Cosa controlla e quando vi avvisa</b><small>meteo, aperture, mezzi, voli; notifiche e notifica di prova</small></span><span class="v">›</span></a>
+          <a class="ri" href="#/adesso/avvisi"><span class="c"><b>Avvisi e storico</b><small>le decisioni prese, con "Ripensaci"</small></span><span class="v">›</span></a></div>
+      </Sez>}
+
       <Sez t="Aspetto">
         <div class="grp" style="margin-top:0"><div class="blk">
           <b style="display:block;font-size:15px;font-weight:600">Tema</b>
@@ -197,7 +207,7 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
             ['Open-Meteo', 'coordinate della città', 'Per il meteo ora per ora.'],
             ['OpenFreeMap', 'le zone di mappa che guardate', 'Per disegnare la mappa.'],
             ['BCE (Frankfurter)', 'nulla di vostro', 'Solo la richiesta del cambio, quando toccate "Aggiorna".'],
-            ['Servizio in rete', 'copia cifrata del viaggio', 'Solo se attivo. La chiave di cifratura resta sui telefoni.'],
+            ['Servizio in rete', 'copia cifrata del viaggio', 'Solo se attivo. La chiave di cifratura resta sui telefoni. Per gli avvisi: città, orari dei trasferimenti, voli, luoghi del giorno.'],
           ].map(([a, b, c]) => <div class="flusso"><b>{a}</b><span class="a">{b}</span><small>{c}</small></div>)}
           <div class="flusso" style="background:var(--okBg)"><b>Mai, a nessuno</b><span class="a" style="color:var(--ok)">restano qui</span><small>Chiavi, codici di prenotazione, documenti e carte d'imbarco, nomi completi, indirizzo esatto.</small></div>
         </div>
@@ -207,6 +217,10 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
         <div class="grp" style="margin-top:0">{prefs.map((x) => <div class="ri"><span class="c"><b>{x.titolo}</b><small>{x.sotto}</small></span></div>)}
           <a class="ri" href="#/prepara/capito"><span class="c"><b>Modificale in Prepara</b><small>ogni risposta si riapre e mostra cosa cambia</small></span><span class="v">›</span></a></div>
       </Sez>}
+
+      <Sez t="Diario d'uso" nota="solo su questo telefono">
+        <div class="grp" style="margin-top:0"><DiarioUso imp={imp} salva={salva} /></div>
+      </Sez>
 
       {p.dati.viaggio && <Sez t="Viaggio">
         <div class="grp" style="margin-top:0"><div class="blk">
@@ -222,7 +236,7 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
         <div class="grp" style="margin-top:0"><div class="blk"><InstallaRiga i={p.installa} /></div></div>
       </Sez>
 
-      <p class="ver">In arrivo: telefoni collegati e diario d'uso (fetta 5).<br />Viaggio · fetta 3, anteprima · versione {__VERSIONE__} UTC</p>
+      <p class="ver">Viaggio · fette 0-6, anteprima · versione {__VERSIONE__} UTC</p>
     </div>
   </div>;
 }

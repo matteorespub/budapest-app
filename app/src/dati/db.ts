@@ -22,6 +22,8 @@ export interface Impostazioni {
   cambio: Cambio;
   /** indirizzo del servizio in rete (Cloudflare), scritto in Impostazioni (fetta 3); il collegamento lo usa la fetta 5 */
   servizioUrl?: string;
+  /** diario d'uso spento (fetta 5): predefinito acceso, dichiarato in Impostazioni */
+  diarioSpento?: boolean;
 }
 
 export const PREDEFINITE: Impostazioni = {
@@ -109,24 +111,29 @@ export async function leggiViaggio(): Promise<Viaggio | null> {
 }
 export async function salvaViaggio(v: Viaggio): Promise<void> {
   await (await apri()).put('viaggio', v, 'corrente');
+  segnala('viaggio', 'corrente');
 }
 export async function leggiPrenotazioni(): Promise<Prenotazione[]> {
   return (await (await apri()).getAll('prenotazioni')) as Prenotazione[];
 }
 export async function salvaPrenotazione(p: Prenotazione): Promise<void> {
   await (await apri()).put('prenotazioni', p);
+  segnala('prenotazioni', p.id);
 }
 export async function togliPrenotazione(id: string): Promise<void> {
   await (await apri()).delete('prenotazioni', id);
+  segnala('prenotazioni', id);
 }
 export async function leggiTratte(): Promise<Tratta[]> {
   return (await (await apri()).getAll('tratte')) as Tratta[];
 }
 export async function salvaTratta(t: Tratta): Promise<void> {
   await (await apri()).put('tratte', t);
+  segnala('tratte', t.id);
 }
 export async function togliTratta(id: string): Promise<void> {
   await (await apri()).delete('tratte', id);
+  segnala('tratte', id);
 }
 /** Cancella il viaggio con tutto ciò che gli appartiene (le impostazioni restano). */
 export async function eliminaViaggio(): Promise<void> {
@@ -134,6 +141,7 @@ export async function eliminaViaggio(): Promise<void> {
   const negozi = ['viaggio', 'prenotazioni', 'tratte', 'luoghi', 'idee', 'piano', 'modifiche', 'memoria', 'foto'] as const;
   const tx = d.transaction([...negozi], 'readwrite');
   await Promise.all([...negozi.map((n) => tx.objectStore(n).clear()), tx.done]);
+  segnala('*', '*');
 }
 
 // ---- Prepara (fetta 2) ----
@@ -146,15 +154,18 @@ export async function leggiLuoghi(): Promise<Luogo[]> {
 }
 export async function salvaLuogo(l: Luogo): Promise<void> {
   await (await apri()).put('luoghi', l);
+  segnala('luoghi', l.id);
 }
 export async function leggiIdee(): Promise<Idea[]> {
   return (await (await apri()).getAll('idee')) as Idea[];
 }
 export async function salvaIdea(i: Idea): Promise<void> {
   await (await apri()).put('idee', i);
+  segnala('idee', i.id);
 }
 export async function togliIdea(id: string): Promise<void> {
   await (await apri()).delete('idee', id);
+  segnala('idee', id);
 }
 export async function leggiPiano(): Promise<Piano | null> {
   return ((await (await apri()).get('piano', 'corrente')) as Piano | undefined) ?? null;
@@ -164,7 +175,9 @@ export async function salvaPiano(p: Piano, m: Omit<Modifica, 'quando'>): Promise
   const d = await apri();
   const tx = d.transaction(['piano', 'modifiche'], 'readwrite');
   const quando = new Date().toISOString();
-  await Promise.all([tx.objectStore('piano').put({ ...p, aggiornato: quando }, 'corrente'), tx.objectStore('modifiche').add({ ...m, quando }), tx.done]);
+  const [, n] = await Promise.all([tx.objectStore('piano').put({ ...p, aggiornato: quando }, 'corrente'), tx.objectStore('modifiche').add({ ...m, quando }), tx.done]);
+  segnala('piano', 'corrente');
+  segnala('modifiche', String(n));
 }
 export async function leggiModifiche(): Promise<Modifica[]> {
   return (await (await apri()).getAll('modifiche')) as Modifica[];
@@ -175,10 +188,61 @@ export async function ricorda<T>(chiave: string): Promise<{ valore: T; quando: s
 }
 export async function memorizza<T>(chiave: string, valore: T): Promise<void> {
   await (await apri()).put('memoria', { valore, quando: new Date().toISOString() }, chiave);
+  segnala('memoria', chiave);
 }
 export async function leggiFoto(id: string): Promise<Blob | null> {
   return ((await (await apri()).get('foto', id)) as Blob | undefined) ?? null;
 }
 export async function salvaFoto(id: string, b: Blob): Promise<void> {
   await (await apri()).put('foto', b, id);
+  segnala('foto', id);
+}
+
+// ---- Due telefoni (fetta 5) ----
+// Ogni scrittura qui sopra "segnala" cosa è cambiato. Chi sincronizza (servizi/insieme.ts) decide se è un dato
+// COMUNE (va all'altro telefono, cifrato) o DEL TELEFONO (non esce mai). Le impostazioni non si segnalano mai:
+// chiavi di Claude e Google, tema e servizio restano su questo telefono.
+type Osservatore = (negozio: string, chiave: string) => void;
+let osservatore: Osservatore | null = null;
+export function osservaScritture(f: Osservatore | null): void { osservatore = f; }
+function segnala(negozio: string, chiave: string): void { try { osservatore?.(negozio, chiave); } catch { /* chi osserva non blocca il salvataggio */ } }
+
+/** Legge un dato grezzo (per preparare un cambio). */
+export async function leggiGrezzo(negozio: string, chiave: string): Promise<unknown> {
+  const d = await apri();
+  const k = negozio === 'modifiche' ? Number(chiave) : chiave;
+  return d.get(negozio, k);
+}
+/** Tutte le coppie chiave/valore di un archivio (per la copia iniziale del viaggio). */
+export async function leggiTutto(negozio: string): Promise<[string, unknown][]> {
+  const d = await apri();
+  const tx = d.transaction(negozio);
+  const out: [string, unknown][] = [];
+  for (let c = await tx.store.openCursor(); c; c = await c.continue()) out.push([String(c.key), c.value]);
+  return out;
+}
+/** Scrive un dato arrivato dall'altro telefono, SENZA segnalarlo (non deve ripartire). valore null = togli. */
+export async function scriviRemoto(negozio: string, chiave: string, valore: unknown): Promise<void> {
+  const d = await apri();
+  if (negozio === 'modifiche') { if (valore) await d.add('modifiche', valore); return; }
+  const conChiaveInterna = ['prenotazioni', 'tratte', 'luoghi', 'idee'].includes(negozio);
+  if (valore === null || valore === undefined) await d.delete(negozio, chiave);
+  else if (conChiaveInterna) await d.put(negozio, valore);
+  else await d.put(negozio, valore, chiave);
+}
+/** Svuota gli archivi del viaggio senza segnalarlo (prima di ricevere la copia completa dall'altro telefono). */
+export async function svuotaViaggioRemoto(): Promise<void> {
+  const d = await apri();
+  const negozi = ['viaggio', 'prenotazioni', 'tratte', 'luoghi', 'idee', 'piano', 'modifiche'] as const;
+  const tx = d.transaction([...negozi], 'readwrite');
+  await Promise.all([...negozi.map((n) => tx.objectStore(n).clear()), tx.done]);
+}
+/** Dati di questo telefono che non sono impostazioni (collegamento, stato della sincronizzazione, diario d'uso). */
+export async function leggiLocale<T>(chiave: string): Promise<T | null> {
+  return ((await (await apri()).get('impostazioni', `locale:${chiave}`)) as T | undefined) ?? null;
+}
+export async function salvaLocale<T>(chiave: string, valore: T | null): Promise<void> {
+  const d = await apri();
+  if (valore === null) await d.delete('impostazioni', `locale:${chiave}`);
+  else await d.put('impostazioni', valore, `locale:${chiave}`);
 }

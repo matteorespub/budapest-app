@@ -14,6 +14,7 @@ import { inOrdine, type Prenotazione } from '../motore/prenotazioni';
 import { euro, fiorini, inEuro, inFiorini, leggiNumero } from '../motore/valuta';
 import { indirizzoUngherese, cambioDaFrankfurter, verificaPiano } from '../motore/strumenti';
 import { leggiFoto, salvaFoto } from '../dati/db';
+import { NoteViaggio } from './insieme';
 import type { Dati, Salva } from '../main';
 import type { Impostazioni } from '../dati/db';
 
@@ -24,6 +25,7 @@ const STRUMENTI = [
   { id: 'mappa', nome: 'Mappa del giorno', I: GI.mapb, offline: false },
   { id: 'meteo', nome: 'Meteo', I: GI.meteo, offline: false },
   { id: 'verifica', nome: 'Verifica del piano', I: GI.check, offline: true },
+  { id: 'note', nome: 'Note del viaggio', I: GI.doc, offline: true }, // fetta 5: comuni ai due telefoni
 ] as const;
 
 function Top(p: { titolo: string; sub: string; indietro?: string }) {
@@ -51,6 +53,7 @@ export function Strumenti(p: { dati: Dati; imp: Impostazioni; salva: Salva; perc
     mappa: () => <MappaGiorno ctx={ctx} />,
     meteo: () => <MeteoGiorni ctx={ctx} />,
     verifica: () => <Verifica ctx={ctx} />,
+    note: () => <NoteViaggio />,
   };
   return <div class="gd"><Top titolo={s.nome} sub={s.offline ? 'Disponibile anche senza rete' : 'Serve la rete per aggiornarsi'} indietro="#/strumenti" /><div class="pg">{corpo[s.id]()}<div style="height:24px" /></div></div>;
 }
@@ -76,6 +79,7 @@ function Indice(p: { ctx: CtxPrepara; imp: Impostazioni }) {
     mappa: tappe ? `${tappe} ${tappe === 1 ? 'tappa' : 'tappe'} · ${dataLunga(data).replace(/ \w+$/, '')}` : 'il giorno sulla mappa',
     meteo: ctx.meteo ? `${ctx.meteo.giorni.length} giorni, ora per ora` : 'previsioni non ancora disponibili',
     verifica: !ver ? 'nessun piano ancora' : gravi ? `${gravi} ${gravi === 1 ? 'cosa' : 'cose'} da sistemare` : 'tutto in regola',
+    note: 'appunti per tutti e due',
   };
   return <div class="gd">
     <Top titolo="Strumenti" sub={`${ctx.dest.nome} · ${dataLunga(ctx.v.dal).replace(/ \w+$/, '')} – ${dataLunga(ctx.v.al)}`} />

@@ -59,6 +59,8 @@ export function useCtx(dati: Dati, imp: Impostazioni): CtxPrepara | null {
       criteri: cr?.valore ?? null, risposteDelPiano: rp?.valore ?? null, fuori: fu?.valore ?? [] }));
   };
   useEffect(() => { ricarica(); }, [v?.id]);
+  // un cambio arrivato dall'altro telefono (fetta 5): si rilegge tutto
+  useEffect(() => { const f = () => { ricarica(); }; addEventListener('viaggio-aggiornato', f); return () => removeEventListener('viaggio-aggiornato', f); }, [v?.id]);
   useEffect(() => {
     if (!v || !dest) return;
     leggiMeteo(dest, v.dal, v.al).then((m) => setS((x) => (x ? { ...x, meteo: m } : x))).catch(() => {});

@@ -7,7 +7,10 @@ import { CercaSchermata } from './schermate/cerca';
 import { Strumenti } from './schermate/strumenti';
 import { Prepara } from './schermate/prepara';
 import { Adesso, Benvenuto } from './schermate/adesso';
-import { Unisciti } from './schermate/home';
+import { Unisciti, StatoInsieme, ConflittiInsieme } from './schermate/insieme';
+import { SentinellaDiFondo } from './schermate/avvisi';
+import { avviaInsieme } from './servizi/insieme';
+import { registraEvento, impostaDiario, nomeSchermata } from './servizi/diario';
 import { Crea, PASSI } from './schermate/crea';
 import { Impostazioni as SchermataImpostazioni, type Installa } from './schermate/impostazioni';
 import { leggiImpostazioni, salvaImpostazioni, leggiViaggio, leggiPrenotazioni, leggiTratte, type Impostazioni, type Viaggio } from './dati/db';
@@ -29,6 +32,7 @@ const AREE: { id: Exclude<Rotta, 'impostazioni' | 'crea' | 'unisciti'>; nome: st
 ];
 
 function rottaDaHash(): Rotta {
+  if (location.hash.startsWith('#unisciti=')) return 'unisciti'; // link mandato dall'altro telefono (fetta 5)
   const h = location.hash.replace('#/', '').split('/')[0] as Rotta;
   return ['adesso', 'prepara', 'cerca', 'strumenti', 'impostazioni', 'crea', 'unisciti'].includes(h) ? h : 'adesso';
 }
@@ -62,13 +66,19 @@ function App() {
     const bloccato = () => setGuasto("C'è un'altra scheda aperta con una versione vecchia dell'app: chiudetela e questa si aggiorna.");
     document.addEventListener('db-bloccato', bloccato);
     leggiImpostazioni().then(setImp).catch(() => setGuasto(NON_LEGGO));
+    // due telefoni (fetta 5): avvia la sincronizzazione se c'è un collegamento; i cambi arrivati ricaricano i dati
+    avviaInsieme().catch(() => {});
+    const aggiornato = () => { ricarica().catch(() => {}); };
+    addEventListener('viaggio-aggiornato', aggiornato);
+    const errJs = (e: ErrorEvent) => registraEvento('errore', `js: ${(e.message || '').slice(0, 60)}`);
+    addEventListener('error', errJs);
     return () => { removeEventListener('unhandledrejection', errore); document.removeEventListener('db-bloccato', bloccato); };
   }, []);
   useEffect(() => { if (rotta !== 'impostazioni') setDaDove(rotta); }, [rotta]);
   const [hashCompleto, setHashCompleto] = useState(location.hash);
   useEffect(() => { if (rotta !== 'impostazioni') setHashCompleto(location.hash || '#/adesso'); }, [rotta, passo, hash]);
   useEffect(() => {
-    const f = () => { setRotta(rottaDaHash()); setPasso(passoDaHash()); setHash(location.hash); scrollTo(0, 0); };
+    const f = () => { registraEvento('schermata', nomeSchermata(location.hash)); setRotta(rottaDaHash()); setPasso(passoDaHash()); setHash(location.hash); scrollTo(0, 0); };
     addEventListener('hashchange', f);
     const t = setInterval(() => battito((n) => n + 1), 60_000); // il tema automatico si ricontrolla ogni minuto
     const ev = (e: Event) => { e.preventDefault(); setInstalla((i) => ({ ...i, evento: e as unknown as Installa['evento'] })); };
@@ -77,6 +87,7 @@ function App() {
   }, []);
 
   if (imp) impostaModoSimulato(simulatoAttivo(imp)); // etichetta "simulato" negli assistenti
+  if (imp) impostaDiario(!imp.diarioSpento);
   const tema = imp ? temaDa(imp.tema, new Date(), BUDAPEST) : 'A';
   useEffect(() => {
     document.documentElement.className = tema;
@@ -95,7 +106,7 @@ function App() {
   });
   const area = AREE.find((a) => a.id === rotta);
   if (rotta === 'adesso' && !dati.viaggio) return <Benvenuto />;
-  if (rotta === 'unisciti') return <div class="app"><main class="senza-schede"><Unisciti /></main></div>;
+  if (rotta === 'unisciti') return <div class="app"><main class="senza-schede"><Unisciti dati={tutto} imp={imp} /></main></div>;
   const cartolina = rotta === 'adesso' && !!dati.viaggio;
   const giornoPrep = rotta === 'prepara'; // Prepara ha la sua testata, con le quattro tappe
   const propriaTesta = giornoPrep || (['crea', 'strumenti', 'impostazioni', 'cerca'] as Rotta[]).includes(rotta); // anche Crea (dal prototipo "nuovo"), Strumenti e Impostazioni (fetta 3), Cerca (fetta 4)
@@ -127,6 +138,9 @@ function App() {
         {rotta === 'strumenti' && <Strumenti dati={tutto} imp={imp} salva={salva} percorso={hash} />}
         {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} dati={tutto} indietro={hashCompleto.startsWith('#/impostazioni') ? `#/${daDove}` : hashCompleto} />}
       </main>
+      {dati.viaggio && <SentinellaDiFondo dati={tutto} imp={imp} />}
+      <StatoInsieme />
+      {dati.viaggio && <ConflittiInsieme dati={tutto} imp={imp} />}
       {rotta !== 'impostazioni' && rotta !== 'crea' && !mappaPiena && (
         <div class="schede">
           <nav aria-label="Sezioni">

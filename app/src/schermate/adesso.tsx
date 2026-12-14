@@ -3,6 +3,7 @@ import { HomePrima, primaDellaPartenza } from './home';
 import { Giornata, leggiProva, Selettore } from './giornata';
 import { useCtx } from './prepara';
 import { simulatoAttivo } from '../ai/simulato';
+import { Avvisi } from './avvisi';
 import type { Salva, Dati } from '../main';
 import type { Impostazioni } from '../dati/db';
 export { Benvenuto } from './home';
@@ -10,6 +11,7 @@ export { Benvenuto } from './home';
 export function Adesso(p: { dati: Dati; salva: Salva; imp: Impostazioni; percorso?: string }) {
   const hash = p.percorso ?? location.hash;
   const anteprima = simulatoAttivo(p.imp);
+  if (hash.startsWith('#/adesso/avvisi')) return <Avvisi dati={p.dati} imp={p.imp} salva={p.salva} hash={hash} />; // fetta 6
   // il selettore d'ora di prova (solo anteprima/simulato) porta nella giornata anche prima di partire
   if ((!anteprima || !leggiProva(hash)) && primaDellaPartenza(p.dati)) {
     return <>
