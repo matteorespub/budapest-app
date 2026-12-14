@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viaggio · Avvisi e cambi di piano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+
+:root,.A{--bg:#FFFFFF;--sf:#F3F4F6;--sf2:#E8EAEE;--tx:#0E1013;--mu:#6A6F78;--ln:#E3E5E9;--ac:#FF4F1F;--acTx:#fff;--as:#2F62F5;--asBg:#EDF2FF;--ok:#13895F;--okBg:#E7F6EF;--warn:#B54708;--warnBg:#FFF4E5;
+ --g1:#2F62F5;--g2:#E2572B;--g3:#16936B;--g4:#8A4FD6;--g5:#C98A00;--g6:#0F8FA6;--sh:0 -4px 24px rgba(16,24,40,.12)}
+.B{--bg:#0C0E12;--sf:#171A20;--sf2:#22262E;--tx:#F3F1EC;--mu:#9399A3;--ln:#262A32;--ac:#FFB23F;--acTx:#1A1206;--as:#86B6FF;--asBg:rgba(134,182,255,.12);--ok:#5FD3A4;--okBg:rgba(95,211,164,.12);--warn:#FFB23F;--warnBg:rgba(255,178,63,.12);
+ --g1:#86B6FF;--g2:#FF8A5C;--g3:#5FD3A4;--g4:#C3A0FF;--g5:#FFD166;--g6:#5CD0E6;--sh:0 -4px 24px rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#cfd3d9}
+body{font:400 16px/1.45 "Geist",system-ui,sans-serif;color:var(--tx);background:var(--bg);max-width:440px;margin:0 auto;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .3s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+img{display:block;width:100%;object-fit:cover;background:var(--sf2)}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.1;font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+.mu{color:var(--mu)}
+.lbl{font-size:12px;font-weight:700;color:var(--mu);letter-spacing:.05em;text-transform:uppercase}
+.top{position:sticky;top:0;z-index:10;background:var(--bg);padding:10px 16px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--ln)}
+.top .tt{flex:1}
+.top h1{font-size:20px}
+.top .sub{font-size:13px;color:var(--mu);font-weight:500}
+.ib{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--sf);flex:none}
+.wx{display:flex;align-items:center;gap:6px;background:var(--sf);border-radius:12px;height:40px;padding:0 10px;font-weight:700;font-size:15px}
+.wx small{font-weight:500;color:var(--mu);font-size:12px}
+.sim{margin:10px 16px 0;border:1.5px dashed var(--ln);border-radius:14px;padding:8px 10px}
+.sim .h{display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:var(--mu);letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.sim .ch{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.sim .ch::-webkit-scrollbar{display:none}
+.sim .ch button{flex:none;border-radius:99px;padding:6px 10px;font-size:13px;font-weight:600;background:var(--sf);white-space:nowrap}
+.sim .ch button.on{background:var(--tx);color:var(--bg)}
+.pg{padding:14px 16px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 16px;border-radius:14px;font-weight:600;font-size:15px;text-align:center}
+.btn.as{background:var(--as);color:var(--bg)}
+.btn.tx{background:var(--tx);color:var(--bg)}
+.btn.ln{border:1.5px solid var(--ln)}
+.btn.gh{color:var(--mu)}
+.btn.full{width:100%}
+.btn.sm{min-height:36px;font-size:14px;padding:0 12px;border-radius:11px}
+.row2{display:flex;gap:8px;margin-top:12px}.row2 .btn{flex:1}
+.firma{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--as)}
+.firma i{width:20px;height:20px;border-radius:6px;background:var(--as);color:var(--bg);font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center}
+.ph{display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+.sec{display:flex;justify-content:space-between;align-items:baseline;margin:26px 0 10px}
+.sec h3{font-size:18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:76px;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;z-index:60;width:calc(100% - 32px);max-width:400px;animation:t .25s}
+@keyframes t{from{opacity:0;transform:translate(-50%,-8px)}}
+.nota{font-size:12px;color:var(--mu);margin-top:14px}
+
+
+/* barra in basso */
+.foot{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);border-top:1px solid var(--ln);z-index:20;padding:8px 12px 0}
+.comp{display:flex;gap:8px;align-items:center;background:var(--sf);border-radius:14px;padding:4px 4px 4px 12px}
+.comp .ci{width:24px;height:24px;border-radius:7px;background:var(--as);color:var(--bg);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.comp input{flex:1;border:0;background:transparent;font:inherit;font-size:15px;color:var(--tx);padding:8px 0;outline:none;min-width:0}
+.comp input::placeholder{color:var(--mu)}
+.comp button{width:38px;height:38px;border-radius:11px;background:var(--tx);color:var(--bg);display:flex;align-items:center;justify-content:center;flex:none}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);padding:6px 0 calc(6px + env(safe-area-inset-bottom))}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mu);padding:4px 0}
+.tabs button.on{color:var(--tx)}
+.spacer{height:150px}
+
+/* fogli */
+.vel{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;animation:t2 .2s}
+@keyframes t2{from{opacity:0}}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));z-index:41;box-shadow:var(--sh);animation:su .22s;max-height:88vh;overflow:auto}
+@keyframes su{from{transform:translate(-50%,30px);opacity:0}}
+.sheet h3{font-size:21px;margin-bottom:4px}
+.sheet .himg{margin:-20px -16px 14px;height:180px}
+.sheet .himg img{height:180px;border-radius:24px 24px 0 0}
+.fatti{display:grid;gap:10px;margin-top:12px}
+.fatto{background:var(--sf);border-radius:16px;padding:12px 14px;font-size:15px}
+.fatto b{display:block;margin-bottom:2px}
+.fonte{font-size:12px;color:var(--mu);margin-top:10px}
+.diff{border:1px solid var(--ln);border-radius:18px;overflow:hidden;margin-top:14px}
+.dr{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:11px 14px;border-bottom:1px solid var(--ln);font-size:14px}
+.dr:last-child{border-bottom:0}
+.dr .g{font-weight:700;font-size:13px;color:var(--g2)}
+.dr s{color:var(--mu)}
+.dr .nv{font-weight:600}
+.dr .w{font-size:13px;color:var(--warn)}
+.dr .okk{font-size:13px;color:var(--ok)}
+.conv{display:grid;gap:10px}
+.cvt{display:grid;gap:8px;margin-top:12px}
+.cvt label{display:flex;align-items:center;gap:10px;background:var(--sf);border-radius:14px;padding:6px 14px}
+.cvt input{flex:1;border:0;background:transparent;font:700 24px "Geist",sans-serif;color:var(--tx);padding:8px 0;outline:none;min-width:0;letter-spacing:-.02em}
+.cvt span{font-weight:700;color:var(--mu)}
+.qk{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.qk button{border:1.5px solid var(--ln);border-radius:99px;padding:6px 12px;font-size:14px;font-weight:600}
+.sos{display:grid;gap:8px;margin-top:12px}
+.sos div{display:flex;justify-content:space-between;align-items:center;background:var(--sf);border-radius:14px;padding:12px 14px}
+.sos b{font-size:22px;letter-spacing:-.02em}
+
+
+.stato{font-size:30px;font-weight:800;letter-spacing:-.045em;line-height:1.06;margin:6px 0 4px}
+.stato small{display:block;font-size:16px;font-weight:500;letter-spacing:-.01em;color:var(--mu);margin-top:6px}
+.card{background:var(--sf);border-radius:18px;padding:14px}
+.say{background:var(--asBg);border-radius:4px 18px 18px 18px;padding:14px;font-size:15px}
+.say p+p{margin-top:8px}
+.say .firma{margin-bottom:6px}
+.me{background:var(--sf);border-radius:18px 4px 18px 18px;padding:12px 14px;font-size:15px;margin-left:40px}
+.avv{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:12px 14px;margin-top:10px;font-size:14px;background:var(--warnBg)}
+.avv b{display:block;font-size:15px}
+.avv .ic{color:var(--warn);flex:none;margin-top:1px}
+.avv.info{background:var(--sf)}
+.avv.info .ic{color:var(--mu)}
+.lnk{color:var(--as);font-weight:600;font-size:14px}
+/* avvisi */
+.sent{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--g3)}
+.sent i{width:20px;height:20px;border-radius:6px;background:var(--g3);color:var(--bg);font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center}
+.stato2{display:flex;gap:14px;align-items:center;background:var(--sf);border-radius:20px;padding:14px;margin-top:4px}
+.stato2 .pul{width:44px;height:44px;border-radius:14px;background:var(--okBg);color:var(--ok);display:flex;align-items:center;justify-content:center;flex:none}
+.stato2 b{display:block;font-size:16px;letter-spacing:-.015em}
+.stato2 small{color:var(--mu);font-size:13px}
+.av{display:flex;gap:12px;align-items:flex-start;background:var(--sf);border-radius:18px;padding:14px;margin-top:10px;width:100%;position:relative}
+.av .ic{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.av .c{flex:1;min-width:0}
+.av b{display:block;font-size:16px;letter-spacing:-.015em;line-height:1.25}
+.av small{display:block;color:var(--mu);font-size:13px;margin-top:3px}
+.av .q{font-size:12px;font-weight:700;color:var(--mu);white-space:nowrap}
+.av.dec{background:var(--bg);border:2px solid var(--tx)}
+.av .tag{display:inline-block;margin-top:8px;font-size:12px;font-weight:700;border-radius:99px;padding:4px 9px;background:var(--tx);color:var(--bg)}
+.av.ris{opacity:.75}
+.vuoto{font-size:14px;color:var(--mu);padding:8px 0}
+/* notifica simulata */
+.notif{position:fixed;left:50%;top:10px;transform:translateX(-50%);width:calc(100% - 20px);max-width:420px;z-index:70;background:rgba(30,32,38,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#fff;border-radius:20px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;animation:nd .35s cubic-bezier(.2,.9,.3,1.2);box-shadow:0 10px 30px rgba(0,0,0,.3);text-align:left}
+@keyframes nd{from{transform:translate(-50%,-120%)}}
+.notif .ap{width:38px;height:38px;border-radius:10px;background:#FF4F1F;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none}
+.notif .c{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.notif .h{display:flex;justify-content:space-between;font-size:12px;opacity:.7;margin-bottom:2px}
+.notif b{display:block;font-size:15px}
+/* dettaglio */
+.hd2{display:flex;gap:12px;align-items:center;margin-top:4px}
+.hd2 .ic{width:48px;height:48px;border-radius:15px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.tit{font-size:27px;font-weight:800;letter-spacing:-.04em;line-height:1.1;margin-top:14px}
+.fonte2{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;color:var(--mu);background:var(--sf);border-radius:99px;padding:5px 10px;margin-top:10px}
+.tocca{display:grid;gap:0;margin-top:8px;border:1px solid var(--ln);border-radius:18px;overflow:hidden}
+.tc{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:10px 14px;font-size:15px;border-bottom:1px solid var(--ln);align-items:center}
+.tc:last-child{border:0}
+.tc .h{font-size:13px;font-weight:700;color:var(--mu)}
+.tc.hit{background:var(--warnBg)}
+.tc.hit span:last-child{font-weight:700}
+.tc small{display:block;font-size:12px;color:var(--warn);font-weight:600}
+.opz2{display:grid;gap:10px;margin-top:8px}
+.op{border:2px solid var(--ln);border-radius:18px;padding:14px;width:100%;display:block}
+.op.on{border-color:var(--tx)}
+.op .r1{display:flex;gap:10px;align-items:flex-start}
+.op .rad{width:22px;height:22px;border-radius:50%;border:2px solid var(--ln);flex:none;margin-top:1px;display:flex;align-items:center;justify-content:center}
+.op.on .rad{border-color:var(--tx)}
+.op.on .rad:after{content:"";width:10px;height:10px;border-radius:50%;background:var(--tx)}
+.op b{font-size:16px;letter-spacing:-.015em;display:block}
+.op small{display:block;color:var(--mu);font-size:14px;margin-top:2px}
+.op .rec{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--g3);margin-bottom:4px}
+.op .eff{margin-top:10px;padding-top:10px;border-top:1px dashed var(--ln);font-size:13px;display:grid;gap:4px}
+.op .eff div{display:flex;gap:8px}
+.op .eff .p{color:var(--ok)}
+.op .eff .m{color:var(--warn)}
+.ragion{background:var(--sf);border-radius:4px 18px 18px 18px;padding:14px;font-size:15px;margin-top:10px}
+.esito{display:flex;gap:12px;align-items:flex-start;background:var(--okBg);border-radius:18px;padding:14px;margin-top:14px;font-size:15px}
+.esito .ic{color:var(--ok);flex:none}
+.cta{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);border-top:1px solid var(--ln);padding:10px 16px calc(12px + env(safe-area-inset-bottom));z-index:20}
+.cta .row2{margin-top:0}
+.cta form{margin-bottom:8px}
+/* impostazioni */
+.set{display:grid;gap:8px;margin-top:8px}
+.tog{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--sf);border-radius:16px;padding:12px 14px;width:100%;font-size:15px}
+.tog b{font-weight:600;display:block}
+.tog small{display:block;color:var(--mu);font-size:12px;margin-top:1px}
+.tog i{width:44px;height:26px;border-radius:99px;background:var(--sf2);position:relative;flex:none;transition:.2s}
+.tog i:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.tog.on i{background:var(--ok)}
+.tog.on i:after{left:21px}
+.seg{display:flex;background:var(--sf);border-radius:13px;padding:3px;margin-top:8px}
+.seg button{flex:1;padding:9px 6px;border-radius:10px;font-size:14px;font-weight:600;color:var(--mu);text-align:center}
+.seg button.on{background:var(--bg);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.chk{display:grid;gap:6px;margin-top:10px}
+.chk div{display:flex;gap:10px;font-size:14px;align-items:flex-start}
+.chk div span:first-child{color:var(--ok);flex:none}
+.tabsel{display:flex;gap:6px;margin:14px 0 0}
+.tabsel button{border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600;background:var(--sf)}
+.tabsel button.on{background:var(--tx);color:var(--bg)}
+</style>
+</head>
+<body class="A">
+<div id="app"></div>
+<script>
+// ===================================================== icone
+const I={
+ moon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>',
+ sun:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+ x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ map:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+ send:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+ wk:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-3 4"/></svg>',
+ mz:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/></svg>',
+ pin:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-12a7 7 0 0114 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
+ ca:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+ fork:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg>',
+ doc:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
+ eur:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 6a7 7 0 100 12M4 10h9M4 14h9"/></svg>',
+ sos:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 9v5M12 17h.01"/></svg>',
+ mapb:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+ home:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+ cal:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+ srch:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>',
+ tool:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>',
+ warn:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+ info:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/></svg>',
+ caffe:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9h11v5a5 5 0 01-5 5h-1a5 5 0 01-5-5zM16 10h2a2 2 0 010 4h-2M8 3v3M12 3v3"/></svg>',
+ passeggio:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="13" cy="4" r="2"/><path d="M10 21l2-6 3 3v3M9 12l2-4 4 2 2 3M11 8l-3 4"/></svg>',
+ casa:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+ ck:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+};
+const ICX={
+ back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg>',
+ chk:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+ rain:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 15a4 4 0 01-.5-8A6 6 0 0118 8a3.5 3.5 0 01-.5 7z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg>',
+ lock:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+ tram:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="13" rx="3"/><path d="M5 12h14M8 21l1.5-3M16 21l-1.5-3M9 2h6"/></svg>',
+ clock:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+ plane:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13l18-7-5 16-4-6z"/><path d="M12 16l9-10"/></svg>',
+ shield:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>',
+ gear:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+ bell:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 16V11a6 6 0 0112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>'
+};
+const SN=(t='Sentinella')=>`<span class="sent"><i>S</i>${t}</span>`;
+const C={meteo:['#2F62F5',ICX.rain],chiusura:['#E2572B',ICX.lock],mezzi:['#C98A00',ICX.tram],ritardo:['#8A4FD6',ICX.clock],volo:['#0F8FA6',ICX.plane],ok:['#16936B',ICX.shield]};
+
+// ===================================================== avvisi (scenari di esempio)
+const A=[
+ {id:'meteo',tipo:'meteo',dec:1,quando:'mer 16 · 21:10',sim:'Pioggia domani',breve:'Domani piove dalle 11 alle 17',
+  notif:'Domani pioggia dalle 11: la passeggiata all\'Isola Margherita è all\'aperto. Vi propongo uno scambio.',
+  tit:'Domani piove proprio durante la passeggiata',cosa:'Giovedì 17 la probabilità di pioggia è dell\'80% tra le 11 e le 17. Nel piano, alle 11:30, c\'è l\'Isola Margherita, che è all\'aperto. Venerdì mattina invece è previsto sereno.',
+  fonte:'Open-Meteo · aggiornato alle 21:00',giorno:'Giovedì 17 · Mercato e terme',
+  piano:[['09:45','Mercato Centrale',''],['11:30','Isola Margherita, passeggiata','pioggia dalle 11'],['13:30','Pranzo libero',''],['15:00','Terme Széchenyi',''],['19:30','Cena libera','']],
+  ragion:'Le terme sono al chiuso e la vasca esterna è calda anche con la pioggia: vanno bene comunque. Il problema è solo la passeggiata. Venerdì mattina avete un\'ora e mezza libera ed è sereno.',
+  op:[{n:'Scambia la passeggiata con venerdì',d:'Domani al suo posto il Museo Nazionale, a 4 minuti dal Mercato',rec:1,p:['La passeggiata si fa col sole','Il Museo è al coperto e vicino'],m:['Venerdì mattina non resta tempo libero'],
+     diff:[['gio 17','<s>11:30 Isola Margherita</s><div class="nv">11:15 Museo Nazionale Ungherese</div>'],['ven 18','<div class="nv">10:00 Isola Margherita, passeggiata</div><div class="okk">previsto sereno, 2 gradi</div>']],msg:'Passeggiata spostata a venerdì, domani il Museo Nazionale'},
+   {n:'Anticipa le terme',d:'Terme alle 11:30, durante la pioggia; la passeggiata salta',p:['Nessun cambio negli altri giorni'],m:['Isola Margherita torna nel parco','Pomeriggio libero sotto la pioggia'],
+     diff:[['gio 17','<s>11:30 Isola Margherita</s><div class="w">torna nel parco</div>'],['gio 17','<s>15:00 Terme Széchenyi</s><div class="nv">11:30 Terme Széchenyi</div>']],msg:'Terme anticipate, passeggiata nel parco'},
+   {n:'Lascia così',d:'Ci pensate domani: vi ricordo l\'ombrello alle 9',p:['Il piano non cambia'],m:['Passeggiata probabilmente sotto la pioggia'],diff:[],msg:'Lasciato com\'era. Domattina vi ricordo l\'ombrello'}]},
+ {id:'chiusura',tipo:'chiusura',dec:1,quando:'mer 16 · 08:30',sim:'Opera chiusa',breve:'Opera: visite sospese dalle 13',
+  notif:'Teatro dell\'Opera: oggi niente visite dalle 13 per una prova. La vostra era alle 13:55.',
+  tit:'Oggi l\'Opera chiude le visite alle 13',cosa:'Il teatro ha comunicato che oggi le visite guidate si fermano alle 13 per una prova generale. La vostra visita era alle 13:55. Il biglietto non è a orario fisso: vale per qualsiasi visita della giornata o un altro giorno.',
+  fonte:'Sito del teatro · letto alle 08:20',giorno:'Mercoledì 16 · Pest monumentale',
+  piano:[['10:00','Parlamento',''],['11:45','Basilica di Santo Stefano',''],['12:45','Pranzo libero',''],['13:55','Teatro dell\'Opera','visite sospese dalle 13'],['19:00','Crociera sul Danubio','']],
+  ragion:'Basilica e Opera sono a 6 minuti a piedi. Scambiandole, l\'Opera entra prima delle 13 e la Basilica, aperta fino alle 17, va dopo pranzo. Nient\'altro cambia.',
+  op:[{n:'Scambia Opera e Basilica',d:'Opera alle 11:45, Basilica dopo pranzo',rec:1,p:['Tutto resta oggi','Stessi tempi a piedi'],m:['Pranzo un po\' più tardi, alle 13:00'],
+     diff:[['oggi','<s>11:45 Basilica</s><div class="nv">11:45 Teatro dell\'Opera</div>'],['oggi','<s>12:45 Pranzo libero</s><div class="nv">13:00 Pranzo libero</div>'],['oggi','<s>13:55 Teatro dell\'Opera</s><div class="nv">14:15 Basilica di Santo Stefano</div><div class="okk">aperta fino alle 17</div>']],msg:'Opera e Basilica scambiate'},
+   {n:'Sposta a venerdì 18',d:'Venerdì alle 15:00 avete due ore libere',p:['Oggi resta un pomeriggio più calmo'],m:['Venerdì diventa più pieno'],
+     diff:[['oggi','<s>13:55 Teatro dell\'Opera</s><div class="w">si libera 1 ora</div>'],['ven 18','<div class="nv">15:00 Teatro dell\'Opera</div>']],msg:'Opera spostata a venerdì alle 15'},
+   {n:'Saltala',d:'Torna nel parco delle idee',p:['Pomeriggio libero'],m:['Non la vedete'],diff:[['oggi','<s>13:55 Teatro dell\'Opera</s><div class="w">torna nel parco</div>']],msg:'Opera tolta dal piano, resta nel parco'}]},
+ {id:'mezzi',tipo:'mezzi',dec:1,quando:'ven 18 · 09:20',sim:'Metro ferma',breve:'M1 ferma tra Deák e Oktogon',
+  notif:'M1 interrotta per un guasto. Per andare in Andrássy út c\'è il bus 105: +6 minuti.',
+  tit:'La M1 è ferma: cambia il modo di arrivare',cosa:'La metro M1 è interrotta tra Deák Ferenc tér e Oktogon per un guasto, senza un orario di ripresa. Dovevate prenderla alle 09:35 per la Casa del Terrore.',
+  fonte:'Info traffico BKK · 09:18',giorno:'Venerdì 18 · Andrássy e Városliget',
+  piano:[['09:35','M1 da Deák a Vörösmarty utca','interrotta'],['10:00','Casa del Terrore',''],['12:30','Pranzo libero',''],['14:00','Piazza degli Eroi','']],
+  ragion:'Cambia solo il tragitto, non le tappe. Il bus 105 fa la stessa strada in superficie. A piedi sono 22 minuti lungo Andrássy út, che è una bella passeggiata e oggi è sereno.',
+  op:[{n:'Bus 105 da Deák',d:'Partenza 09:30, arrivo 10:00',rec:1,p:['Arrivate in orario'],m:['Uscite 5 minuti prima'],diff:[['oggi','<s>09:35 M1</s><div class="nv">09:30 Bus 105 da Deák Ferenc tér</div><div class="okk">arrivo alle 10:00, invariato</div>']],msg:'Tragitto cambiato: bus 105 alle 09:30'},
+   {n:'A piedi lungo Andrássy út',d:'22 minuti, partenza 09:35',p:['Vedete il viale','Niente mezzi da aspettare'],m:['Arrivate alle 10:00 un po\' di corsa'],diff:[['oggi','<s>09:35 M1</s><div class="nv">09:35 A piedi lungo Andrássy út</div><div class="w">arrivo previsto alle 09:58</div>']],msg:'Tragitto cambiato: a piedi'}]},
+ {id:'ritardo',tipo:'ritardo',dec:0,quando:'mer 16 · 13:05',breve:'Siete 40 minuti indietro: nessun problema',
+  notif:'Siete 40 minuti indietro sul piano. La crociera delle 19 resta comoda: non serve cambiare niente.',
+  tit:'Siete in ritardo, ma la giornata regge',cosa:'Siete ancora alla Basilica: rispetto al piano siete 40 minuti indietro. Ho ricalcolato il resto: l\'Opera slitta alle 14:35, e prima della crociera restano 3 ore libere.',
+  fonte:'Calcolato dal piano · posizione del telefono',giorno:'Mercoledì 16 · Pest monumentale',
+  piano:[['13:25','Pranzo libero','slitta di 40 min'],['14:35','Teatro dell\'Opera','slitta di 40 min'],['19:00','Crociera sul Danubio','invariata, orario fisso']],
+  ragion:'Vi avviso solo per informazione. Se volete recuperare, basta un pranzo veloce. Altrimenti lasciate così: si accorcia il tempo libero del pomeriggio.',
+  op:[{n:'Lascia così',d:'Si accorcia il tempo libero del pomeriggio',rec:1,p:['Nessuna fretta'],m:[],diff:[['oggi','<s>12:45 Pranzo libero</s><div class="nv">13:25 Pranzo libero</div>'],['oggi','<s>13:55 Teatro dell\'Opera</s><div class="nv">14:35 Teatro dell\'Opera</div>']],msg:'Orari aggiornati, la crociera non cambia'},
+   {n:'Pranzo veloce',d:'30 minuti, l\'Opera alle 14:05',p:['Recuperate mezz\'ora'],m:['Pranzo di corsa'],diff:[['oggi','<s>12:45 Pranzo libero</s><div class="nv">13:25 Pranzo veloce, 30 min</div>'],['oggi','<s>13:55 Teatro dell\'Opera</s><div class="nv">14:05 Teatro dell\'Opera</div>']],msg:'Pranzo veloce, Opera alle 14:05'}]},
+ {id:'volo',tipo:'volo',dec:1,quando:'sab 19 · 18:00',sim:'Volo anticipato',breve:'Volo di ritorno anticipato di 45 minuti',
+  notif:'Il volo di domenica parte alle 11:20 invece che alle 12:05. Il bus per l\'aeroporto va anticipato.',
+  tit:'Il volo di ritorno parte prima',cosa:'Il volo di domenica 20 risulta anticipato alle 11:20, invece che alle 12:05. Il trasferimento che avevate fissato, cioè il bus 100E alle 09:20, vi farebbe arrivare con meno di un\'ora e mezza di margine.',
+  fonte:'Stato del volo · controllato alle 17:55',giorno:'Domenica 20 · Rientro',
+  piano:[['08:30','Colazione e valigie',''],['09:20','Bus 100E da Deák all\'aeroporto','troppo tardi'],['12:05','Volo per Bari','ora 11:20']],
+  ragion:'Per un volo europeo conviene essere in aeroporto 2 ore prima. Il bus 100E impiega circa 40 minuti. Il taxi costa di più, ma vi lascia dormire mezz\'ora in più. Controllate comunque anche la mail della compagnia.',
+  op:[{n:'Bus 100E alle 08:35',d:'Uscita dall\'alloggio alle 08:20',rec:1,p:['Stesso costo','2 ore di margine'],m:['Sveglia alle 07:15'],diff:[['dom 20','<s>09:20 Bus 100E</s><div class="nv">08:35 Bus 100E da Deák Ferenc tér</div>'],['dom 20','<s>12:05 Volo</s><div class="nv">11:20 Volo per Bari</div>'],['dom 20','<div class="okk">sveglia proposta alle 07:15</div>']],msg:'Trasferimento anticipato: bus alle 08:35'},
+   {n:'Taxi alle 09:00',d:'Circa 11.000 Ft (27 €), 30 minuti',p:['Più comodo con le valigie','Sveglia alle 07:45'],m:['Costa circa 23 € in più'],diff:[['dom 20','<s>09:20 Bus 100E</s><div class="nv">09:00 Taxi dall\'alloggio</div><div class="mu" style="font-size:13px">circa 11.000 Ft (27 €)</div>'],['dom 20','<s>12:05 Volo</s><div class="nv">11:20 Volo per Bari</div>']],msg:'Trasferimento cambiato: taxi alle 09:00'}]},
+ {id:'ok',tipo:'ok',dec:0,info:1,quando:'mer 16 · 07:30',breve:'Controllo del mattino: tutto confermato',
+  notif:'Buongiorno. Ho controllato la giornata: tutto confermato, 3 gradi e sereno.',
+  tit:'Oggi è tutto confermato',cosa:'Ogni mattina, alle 07:30, ricontrollo la giornata. Oggi non c\'è niente da cambiare.',fonte:'Controllo delle 07:30',giorno:'Mercoledì 16 · Pest monumentale',
+  checks:['Orari di apertura delle 4 tappe: confermati','Meteo: sereno tutto il giorno, minima -2 gradi stasera','Mezzi: M2 e M1 regolari','Biglietti di Parlamento e crociera: nei Documenti','Crociera alle 19:00: imbarco confermato dal sito']}
+];
+const ORIG=JSON.parse(JSON.stringify(A.map(a=>a.id)));
+
+// ===================================================== stato
+const S={scr:'lista',cur:null,scelta:{},esito:{},arrivati:['ok','ritardo'],tab:'tutti',set:{meteo:1,aperture:1,mezzi:1,voli:1,ritmo:1,quando:'subito',notte:1}};
+const av=id=>A.find(a=>a.id===id);
+
+// ===================================================== schermate
+const app=document.getElementById('app');
+const barra=(t,sub,back,extra)=>`<div class="top">${back?`<button class="ib" data-back="${back}" aria-label="Indietro">${ICX.back}</button>`:''}<div class="tt"><h1>${t}</h1>${sub?`<div class="sub">${sub}</div>`:''}</div>${extra||''}<button class="ib" data-tema aria-label="Tema">${document.body.className==='B'?I.sun:I.moon}</button></div>`;
+const tabs=()=>`<div class="foot" style="padding-top:0"><div class="tabs">${[['Adesso',I.home],['Prepara',I.cal],['Cerca',I.srch],['Strumenti',I.mapb]].map(([n,i])=>`<button class="${n==='Adesso'?'on':''}" data-tab="${n}">${i}${n}</button>`).join('')}</div></div>`;
+const icona=(a,sz)=>`<span class="ic" style="background:${C[a.tipo][0]}">${C[a.tipo][1]}</span>`;
+
+function scrLista(){const arr=S.arrivati.map(av);const daDec=arr.filter(a=>a.dec&&!S.esito[a.id]);const info=arr.filter(a=>!a.dec&&!S.esito[a.id]);const ris=arr.filter(a=>S.esito[a.id]);
+ const card=a=>`<button class="av ${a.dec&&!S.esito[a.id]?'dec':''} ${S.esito[a.id]?'ris':''}" data-apri="${a.id}">${icona(a)}<span class="c"><b>${a.breve}</b><small>${S.esito[a.id]?(S.esito[a.id]==='letto'?'Letto':'Deciso: '+S.esito[a.id]):a.giorno}</small>${a.dec&&!S.esito[a.id]?'<span class="tag">Da decidere</span>':''}</span><span class="q">${a.quando.split(' · ')[1]}</span></button>`;
+ return barra('Avvisi','La Sentinella controlla il piano per voi','',`<button class="ib" data-impost aria-label="Impostazioni">${ICX.gear}</button>`)+`
+ <div class="sim"><div class="h"><span>Prova: fai arrivare un avviso · solo nel prototipo</span></div><div class="ch">${A.filter(a=>!S.arrivati.includes(a.id)).map(a=>`<button data-arriva="${a.id}">${a.sim}</button>`).join('')||'<span class="mu" style="font-size:13px;padding:6px 0">Sono arrivati tutti</span>'}</div></div>
+ <div class="pg">
+ <div class="stato2"><span class="pul">${ICX.shield}</span><div><b>${daDec.length?daDec.length+(daDec.length===1?' decisione vi aspetta':' decisioni vi aspettano'):'Tutto sotto controllo'}</b><small>Ultimo controllo alle 13:00 · il prossimo alle 14:00</small></div></div>
+ <div class="sec"><h3>Da decidere</h3><span class="mu" style="font-size:13px">${daDec.length}</span></div>
+ ${daDec.length?daDec.map(card).join(''):'<div class="vuoto">Niente da decidere. Il piano cambia solo se lo decidete voi.</div>'}
+ ${info.length?`<div class="sec"><h3>Per vostra informazione</h3></div>${info.map(card).join('')}`:''}
+ ${ris.length?`<div class="sec"><h3>Risolti</h3></div>${ris.map(card).join('')}`:''}
+ <div class="nota">Prototipo: avvisi e fonti sono esempi. Le decisioni restano nello storico, così si vede sempre perché il piano è cambiato.</div>
+ <div class="spacer" style="height:90px"></div></div>${tabs()}`}
+
+function scrDett(){const a=av(S.cur);const sc=S.scelta[a.id]??(a.op?a.op.findIndex(o=>o.rec):0);const fatto=S.esito[a.id];
+ if(a.info)return barra('Avviso','',  'lista')+`<div class="pg"><div class="hd2">${icona(a)}<div>${SN()}<div class="mu" style="font-size:13px">${a.quando}</div></div></div>
+  <div class="tit">${a.tit}</div><div style="font-size:16px;margin-top:8px">${a.cosa}</div><div class="fonte2">${I.doc.replace(/22/g,'13')} ${a.fonte}</div>
+  <div class="sec"><h3>Cosa ho controllato</h3></div><div class="card"><div class="chk">${a.checks.map(c=>`<div><span>${ICX.chk}</span><span>${c}</span></div>`).join('')}</div></div>
+  <div class="row2"><button class="btn tx" data-letto>Ok, grazie</button></div><div class="spacer" style="height:90px"></div></div>`;
+ return barra('Avviso','',  'lista')+`<div class="pg"><div class="hd2">${icona(a)}<div>${SN()}<div class="mu" style="font-size:13px">${a.quando} · ${a.giorno}</div></div></div>
+ <div class="tit">${a.tit}</div><div style="font-size:16px;margin-top:8px">${a.cosa}</div><div class="fonte2">${I.doc.replace(/22/g,'13')} ${a.fonte}</div>
+ <div class="sec"><h3>Cosa tocca del piano</h3></div>
+ <div class="tocca">${a.piano.map(([h,t,w])=>`<div class="tc ${w?'hit':''}"><span class="h num">${h}</span><span>${t}${w?`<small>${w}</small>`:''}</span></div>`).join('')}</div>
+ <div class="ragion">${SN()}<p style="margin-top:6px">${a.ragion}</p></div>
+ ${fatto?`<div class="esito"><span class="ic">${ICX.chk}</span><span><b>Deciso da voi:</b> ${fatto}. <button class="lnk" style="color:var(--as);font-weight:600" data-riapri>Ripensaci</button></span></div><div class="spacer" style="height:90px"></div></div>`:
+ `<div class="sec"><h3>Cosa propongo</h3><span class="mu" style="font-size:13px">scegliete voi</span></div>
+ <div class="opz2">${a.op.map((o,i)=>`<button class="op ${i===sc?'on':''}" data-op="${i}"><div class="r1"><span class="rad"></span><div>${o.rec?'<span class="rec">Consiglio</span>':''}<b>${o.n}</b><small>${o.d}</small></div></div>
+  ${i===sc?`<div class="eff">${o.p.map(x=>`<div class="p"><span>+</span><span>${x}</span></div>`).join('')}${o.m.map(x=>`<div class="m"><span>–</span><span>${x}</span></div>`).join('')}</div>`:''}</button>`).join('')}</div>
+ <div class="spacer" style="height:170px"></div></div>
+ <div class="cta"><form class="comp" data-altro><span class="ci" style="background:var(--g3)">S</span><input name="q" placeholder="Altro? Scrivete cosa preferite" autocomplete="off"><button aria-label="Invia">${I.send}</button></form>
+ <div class="row2"><button class="btn tx" data-vedi>Vedi cosa cambia</button><button class="btn ln" data-dopo>Decido dopo</button></div></div>`}`}
+
+function scrImpost(){const s=S.set;const t=(k,n,d)=>`<button class="tog ${s[k]?'on':''}" data-set="${k}"><span><b>${n}</b><small>${d}</small></span><i></i></button>`;
+ return barra('La Sentinella','Cosa controlla e quando vi avvisa','lista')+`<div class="pg">
+ <div class="ragion" style="margin-top:4px">${SN()}<p style="margin-top:6px">Controllo il piano mentre siete in giro. Non cambio mai niente da sola: vi avviso, vi propongo, e decidete voi.</p></div>
+ <div class="sec"><h3>Cosa controllo</h3></div><div class="set">
+ ${t('meteo','Meteo','ogni 3 ore, e la sera per il giorno dopo')}${t('aperture','Aperture e chiusure','ogni mattina, per le tappe del giorno')}${t('mezzi','Mezzi pubblici','guasti e lavori sulle linee che usate oggi')}${t('voli','Voli e trasferimenti','dal giorno prima di ogni volo')}${t('ritmo','Ritmo della giornata','se siete molto indietro rispetto al piano')}</div>
+ <div class="sec"><h3>Quando avvisarvi</h3></div>
+ <div class="seg">${[['subito','Subito, se serve decidere'],['sera','Un riassunto la sera']].map(([k,n])=>`<button class="${s.quando===k?'on':''}" data-quando="${k}">${n}</button>`).join('')}</div>
+ <div class="set" style="margin-top:8px">${t('notte','Silenzio di notte','dalle 23 alle 7, salvo voli e trasferimenti')}</div>
+ <div class="sec"><h3>Come funziona</h3></div>
+ <div class="card" style="font-size:14px;display:grid;gap:8px">
+ <div>Quando l'app è chiusa, i controlli li fa un piccolo servizio in rete. Riceve solo orari, luoghi e numeri di volo: mai documenti, codici di prenotazione o la vostra chiave.</div>
+ <div class="mu">Il servizio non usa l'intelligenza artificiale: confronta dati. Claude entra in gioco solo quando aprite l'avviso, per proporvi le soluzioni.</div></div>
+ <div class="spacer" style="height:90px"></div></div>`}
+
+// ===================================================== fogli e notifiche
+function apriFoglio(h){chiudiFoglio();const v=document.createElement('div');v.className='vel';v.dataset.chiudi='';const s=document.createElement('div');s.className='sheet';s.innerHTML=h;document.body.append(v,s)}
+function chiudiFoglio(){document.querySelectorAll('.vel,.sheet').forEach(e=>e.remove())}
+function shCambia(){const a=av(S.cur);const o=a.op[S.scelta[a.id]??a.op.findIndex(x=>x.rec)];
+ return `${SN()}<h3 style="margin-top:8px">${o.n}?</h3><div class="mu" style="font-size:14px">${o.diff.length?'Ecco cosa cambia nel piano.':'Il piano resta com\'è.'}</div>
+ ${o.diff.length?`<div class="diff">${o.diff.map(([g,h])=>`<div class="dr"><span class="g">${g}</span><div>${h}</div></div>`).join('')}</div>`:`<div class="avv info"><span class="ic">${ICX.chk}</span><span>Nessuna modifica. L'avviso resta nello storico.</span></div>`}
+ <div class="row2"><button class="btn tx" data-conferma>Conferma</button><button class="btn ln" data-chiudi>Annulla</button></div>`}
+function notifica(a){document.querySelectorAll('.notif').forEach(e=>e.remove());const n=document.createElement('button');n.className='notif';n.dataset.apri=a.id;
+ n.innerHTML=`<span class="ap">V</span><span class="c"><span class="h"><span>VIAGGIO · Sentinella</span><span>adesso</span></span><b>${a.tit}</b>${a.notif}</span>`;document.body.append(n);setTimeout(()=>n.remove(),6000)}
+function toast(t){document.querySelectorAll('.toast').forEach(e=>e.remove());const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2800)}
+
+// ===================================================== render ed eventi
+function render(){chiudiFoglio();if(S.tema)document.body.className=S.tema;app.innerHTML=({lista:scrLista,dett:scrDett,impost:scrImpost})[S.scr]();window.scrollTo(0,0)}
+document.addEventListener('submit',e=>{e.preventDefault();const v=(e.target.q.value||'').trim();if(!v)return;
+ apriFoglio(`<div class="me" style="margin-top:6px">${v.replace(/</g,'&lt;')}</div><div class="say" style="margin-top:10px">${SN()}<p style="margin-top:6px">Ricevuto. Nell'app preparo una proposta su misura e vi mostro cosa cambia prima di applicarla. In questo prototipo potete scegliere tra le proposte già pronte.</p></div><div class="row2"><button class="btn tx" data-chiudi>Ok</button></div>`)});
+document.addEventListener('click',e=>{const b=e.target.closest('button,[data-chiudi]');if(!b)return;if(b.type==='submit'&&b.closest('form'))return;const d=b.dataset;
+ if(d.chiudi!==undefined){chiudiFoglio();return}
+ if(d.tema!==undefined){S.tema=document.body.className==='B'?'A':'B';render();return}
+ if(d.tab!==undefined){toast('In questo prototipo si provano solo gli avvisi');return}
+ if(d.back){S.scr=d.back;render();return}
+ if(d.impost!==undefined){S.scr='impost';render();return}
+ if(d.arriva){const a=av(d.arriva);S.arrivati=[a.id,...S.arrivati];render();notifica(a);return}
+ if(d.apri){document.querySelectorAll('.notif').forEach(e=>e.remove());S.cur=d.apri;S.scr='dett';render();return}
+ if(d.op){S.scelta[S.cur]=+d.op;const y=window.scrollY;render();window.scrollTo(0,y);return}
+ if(d.vedi!==undefined){apriFoglio(shCambia());return}
+ if(d.conferma!==undefined){const a=av(S.cur);const o=a.op[S.scelta[a.id]??a.op.findIndex(x=>x.rec)];S.esito[a.id]=o.n;S.scr='lista';render();toast(o.msg);return}
+ if(d.dopo!==undefined){S.scr='lista';render();toast('Resta tra le decisioni. Ve lo ricordo tra un\'ora');return}
+ if(d.riapri!==undefined){delete S.esito[S.cur];render();return}
+ if(d.letto!==undefined){S.esito[S.cur]='letto';S.scr='lista';render();return}
+ if(d.set){S.set[d.set]=S.set[d.set]?0:1;b.classList.toggle('on',!!S.set[d.set]);return}
+ if(d.quando){S.set.quando=d.quando;const y=window.scrollY;render();window.scrollTo(0,y);return}
+});
+render();
+</script>
+</body>
+</html>

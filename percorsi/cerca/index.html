@@ -104,6 +104,18 @@ h1,h2,h3{letter-spacing:-.025em;line-height:1.1;font-weight:700}
 .B .mk.casa{background:#F3F1EC}
 .io{width:18px;height:18px;border-radius:50%;background:#2F62F5;border:3px solid #fff;box-shadow:0 0 0 8px rgba(47,98,245,.25)}
 
+.stato{font-size:30px;font-weight:800;letter-spacing:-.045em;line-height:1.06;margin:6px 0 4px}
+.stato small{display:block;font-size:16px;font-weight:500;letter-spacing:-.01em;color:var(--mu);margin-top:6px}
+.card{background:var(--sf);border-radius:18px;padding:14px}
+.say{background:var(--asBg);border-radius:4px 18px 18px 18px;padding:14px;font-size:15px}
+.say p+p{margin-top:8px}
+.say .firma{margin-bottom:6px}
+.me{background:var(--sf);border-radius:18px 4px 18px 18px;padding:12px 14px;font-size:15px;margin-left:40px}
+.avv{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:12px 14px;margin-top:10px;font-size:14px;background:var(--warnBg)}
+.avv b{display:block;font-size:15px}
+.avv .ic{color:var(--warn);flex:none;margin-top:1px}
+.avv.info{background:var(--sf)}
+.avv.info .ic{color:var(--mu)}
 /* Cerca */
 .ctx{display:flex;gap:12px;align-items:center;background:var(--sf);border-radius:18px;padding:12px 14px;font-size:14px}
 .ctx .ic{width:36px;height:36px;border-radius:11px;background:var(--bg);display:flex;align-items:center;justify-content:center;flex:none;color:var(--as)}
@@ -331,7 +343,7 @@ function perVoi(x){const c=S.cat,sel=S.sel,r=[];
  const a=(sel.atm||[]).filter(v=>x.tg.includes(v));if(a.length)r.push(lab('atm',a).toLowerCase());
  if(S.noTur&&!x.tur)r.push('fuori dal giro turistico');if(S.noTur&&x.tur)return 'Zona turistica: lo tengo in fondo, come mi avete chiesto.';
  let t=r.length?r.join(', '):'buone recensioni';t=t[0].toUpperCase()+t.slice(1);
- if(c==='mangiare'){const fine=SLOT.a-(ORA+x.min);t+=fine>=45?`. Ci state comodi prima dell'Opera.`:`. Tempi stretti: ${fine} min a tavola.`}
+ if(c==='mangiare'){const fine=SLOT.a-(ORA+x.min);t+=fine>=45?`. Ci state comodi prima dell'Opera`:`. Tempi stretti: ${fine} min a tavola`}
  return t+'.'}
 function inTempo(x){if(S.cat!=='mangiare')return '';const ar=ORA+x.min,fine=SLOT.a-ar;return fine>=45?`<span class="ok">${fine} min a tavola</span>`:`<span class="no">${fine} min a tavola</span>`}
 const prezzoTxt=x=>x.p?'€'.repeat(x.p)+(x.eur?' · circa '+ft(x.eur)+' a testa':''):'';
