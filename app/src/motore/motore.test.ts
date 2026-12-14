@@ -113,3 +113,36 @@ describe('filtro privacy', () => {
     expect(mascheraTesto(s).testo).toBe(s);
   });
 });
+
+import { leggiNumero } from './valuta';
+import { maschera } from './privacy';
+
+describe('revisione: casi limite', () => {
+  it('legge i numeri scritti a mano senza indovinare', () => {
+    expect(leggiNumero('10.000')).toBe(10000);
+    expect(leggiNumero('7,40')).toBe(7.4);
+    expect(leggiNumero('390,5')).toBe(390.5);
+    expect(leggiNumero('1.234,5')).toBe(1234.5);
+    expect(leggiNumero('2.5')).toBe(2.5);
+    expect(leggiNumero('390.5')).toBe(390.5);
+    expect(leggiNumero('')).toBeNull();
+    expect(leggiNumero('abc')).toBeNull();
+    expect(leggiNumero('1,2,3')).toBeNull();
+    expect(leggiNumero('10.00.0')).toBeNull();
+  });
+  it('euro con migliaia, senza -0, errore su NaN', () => {
+    expect(euro(1234.5)).toBe('1.234,50 €');
+    expect(euro(-0.001)).toBe('0 €');
+    expect(() => euro(NaN)).toThrow();
+  });
+  it('la scrittura in cache costa 1,25 volte l\'input', () => {
+    expect(costoDollari({ modello: 'claude-opus-5-5', input: 0, output: 0, cacheScrittura: 1_000_000 })).toBeCloseTo(5, 6);
+  });
+  it('maschera anche dentro oggetti e liste, IBAN minuscoli e telefoni con trattini', () => {
+    const v = maschera({ note: ['scrivi a a@b.it'], host: { tel: '333-123-4567' }, iban: 'it60x0542811101000000123456' }) as any;
+    expect(JSON.stringify(v)).not.toMatch(/a@b\.it|333-123|it60/);
+  });
+  it('non scambia una data per un telefono', () => {
+    expect(mascheraTesto('dal 2026 12 15').testo).toBe('dal 2026 12 15');
+  });
+});

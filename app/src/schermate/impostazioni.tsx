@@ -6,27 +6,33 @@ import { albaTramonto, oraLocale, BUDAPEST } from '../motore/tramonto';
 import type { SceltaTema } from '../motore/tema';
 import { leggiSpese, type Impostazioni, type EsitoChiave } from '../dati/db';
 import { formaValida, verificaChiave } from '../ai/chiave';
+import type { Salva } from '../main';
 
 const TESTO_ESITO: Record<EsitoChiave, [string, string]> = {
   verificata: ['ok', 'Chiave verificata'],
   'non-valida': ['warn', 'Claude non accetta questa chiave. Controllate di averla copiata intera.'],
-  'senza-rete': ['mu', 'Nessuna rete: la verifico appena torna la connessione.'],
+  'senza-rete': ['mu', 'Nessuna rete: chiave salvata ma non ancora verificata. Riprovate quando torna la connessione.'],
   errore: ['warn', 'Claude non ha risposto. Riprovate tra poco.'],
 };
 
-export function Impostazioni(p: { imp: Impostazioni; salva: (i: Impostazioni) => void; installa: Installa }) {
+export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Installa }) {
   const { imp, salva } = p;
   const [bozza, setBozza] = useState('');
   const [inCorso, setInCorso] = useState(false);
   const [spese, setSpese] = useState<VoceSpesa[]>([]);
   useEffect(() => { leggiSpese().then(setSpese); }, []);
 
+  const [rifiuto, setRifiuto] = useState<EsitoChiave | null>(null);
   async function verifica(chiave: string) {
-    setInCorso(true);
-    const esito = await verificaChiave(chiave);
-    setInCorso(false);
-    salva({ ...imp, chiave, chiaveEsito: { esito, quando: new Date().toISOString() } });
-    if (esito === 'verificata') setBozza('');
+    setInCorso(true); setRifiuto(null);
+    let esito: EsitoChiave = 'errore';
+    try { esito = await verificaChiave(chiave); } catch { esito = 'errore'; } finally { setInCorso(false); }
+    const quando = new Date().toISOString();
+    if (esito === 'verificata' || esito === 'senza-rete' || imp.chiave === chiave) {
+      // si salva solo una chiave buona (o non verificabile ora); una già salvata aggiorna solo l'esito
+      salva((i) => ({ ...i, chiave, chiaveEsito: { esito, quando } }));
+      setBozza('');
+    } else setRifiuto(esito);
   }
 
   const mese = new Date().toISOString().slice(0, 7);
@@ -48,7 +54,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: (i: Impostazioni) =>
             {esito && <div class={`esito ${esito[0]}`} role="status"><i />{esito[1]}{imp.chiaveEsito && imp.chiaveEsito.esito === 'verificata' && <span class="mu" style="font-weight:500">· {new Date(imp.chiaveEsito.quando).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>}</div>}
             <div class="az" style="display:flex;gap:8px;margin-top:14px">
               <button class="pic" disabled={inCorso} onClick={() => verifica(imp.chiave!)}>{inCorso ? 'Verifico…' : 'Verifica di nuovo'}</button>
-              <button class="pic" onClick={() => { const { chiave: _c, chiaveEsito: _e, ...resto } = imp; salva(resto as Impostazioni); }}>Togli la chiave</button>
+              <button class="pic" onClick={() => salva(({ chiave: _c, chiaveEsito: _e, ...resto }) => resto)}>Togli la chiave</button>
             </div>
           </>
         ) : (
@@ -58,6 +64,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: (i: Impostazioni) =>
               value={bozza} onInput={(e) => setBozza((e.target as HTMLInputElement).value)} />
             <p class="t2" style="margin-top:8px">La create nella console di Anthropic, alla voce API keys. Resta su questo telefono: non va mai all'AI come dato e non finisce nel repository.</p>
             {bozza && !bozzaOk && <div class="esito mu"><i />Una chiave inizia con sk-ant- ed è lunga: copiatela intera.</div>}
+            {rifiuto && <div class={`esito ${TESTO_ESITO[rifiuto][0]}`} role="alert"><i />{TESTO_ESITO[rifiuto][1]} Non l'ho salvata.</div>}
             <button class="btn pri" style="margin-top:14px" disabled={!bozzaOk || inCorso} onClick={() => verifica(bozza.trim())}>
               {inCorso ? 'Verifico…' : 'Salva e verifica'}
             </button>
@@ -68,7 +75,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: (i: Impostazioni) =>
       <div class="etq">Livello dell'AI</div>
       <div role="radiogroup" aria-label="Livello dell'AI">
         {LIVELLI.map((l) => (
-          <button class="opz" role="radio" aria-checked={imp.livello === l.id} onClick={() => salva({ ...imp, livello: l.id as Livello })}>
+          <button class="opz" role="radio" aria-checked={imp.livello === l.id} onClick={() => salva((i) => ({ ...i, livello: l.id as Livello }))}>
             <span class="pall" />
             <span><span class="t1">{l.nome}</span><span class="t2" style="display:block">{l.testo}</span></span>
           </button>
@@ -89,7 +96,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: (i: Impostazioni) =>
         <div style="margin-top:12px">
           <Segmenti etichetta="Tetto del mese" valore={String(imp.tettoMeseDollari)}
             opzioni={[{ id: '10', nome: '10 $' }, { id: '20', nome: '20 $' }, { id: '50', nome: '50 $' }]}
-            onScegli={(v) => salva({ ...imp, tettoMeseDollari: Number(v) })} />
+            onScegli={(v) => salva((i) => ({ ...i, tettoMeseDollari: Number(v) }))} />
         </div>
         <p class="t2" style="margin-top:8px">Quando l'app userà Claude, all'80% del tetto vi avviserà. Un limite rigido si imposta anche nella console di Anthropic.</p>
       </div>
@@ -98,7 +105,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: (i: Impostazioni) =>
       <div class="card">
         <Segmenti etichetta="Tema" valore={imp.tema}
           opzioni={[{ id: 'auto', nome: 'Automatico' }, { id: 'chiaro', nome: 'Chiaro' }, { id: 'notte', nome: 'Notte' }] as { id: SceltaTema; nome: string }[]}
-          onScegli={(v) => salva({ ...imp, tema: v })} />
+          onScegli={(v) => salva((i) => ({ ...i, tema: v }))} />
         <p class="t2" style="margin-top:10px">Automatico: notte dal tramonto all'alba. {oggi && <>Oggi a Budapest il sole tramonta alle <b class="num">{oraLocale(oggi.tramonto, 'Europe/Budapest')}</b>.</>}</p>
       </div>
 

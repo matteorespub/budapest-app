@@ -6,6 +6,8 @@ import { Icone } from './ui/icone';
 import { Adesso, Prepara, Cerca, Strumenti } from './schermate/aree';
 import { Impostazioni as SchermataImpostazioni, type Installa } from './schermate/impostazioni';
 import { leggiImpostazioni, salvaImpostazioni, type Impostazioni } from './dati/db';
+
+export type Salva = (cambia: (i: Impostazioni) => Impostazioni) => void;
 import { temaDa } from './motore/tema';
 import { BUDAPEST } from './motore/tramonto';
 
@@ -24,6 +26,8 @@ function rottaDaHash(): Rotta {
 
 function App() {
   const [imp, setImp] = useState<Impostazioni | null>(null);
+  const [guasto, setGuasto] = useState<string | null>(null);
+  const [daDove, setDaDove] = useState<Rotta>('adesso');
   const [rotta, setRotta] = useState<Rotta>(rottaDaHash());
   const [, battito] = useState(0);
   const [installa, setInstalla] = useState<Installa>({
@@ -32,7 +36,11 @@ function App() {
     ios: /iPhone|iPad|iPod/.test(navigator.userAgent),
   });
 
-  useEffect(() => { leggiImpostazioni().then(setImp); }, []);
+  useEffect(() => {
+    leggiImpostazioni().then(setImp).catch(() =>
+      setGuasto('Non riesco a leggere i dati salvati su questo telefono. Se state usando la navigazione privata, apritela in una finestra normale.'));
+  }, []);
+  useEffect(() => { if (rotta !== 'impostazioni') setDaDove(rotta); }, [rotta]);
   useEffect(() => {
     const f = () => { setRotta(rottaDaHash()); scrollTo(0, 0); };
     addEventListener('hashchange', f);
@@ -49,15 +57,21 @@ function App() {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
   }, [tema]);
 
+  if (guasto && !imp) return <div class="app"><main><div class="stato"><h2>Qualcosa non va.</h2><p>{guasto}</p></div></main></div>;
   if (!imp) return null;
-  const salva = (i: Impostazioni) => { setImp(i); salvaImpostazioni(i); };
+  // aggiornamento "funzionale": parte sempre dal valore più recente, così due modifiche ravvicinate non si cancellano
+  const salva: Salva = (cambia) => setImp((prima) => {
+    const nuove = cambia(prima!);
+    salvaImpostazioni(nuove).then(() => setGuasto(null)).catch(() => setGuasto('Modifica non salvata: il telefono non ha permesso di scrivere i dati.'));
+    return nuove;
+  });
   const area = AREE.find((a) => a.id === rotta);
 
   return (
     <div class="app">
       <header class="barra">
         {rotta === 'impostazioni' && (
-          <button class="tondo" aria-label="Indietro" onClick={() => (history.length > 1 ? history.back() : (location.hash = '#/adesso'))}><Icone.indietro /></button>
+          <button class="tondo" aria-label="Indietro" onClick={() => { location.hash = `#/${daDove}`; }}><Icone.indietro /></button>
         )}
         <div class="tit">
           <h1>{area ? area.nome : 'Impostazioni'}</h1>
@@ -71,7 +85,8 @@ function App() {
         {rotta === 'adesso' && <Adesso />}
         {rotta === 'prepara' && <Prepara />}
         {rotta === 'cerca' && <Cerca />}
-        {rotta === 'strumenti' && <Strumenti key={imp.cambio.ftPerEuro} imp={imp} onCambio={(n) => salva({ ...imp, cambio: { ftPerEuro: n, data: new Date().toISOString().slice(0, 10), fonte: 'inserito a mano' } })} />}
+        {guasto && <div class="esito warn" role="alert" style="margin:4px 2px 8px"><i />{guasto}</div>}
+        {rotta === 'strumenti' && <Strumenti key={imp.cambio.ftPerEuro} imp={imp} onCambio={(n) => salva((i) => ({ ...i, cambio: { ftPerEuro: n, data: new Date().toISOString().slice(0, 10), fonte: 'inserito a mano' } }))} />}
         {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} />}
       </main>
       {rotta !== 'impostazioni' && (

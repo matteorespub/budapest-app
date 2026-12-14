@@ -22,17 +22,28 @@ export function filtra(campi: Record<string, Campo>, chiesti: string[]): EsitoFi
   const tolti: string[] = [];
   for (const [nome, c] of Object.entries(campi)) {
     const ok = c.classe === 'libero' || (c.classe === 'seServe' && chiesti.includes(nome));
-    if (ok) dati[nome] = typeof c.valore === 'string' ? mascheraTesto(c.valore).testo : c.valore;
+    if (ok) dati[nome] = maschera(c.valore);
     else tolti.push(nome);
   }
   return { dati, tolti };
 }
 
-const SCHEMI: { tipo: string; re: RegExp }[] = [
+/** Applica il mascheramento a stringhe, anche dentro oggetti e liste. */
+export function maschera(v: unknown): unknown {
+  if (typeof v === 'string') return mascheraTesto(v).testo;
+  if (Array.isArray(v)) return v.map(maschera);
+  if (v && typeof v === 'object' && !(v instanceof Date) && !(v instanceof Blob)) {
+    return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, maschera(x)]));
+  }
+  return v;
+}
+
+const SCHEMI: { tipo: string; re: RegExp; minCifre?: number }[] = [
   { tipo: 'chiave', re: /sk-ant-[A-Za-z0-9_-]{8,}/g },
   { tipo: 'email', re: /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g },
-  { tipo: 'iban', re: /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}(?: ?[A-Z0-9]{1,3})?\b/g },
-  { tipo: 'telefono', re: /(?<![\w-])\+?\d[\d ]{7,}\d(?![\w-])/g },
+  { tipo: 'iban', re: /\b[A-Za-z]{2}\d{2}(?: ?[A-Za-z0-9]{4}){3,7}(?: ?[A-Za-z0-9]{1,3})?\b/g },
+  // telefoni: almeno 9 cifre, con spazi, trattini o parentesi; le date (2026 12 15) hanno meno cifre
+  { tipo: 'telefono', re: /(?<![\w-])\+?\(?\d[\d ()-]{7,}\d(?![\w-])/g, minCifre: 9 },
 ];
 
 /**
@@ -44,7 +55,8 @@ export function mascheraTesto(testo: string): { testo: string; trovati: string[]
   const trovati: string[] = [];
   let t = testo;
   for (const s of SCHEMI) {
-    t = t.replace(s.re, () => {
+    t = t.replace(s.re, (m) => {
+      if (s.minCifre && m.replace(/\D/g, '').length < s.minCifre) return m;
       trovati.push(s.tipo);
       return `[${s.tipo} non inviato]`;
     });

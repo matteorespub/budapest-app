@@ -78,12 +78,12 @@ main.senza-schede { padding-bottom: calc(32px + env(safe-area-inset-bottom)) }
 .btn.sec { background: var(--card); border: 1px solid var(--ln); color: var(--tx) }
 .btn:disabled { opacity: .5; cursor: default }
 .btn + .btn { margin-top: 10px }
-.pic { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 11px; font-weight: 600; font-size: 14px;
+.pic { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 11px; font-weight: 600; font-size: 14px;
   background: var(--card); border: 1px solid var(--ln) }
 
 /* selettore a segmenti */
 .segm { display: flex; background: var(--sf2); border-radius: 13px; padding: 3px; gap: 2px }
-.segm button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--mu) }
+.segm button { flex: 1; min-height: 44px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--mu) }
 .segm button[aria-pressed='true'] { background: var(--card); color: var(--tx); box-shadow: 0 1px 3px rgba(0,0,0,.14) }
 
 /* opzioni */

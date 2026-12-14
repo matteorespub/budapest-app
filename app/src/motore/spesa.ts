@@ -6,6 +6,9 @@ import type { Modello } from './modelli';
 
 interface Listino { input: number; output: number; cacheLettura: number }
 
+/** La scrittura in cache (5 minuti) costa 1,25 volte l'input. */
+const CACHE_SCRITTURA = 1.25;
+
 const PREZZI: Record<Modello, Listino> = {
   'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheLettura: 0.01 },
   'claude-sonnet-5-5': { input: 2, output: 10, cacheLettura: 0.1 },
@@ -24,14 +27,15 @@ export interface Consumo {
   input: number;
   output: number;
   cacheLettura?: number;
+  cacheScrittura?: number;
   ricercheWeb?: number;
 }
 
 export function costoDollari(c: Consumo): number {
-  const totaleRichiesta = c.input + (c.cacheLettura ?? 0);
+  const totaleRichiesta = c.input + (c.cacheLettura ?? 0) + (c.cacheScrittura ?? 0);
   let p = PREZZI[c.modello];
   if (c.modello === 'claude-haiku-5-5' && totaleRichiesta > HAIKU_SOGLIA) p = HAIKU_OLTRE;
-  const token = (c.input * p.input + c.output * p.output + (c.cacheLettura ?? 0) * p.cacheLettura) / 1_000_000;
+  const token = (c.input * p.input + c.output * p.output + (c.cacheLettura ?? 0) * p.cacheLettura + (c.cacheScrittura ?? 0) * p.input * CACHE_SCRITTURA) / 1_000_000;
   return token + (c.ricercheWeb ?? 0) * RICERCA_WEB;
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Assistente } from '../ui/componenti';
 import { Icone } from '../ui/icone';
-import { euro, fiorini, inEuro, inFiorini } from '../motore/valuta';
+import { euro, fiorini, inEuro, inFiorini, leggiNumero } from '../motore/valuta';
 import type { Impostazioni } from '../dati/db';
 
 export function Adesso() {
@@ -64,8 +64,8 @@ export function Cerca() {
       </div>
       <div class="cbar" aria-disabled="true">
         <span>Scrivete come parlate…</span>
-        <span class="ic" aria-label="Fotocamera, in arrivo"><Icone.fotocamera /></span>
-        <span class="ic" aria-label="Voce, in arrivo"><Icone.voce /></span>
+        <span class="ic" role="img" aria-label="Fotocamera, in arrivo"><Icone.fotocamera /></span>
+        <span class="ic" role="img" aria-label="Voce, in arrivo"><Icone.voce /></span>
       </div>
       <div class="etq">Chi cerca per voi</div>
       <Assistente tipo="cercatore" ruolo="trova, confronta, vi aiuta a scegliere">
@@ -80,7 +80,8 @@ export function Strumenti(p: { imp: Impostazioni; onCambio: (ftPerEuro: number) 
   const c = p.imp.cambio;
   const [ft, setFt] = useState('10.000');
   const [eu, setEu] = useState(() => String(Math.round(inEuro(10000, c) * 100) / 100).replace('.', ','));
-  const num = (s: string) => Number(s.replace(/\./g, '').replace(',', '.'));
+  const [dubbio, setDubbio] = useState(false);
+  const [cambioDubbio, setCambioDubbio] = useState(false);
   return (
     <>
       <div class="etq" style="margin-top:12px">Valuta</div>
@@ -89,14 +90,15 @@ export function Strumenti(p: { imp: Impostazioni; onCambio: (ftPerEuro: number) 
           <div class="cresce">
             <label class="nome" for="ft">Fiorini</label>
             <input id="ft" class="campo num" inputMode="numeric" value={ft}
-              onInput={(e) => { const v = (e.target as HTMLInputElement).value; setFt(v); const n = num(v); if (n >= 0) setEu(euro(inEuro(n, c)).replace(' €', '')); }} />
+              onInput={(e) => { const v = (e.target as HTMLInputElement).value; setFt(v); const n = leggiNumero(v); setDubbio(v !== '' && n === null); setEu(n === null ? '' : euro(inEuro(n, c)).replace(' €', '')); }} />
           </div>
           <div class="cresce">
             <label class="nome" for="eu">Euro</label>
             <input id="eu" class="campo num" inputMode="decimal" value={eu}
-              onInput={(e) => { const v = (e.target as HTMLInputElement).value; setEu(v); const n = num(v); if (n >= 0) setFt(fiorini(inFiorini(n, c)).replace(' Ft', '')); }} />
+              onInput={(e) => { const v = (e.target as HTMLInputElement).value; setEu(v); const n = leggiNumero(v); setDubbio(v !== '' && n === null); setFt(n === null ? '' : fiorini(inFiorini(n, c)).replace(' Ft', '')); }} />
           </div>
         </div>
+        {dubbio && <div class="esito warn" role="alert"><i />Non capisco il numero: scrivete per esempio 12.500 oppure 7,40.</div>}
         <div class="sep" />
         <div class="t2" style="margin:0 0 6px">Riferimenti rapidi</div>
         {[1000, 2000, 5000, 10000, 20000].map((n) => (
@@ -104,10 +106,11 @@ export function Strumenti(p: { imp: Impostazioni; onCambio: (ftPerEuro: number) 
         ))}
         <div class="sep" />
         <div class="riga">
-          <label class="cresce t2" for="cambio" style="margin:0">Cambio: fiorini per 1 €<br /><span style="font-size:12px">{c.fonte}, {new Date(c.data).toLocaleDateString('it-IT')}</span></label>
+          <label class="cresce t2" for="cambio" style="margin:0">Cambio: fiorini per 1 €<br /><span style="font-size:12px">{c.fonte}, {new Date(c.data + 'T12:00:00').toLocaleDateString('it-IT')}</span></label>
           <input id="cambio" class="campo num" style="width:96px;text-align:right" inputMode="decimal" value={String(c.ftPerEuro).replace('.', ',')}
-            onChange={(e) => { const n = num((e.target as HTMLInputElement).value); if (n > 0) p.onCambio(n); }} />
+            onChange={(e) => { const n = leggiNumero((e.target as HTMLInputElement).value); setCambioDubbio(!(n && n > 0)); if (n && n > 0) p.onCambio(n); }} />
         </div>
+        {cambioDubbio && <div class="esito warn" role="alert"><i />Cambio non valido, non l'ho cambiato. Scrivete per esempio 390 oppure 390,5.</div>}
       </div>
       <div class="etq">In arrivo · fetta 3</div>
       <div class="card">
