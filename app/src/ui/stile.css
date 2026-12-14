@@ -127,6 +127,8 @@ label.nome { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6
 .ass .msg { margin-top: 10px; font-size: 15px; line-height: 1.45 }
 .ass.consulente .msg { font-size: 16px }
 .ass .az { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap }
+/* Claude simulato: etichetta discreta nel contenitore dell'assistente */
+.sim-tag { margin-left: auto; align-self: flex-start; font-size: 11px; font-weight: 600; color: var(--mu); border: 1px solid var(--ln); border-radius: 99px; padding: 1px 8px; line-height: 1.5 }
 
 /* prezzo: fiorini con l'euro accanto */
 .prezzo { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2 }
@@ -323,3 +325,12 @@ label.btn { position: relative }
 
 /* sopra le schede in basso, il fondo con i pulsanti non deve finire sotto */
 main:not(.senza-schede) .fondo { bottom: calc(66px + env(safe-area-inset-bottom)) }
+
+/* interruttore acceso/spento (Impostazioni); tutta la riga è toccabile */
+.interruttore { min-height: 44px; cursor: pointer }
+.interruttore input { appearance: none; flex: none; width: 51px; height: 31px; border-radius: 99px; background: var(--ln); position: relative; cursor: pointer; transition: background .15s }
+.interruttore input::after { content: ''; position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s }
+.interruttore input:checked { background: var(--ok) }
+.interruttore input:checked::after { transform: translateX(20px) }
+.interruttore input:disabled { opacity: .6; cursor: default }
+.interruttore input:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px }

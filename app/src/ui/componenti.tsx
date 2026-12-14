@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { Icone } from './icone';
 import { euro, fiorini, inEuro, type Cambio } from '../motore/valuta';
+import { modoSimulato } from '../ai/simulato';
 
 export type TipoAssistente = 'consulente' | 'guida' | 'cercatore' | 'sentinella';
 
@@ -16,6 +17,7 @@ export function Assistente(p: { tipo: TipoAssistente; ruolo: string; children: C
       <div class="chi">
         <div class="sim" aria-hidden="true"><Sim /></div>
         <div><div class="nome">{NOMI[p.tipo]}</div><div class="ruolo">{p.ruolo}</div></div>
+        {modoSimulato() && <span class="sim-tag" title="Claude simulato: risposte registrate, nessuna spesa">simulato</span>}
       </div>
       <div class="msg">{p.children}</div>
       {p.azioni && <div class="az">{p.azioni}</div>}

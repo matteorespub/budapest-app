@@ -33,7 +33,8 @@ export async function leggiPrenotazioni(o: { origine: Origine; chiave: string; l
     mappa = n.mappa;
     contenuto = [{ type: 'text', text: `${contesto}\n\n<conferma>\n${mascheraTesto(n.testo).testo}\n</conferma>` }];
   }
-  const r = await chiediJSON<{ prenotazioni: Estratta[] }>({ chiave: o.chiave, livello: o.livello, compito: 'sistema', sistema: SISTEMA, contenuto, schema: SCHEMA_PRENOTAZIONI as unknown as Record<string, unknown> });
+  const r = await chiediJSON<{ prenotazioni: Estratta[] }>({ chiave: o.chiave, livello: o.livello, compito: 'sistema', sistema: SISTEMA, contenuto, schema: SCHEMA_PRENOTAZIONI as unknown as Record<string, unknown>,
+    simulazione: { chiave: 'prenotazioni.leggi', dati: { viaggio: o.viaggio } } });
   // i codici veri tornano solo qui, sul telefono; un codice non segnaposto viene scartato
   const prenotazioni = r.prenotazioni.map((p) => {
     const codice = p.codice && /^\[CODICE_\d+\]$/.test(p.codice) ? mappa[p.codice] ?? null : null;

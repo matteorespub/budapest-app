@@ -15,6 +15,10 @@ export interface Impostazioni {
   chiaveGoogle?: string; // classe "mai": serve per luoghi e percorsi, non va all'AI
   chiaveGoogleEsito?: { esito: EsitoChiave; quando: string };
   tettoMeseDollari: number;
+  /** tetto di spesa giornaliero con Claude, in euro: prima di superarlo l'app si ferma e avvisa */
+  tettoGiornoEuro: number;
+  /** Claude simulato (risposte registrate, gratis). Se non è mai stato scelto: attivo finché non c'è una chiave. */
+  claudeSimulato?: boolean;
   cambio: Cambio;
 }
 
@@ -22,6 +26,7 @@ export const PREDEFINITE: Impostazioni = {
   tema: 'auto',
   livello: 'bilanciato',
   tettoMeseDollari: 20,
+  tettoGiornoEuro: 1,
   cambio: { ftPerEuro: 390, data: '2026-12-14', fonte: 'valore di esempio, da aggiornare' },
 };
 

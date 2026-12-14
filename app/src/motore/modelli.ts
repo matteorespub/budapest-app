@@ -2,39 +2,28 @@
 // l'utente sceglie al massimo il livello (guida allo sviluppo, "Assistenti AI e dati").
 
 export type Livello = 'essenziale' | 'bilanciato' | 'massimo';
-export type Compito = 'sistema' | 'consulente' | 'guida' | 'cercatore' | 'sentinella';
+// 'proponi' (costruire l'itinerario) è separato dal resto del Consulente: è l'unico posto dove serve Opus.
+export type Compito = 'sistema' | 'consulente' | 'proponi' | 'guida' | 'cercatore' | 'sentinella';
 export type Modello = 'claude-haiku-5-5' | 'claude-sonnet-5-5' | 'claude-opus-5-5';
 export type Sforzo = 'low' | 'medium' | 'high' | 'xhigh';
 
 export interface Scelta { modello: Modello; sforzo: Sforzo }
 
+const H = 'claude-haiku-5-5', S = 'claude-sonnet-5-5', O = 'claude-opus-5-5';
+const x = (modello: Modello, sforzo: Sforzo): Scelta => ({ modello, sforzo });
+
+// Regola approvata da Matteo (14 dic): Opus solo per Proponi, Sonnet per Chiarisci/Rivedi/Cercatore/Guida,
+// Haiku per leggere documenti e smistare. "Essenziale" è un gradino sotto, "Massimo" uno sopra.
 const TABELLA: Record<Compito, Record<Livello, Scelta>> = {
   // leggere conferme, PDF e screenshot, smistare le frasi libere
-  sistema: {
-    essenziale: { modello: 'claude-haiku-5-5', sforzo: 'low' },
-    bilanciato: { modello: 'claude-haiku-5-5', sforzo: 'medium' },
-    massimo: { modello: 'claude-haiku-5-5', sforzo: 'high' },
-  },
-  consulente: {
-    essenziale: { modello: 'claude-sonnet-5-5', sforzo: 'medium' },
-    bilanciato: { modello: 'claude-opus-5-5', sforzo: 'high' },
-    massimo: { modello: 'claude-opus-5-5', sforzo: 'xhigh' },
-  },
-  guida: {
-    essenziale: { modello: 'claude-haiku-5-5', sforzo: 'medium' },
-    bilanciato: { modello: 'claude-sonnet-5-5', sforzo: 'medium' },
-    massimo: { modello: 'claude-opus-5-5', sforzo: 'medium' },
-  },
-  cercatore: {
-    essenziale: { modello: 'claude-sonnet-5-5', sforzo: 'low' },
-    bilanciato: { modello: 'claude-sonnet-5-5', sforzo: 'medium' },
-    massimo: { modello: 'claude-opus-5-5', sforzo: 'high' },
-  },
-  sentinella: {
-    essenziale: { modello: 'claude-sonnet-5-5', sforzo: 'medium' },
-    bilanciato: { modello: 'claude-opus-5-5', sforzo: 'high' },
-    massimo: { modello: 'claude-opus-5-5', sforzo: 'xhigh' },
-  },
+  sistema: { essenziale: x(H, 'low'), bilanciato: x(H, 'low'), massimo: x(H, 'medium') },
+  // Chiarisci, Rivedi, scheda di un luogo
+  consulente: { essenziale: x(S, 'low'), bilanciato: x(S, 'medium'), massimo: x(S, 'high') },
+  // costruire l'itinerario
+  proponi: { essenziale: x(S, 'medium'), bilanciato: x(O, 'medium'), massimo: x(O, 'high') },
+  guida: { essenziale: x(H, 'medium'), bilanciato: x(S, 'low'), massimo: x(S, 'high') },
+  cercatore: { essenziale: x(S, 'low'), bilanciato: x(S, 'medium'), massimo: x(O, 'medium') },
+  sentinella: { essenziale: x(S, 'low'), bilanciato: x(S, 'medium'), massimo: x(O, 'medium') },
 };
 
 export function sceltaPer(compito: Compito, livello: Livello): Scelta {

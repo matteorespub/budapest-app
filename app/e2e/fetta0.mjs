@@ -69,7 +69,7 @@ await p.click('button[aria-label=Indietro]'); await p.waitForTimeout(200);
 ok('indietro torna a Strumenti', (await p.textContent('h1')) === 'Strumenti');
 await p.click('a[aria-label=Impostazioni]'); await p.waitForTimeout(200);
 await p.fill('#chiave', 'abc');
-ok('chiave troppo corta: pulsante spento', await p.isDisabled('text=Salva e verifica'));
+ok('chiave di forma strana: lo dice, ma si può provare', (await p.textContent('main')).includes('Di solito una chiave di Claude inizia con sk-ant-'));
 await p.fill('#chiave', 'sk-ant-api03-' + 'x'.repeat(30) + 'SBAGLIATA');
 await p.click('text=Salva e verifica');
 await p.waitForSelector('text=Claude non accetta questa chiave');
@@ -80,7 +80,7 @@ await p.waitForSelector('text=Chiave verificata');
 ok('chiave verificata', true);
 // livello e tetto
 await p.click('button[role=radio]:has-text("Massimo")');
-ok('livello massimo: Guida su Opus', (await p.textContent('.card:has-text("Con questo livello")')).includes('GuidaOpus'));
+ok('livello massimo: itinerario su Opus, Guida su Sonnet', (await p.textContent('.card:has-text("Con questo livello")')).includes("Costruire l'itinerarioOpus") && (await p.textContent('.card:has-text("Con questo livello")')).includes('GuidaSonnet'));
 await p.click('text=50 $');
 await foto('A-impostazioni'); await p.evaluate(() => scrollTo(0, 0)); await p.screenshot({ path: `${OUT}/A-imp-vista.png` });
 // notte

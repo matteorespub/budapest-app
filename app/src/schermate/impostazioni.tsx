@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Segmenti } from '../ui/componenti';
 import { LIVELLI, sceltaPer, nomeBreve, type Livello } from '../motore/modelli';
-import { totaleDelMese, dollari, type VoceSpesa } from '../motore/spesa';
+import { totaleDelMese, totaleDelGiorno, giornoDi, dollari, EURO_PER_DOLLARO, type VoceSpesa } from '../motore/spesa';
+import { simulatoAttivo } from '../ai/simulato';
 import { albaTramonto, oraLocale, BUDAPEST } from '../motore/tramonto';
 import type { SceltaTema } from '../motore/tema';
 import { leggiSpese, type Impostazioni, type EsitoChiave } from '../dati/db';
@@ -56,6 +57,26 @@ function ChiaveGoogle(p: { imp: Impostazioni; salva: Salva }) {
   );
 }
 
+const euro2 = (n: number) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' €';
+
+/** Claude simulato: risposte registrate e gratis. Senza chiave è sempre attivo. */
+function ClaudeSimulato(p: { imp: Impostazioni; salva: Salva }) {
+  const attivo = simulatoAttivo(p.imp);
+  const bloccato = !p.imp.chiave;
+  return (
+    <div class="card" style="margin-top:12px">
+      <label class="riga interruttore" style="gap:12px">
+        <span class="cresce"><span class="t1" style="display:block">Claude simulato</span><span class="t2" style="display:block">Prove gratis, risposte registrate.</span></span>
+        <input type="checkbox" role="switch" aria-label="Claude simulato" checked={attivo} disabled={bloccato}
+          onChange={(e) => { const v = (e.target as HTMLInputElement).checked; p.salva((i) => ({ ...i, claudeSimulato: v })); }} />
+      </label>
+      <p class="t2" style="margin-top:8px">{bloccato
+        ? 'Senza la chiave di Claude le risposte sono sempre simulate: servono a provare l\'app, non sono consigli veri.'
+        : attivo ? 'Attivo: Claude non viene chiamato e non si spende nulla. Le risposte sono segnate "simulato".' : 'Spento: risponde Claude vero, con la vostra chiave.'}</p>
+    </div>
+  );
+}
+
 const TESTO_ESITO: Record<EsitoChiave, [string, string]> = {
   verificata: ['ok', 'Chiave verificata'],
   'non-valida': ['warn', 'Claude non accetta questa chiave. Controllate di averla copiata intera.'],
@@ -81,7 +102,8 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
     const quando = new Date().toISOString();
     if (esito === 'verificata' || esito === 'senza-rete' || imp.chiave === chiave) {
       // si salva solo una chiave buona (o non verificabile ora); una già salvata aggiorna solo l'esito
-      salva((i) => ({ ...i, chiave, chiaveEsito: { esito, quando } }));
+      // una chiave nuova: si passa a Claude vero (l'interruttore "simulato" torna al suo valore predefinito)
+      salva((i) => ({ ...i, chiave, chiaveEsito: { esito, quando }, ...(i.chiave !== chiave ? { claudeSimulato: undefined } : {}) }));
       setBozza('');
     } else setRifiuto(esito);
   }
@@ -89,6 +111,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
   const mese = new Date().toISOString().slice(0, 7);
   const tot = totaleDelMese(spese, mese);
   const quota = Math.min(1, tot.dollari / imp.tettoMeseDollari);
+  const oggiDollari = totaleDelGiorno(spese, giornoDi(new Date()));
   const oggi = albaTramonto(new Date(), BUDAPEST);
   const esito = imp.chiaveEsito ? TESTO_ESITO[imp.chiaveEsito.esito] : null;
   const bozzaOk = formaValida(bozza);
@@ -125,6 +148,8 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
         )}
       </div>
 
+      <ClaudeSimulato imp={imp} salva={salva} />
+
       <ChiaveGoogle imp={imp} salva={salva} />
 
       <div class="etq">Livello dell'AI</div>
@@ -138,7 +163,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
       </div>
       <div class="card" style="margin-top:8px">
         <div class="t2" style="margin:0 0 6px">Con questo livello l'app usa:</div>
-        {([['consulente', 'Consulente'], ['guida', 'Guida'], ['cercatore', 'Cercatore'], ['sentinella', 'Sentinella'], ['sistema', 'Letture e smistamento']] as const).map(([c, n]) => (
+        {([['proponi', 'Costruire l\'itinerario'], ['consulente', 'Consulente'], ['guida', 'Guida'], ['cercatore', 'Cercatore'], ['sentinella', 'Sentinella'], ['sistema', 'Letture e smistamento']] as const).map(([c, n]) => (
           <div class="riga" style="padding:3px 0"><span class="cresce">{n}</span><b>{nomeBreve(sceltaPer(c, imp.livello).modello)}</b></div>
         ))}
       </div>
@@ -153,7 +178,13 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
             opzioni={[{ id: '10', nome: '10 $' }, { id: '20', nome: '20 $' }, { id: '50', nome: '50 $' }]}
             onScegli={(v) => salva((i) => ({ ...i, tettoMeseDollari: Number(v) }))} />
         </div>
-        <p class="t2" style="margin-top:8px">Quando l'app userà Claude, all'80% del tetto vi avviserà. Un limite rigido si imposta anche nella console di Anthropic.</p>
+        <p class="t2" style="margin-top:8px">Prima di una richiesta che supererebbe un tetto, l'app si ferma e ve lo dice. Un limite rigido si imposta anche nella console di Anthropic.</p>
+        <div class="riga" style="margin-top:14px"><div class="cresce"><div class="t1">Oggi</div><div class="t2">circa {euro2(oggiDollari * EURO_PER_DOLLARO)} su un tetto di {euro2(imp.tettoGiornoEuro)} al giorno</div></div></div>
+        <div style="margin-top:8px">
+          <Segmenti etichetta="Tetto del giorno" valore={String(imp.tettoGiornoEuro)}
+            opzioni={[{ id: '0.5', nome: '0,50 €' }, { id: '1', nome: '1 €' }, { id: '2', nome: '2 €' }, { id: '5', nome: '5 €' }]}
+            onScegli={(v) => salva((i) => ({ ...i, tettoGiornoEuro: Number(v) }))} />
+        </div>
       </div>
 
       <div class="etq">Tema</div>

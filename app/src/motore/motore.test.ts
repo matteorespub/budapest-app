@@ -3,7 +3,7 @@ import { albaTramonto, eNotte, oraLocale, BUDAPEST } from './tramonto';
 import { temaDa } from './tema';
 import { euro, fiorini, inEuro, inFiorini } from './valuta';
 import { sceltaPer, nomeBreve } from './modelli';
-import { costoDollari, totaleDelMese, dollari } from './spesa';
+import { costoDollari, totaleDelMese, dollari, totaleDelGiorno, controllaTetti, stimaChiamata } from './spesa';
 import { filtra, mascheraTesto } from './privacy';
 
 const minuti = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -50,12 +50,17 @@ describe('valuta', () => {
 });
 
 describe('modelli per compito', () => {
-  it('il livello bilanciato usa Opus solo dove si ragiona', () => {
-    expect(nomeBreve(sceltaPer('consulente', 'bilanciato').modello)).toBe('Opus');
-    expect(nomeBreve(sceltaPer('sentinella', 'bilanciato').modello)).toBe('Opus');
-    expect(nomeBreve(sceltaPer('guida', 'bilanciato').modello)).toBe('Sonnet');
-    expect(nomeBreve(sceltaPer('cercatore', 'bilanciato').modello)).toBe('Sonnet');
-    expect(nomeBreve(sceltaPer('sistema', 'bilanciato').modello)).toBe('Haiku');
+  it('il livello bilanciato usa Opus solo per costruire l\'itinerario', () => {
+    expect(sceltaPer('proponi', 'bilanciato')).toEqual({ modello: 'claude-opus-5-5', sforzo: 'medium' });
+    expect(sceltaPer('consulente', 'bilanciato')).toEqual({ modello: 'claude-sonnet-5-5', sforzo: 'medium' });
+    expect(sceltaPer('guida', 'bilanciato')).toEqual({ modello: 'claude-sonnet-5-5', sforzo: 'low' });
+    expect(sceltaPer('sistema', 'bilanciato')).toEqual({ modello: 'claude-haiku-5-5', sforzo: 'low' });
+    for (const c of ['consulente', 'guida', 'cercatore', 'sentinella', 'sistema'] as const) expect(nomeBreve(sceltaPer(c, 'bilanciato').modello)).not.toBe('Opus');
+  });
+  it('essenziale non usa mai Opus; massimo usa Opus high per Proponi', () => {
+    for (const c of ['sistema', 'consulente', 'proponi', 'guida', 'cercatore', 'sentinella'] as const) expect(sceltaPer(c, 'essenziale').modello).not.toBe('claude-opus-5-5');
+    expect(sceltaPer('proponi', 'essenziale')).toEqual({ modello: 'claude-sonnet-5-5', sforzo: 'medium' });
+    expect(sceltaPer('proponi', 'massimo')).toEqual({ modello: 'claude-opus-5-5', sforzo: 'high' });
   });
   it('il sistema resta su Haiku a ogni livello', () => {
     for (const l of ['essenziale', 'bilanciato', 'massimo'] as const) expect(sceltaPer('sistema', l).modello).toBe('claude-haiku-5-5');
@@ -144,5 +149,29 @@ describe('revisione: casi limite', () => {
   });
   it('non scambia una data per un telefono', () => {
     expect(mascheraTesto('dal 2026 12 15').testo).toBe('dal 2026 12 15');
+  });
+});
+
+describe('tetti di spesa', () => {
+  const voce = (quando: string, output: number) => ({ quando, compito: 'proponi', consumo: { modello: 'claude-opus-5-5' as const, input: 0, output } });
+  const adesso = new Date('2026-12-16T10:00:00');
+  it('somma solo il giorno di oggi', () => {
+    expect(totaleDelGiorno([voce('2026-12-16T08:00:00', 10_000), voce('2026-12-15T08:00:00', 10_000)], '2026-12-16')).toBeCloseTo(0.2, 6);
+  });
+  it('blocca prima di superare il tetto giornaliero e lo dice', () => {
+    // 1,00 $ già spesi (0,86 €) + 0,20 $ stimati = 1,03 € > 1 €
+    const r = controllaTetti({ voci: [voce('2026-12-16T08:00:00', 50_000)], adesso, stimaDollari: 0.2, tettoGiornoEuro: 1, tettoMeseDollari: 20 });
+    expect(r.ok).toBe(false);
+    if (!r.ok) { expect(r.quale).toBe('giorno'); expect(r.messaggio).toContain('1,00 €'); }
+  });
+  it('sotto il tetto si procede', () => {
+    expect(controllaTetti({ voci: [], adesso, stimaDollari: 0.2, tettoGiornoEuro: 1, tettoMeseDollari: 20 }).ok).toBe(true);
+  });
+  it('rispetta anche il tetto del mese', () => {
+    const r = controllaTetti({ voci: [voce('2026-12-02T08:00:00', 1_000_000)], adesso, stimaDollari: 0.1, tettoGiornoEuro: 5, tettoMeseDollari: 20 });
+    expect(r.ok === false && r.quale === 'mese').toBe(true);
+  });
+  it('stima prudente: metà del massimo in uscita', () => {
+    expect(stimaChiamata({ modello: 'claude-sonnet-5-5', caratteri: 3500, maxToken: 2000 })).toBeCloseTo(0.002 + 0.01, 6);
   });
 });

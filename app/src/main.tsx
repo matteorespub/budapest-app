@@ -15,6 +15,7 @@ import type { Tratta } from './motore/logistica';
 export type Salva = (cambia: (i: Impostazioni) => Impostazioni) => void;
 export interface Dati { viaggio: Viaggio | null; prenotazioni: Prenotazione[]; tratte: Tratta[]; ricarica: () => Promise<void> }
 import { temaDa } from './motore/tema';
+import { impostaModoSimulato, simulatoAttivo } from './ai/simulato';
 import { BUDAPEST } from './motore/tramonto';
 
 type Rotta = 'adesso' | 'prepara' | 'cerca' | 'strumenti' | 'impostazioni' | 'crea';
@@ -73,6 +74,7 @@ function App() {
     return () => { removeEventListener('hashchange', f); clearInterval(t); removeEventListener('beforeinstallprompt', ev); };
   }, []);
 
+  if (imp) impostaModoSimulato(simulatoAttivo(imp)); // etichetta "simulato" negli assistenti
   const tema = imp ? temaDa(imp.tema, new Date(), BUDAPEST) : 'A';
   useEffect(() => {
     document.documentElement.className = tema;

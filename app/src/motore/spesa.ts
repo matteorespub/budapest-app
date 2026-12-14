@@ -39,7 +39,7 @@ export function costoDollari(c: Consumo): number {
   return token + (c.ricercheWeb ?? 0) * RICERCA_WEB;
 }
 
-export interface VoceSpesa { quando: string; compito: string; consumo: Consumo }
+export interface VoceSpesa { quando: string; compito: string; consumo: Consumo; /** risposta di Claude simulato: costo zero */ simulata?: boolean }
 
 /** "2026-12" per il mese di una data ISO. */
 export function meseDi(iso: string): string {
@@ -60,4 +60,40 @@ export function totaleDelMese(voci: VoceSpesa[], mese: string): { dollari: numbe
 
 export function dollari(n: number): string {
   return new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' $';
+}
+
+// ---------- tetti di spesa (giornaliero in euro, mensile in dollari) ----------
+
+/** Cambio indicativo dollaro→euro per il tetto giornaliero. Valore approssimato, da aggiornare: serve solo a non superare il tetto. */
+export const EURO_PER_DOLLARO = 0.86;
+
+/** "2026-12-15" per il giorno di una data, nell'ora del telefono. */
+export function giornoDi(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+export function totaleDelGiorno(voci: VoceSpesa[], giorno: string): number {
+  return voci.filter((v) => giornoDi(new Date(v.quando)) === giorno).reduce((s, v) => s + costoDollari(v.consumo), 0);
+}
+
+/**
+ * Stima prudente di una chiamata, prima di farla: richiesta di circa 1 token ogni 3,5 caratteri,
+ * risposta pari a metà del massimo concesso, più le ricerche web possibili.
+ */
+export function stimaChiamata(o: { modello: Modello; caratteri: number; maxToken: number; ricercheWeb?: number }): number {
+  return costoDollari({ modello: o.modello, input: Math.ceil(o.caratteri / 3.5), output: Math.ceil(o.maxToken / 2), ricercheWeb: o.ricercheWeb ?? 0 });
+}
+
+export type EsitoTetto = { ok: true } | { ok: false; quale: 'giorno' | 'mese'; messaggio: string };
+
+/** Si può fare la chiamata senza superare i tetti? Il codice decide, prima di spendere. */
+export function controllaTetti(o: { voci: VoceSpesa[]; adesso: Date; stimaDollari: number; tettoGiornoEuro: number; tettoMeseDollari: number }): EsitoTetto {
+  const oggi = totaleDelGiorno(o.voci, giornoDi(o.adesso));
+  const mese = totaleDelMese(o.voci, meseDi(o.adesso.toISOString())).dollari;
+  const fmtE = (n: number) => new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n) + ' €';
+  if ((oggi + o.stimaDollari) * EURO_PER_DOLLARO > o.tettoGiornoEuro)
+    return { ok: false, quale: 'giorno', messaggio: `Oggi avete speso circa ${fmtE(oggi * EURO_PER_DOLLARO)} con Claude e questa richiesta costa fino a circa ${fmtE(o.stimaDollari * EURO_PER_DOLLARO)}: supererebbe il tetto di ${fmtE(o.tettoGiornoEuro)} al giorno. Potete alzarlo in Impostazioni.` };
+  if (mese + o.stimaDollari > o.tettoMeseDollari)
+    return { ok: false, quale: 'mese', messaggio: `Questa richiesta supererebbe il tetto del mese (${dollari(o.tettoMeseDollari)}; spesi ${dollari(mese)}). Potete alzarlo in Impostazioni.` };
+  return { ok: true };
 }

@@ -1,36 +1,86 @@
-// Unico punto da cui l'app chiama Claude: sceglie il modello per compito, registra la spesa.
+// Unico punto da cui l'app chiama Claude: sceglie il modello per compito, controlla i tetti di spesa,
+// registra la spesa. Con "Claude simulato" attivo non chiama nessuno: risponde con le risposte registrate (ai/simulato.ts).
 import type Anthropic from '@anthropic-ai/sdk';
 import { sceltaPer, type Compito, type Livello } from '../motore/modelli';
-import { registraSpesa } from '../dati/db';
+import { controllaTetti, stimaChiamata } from '../motore/spesa';
+import { registraSpesa, leggiImpostazioni, leggiSpese } from '../dati/db';
+import { simulatoAttivo, rispostaSimulata } from './simulato';
 
-export class ErroreAI extends Error {
-  constructor(public tipo: 'chiave' | 'rete' | 'rifiuto' | 'troppo-lungo' | 'risposta' | 'altro', msg: string) { super(msg); }
-}
+import { ErroreAI } from './errore';
+export { ErroreAI };
 
 export async function client(chiave: string): Promise<Anthropic> {
   const { default: A } = await import('@anthropic-ai/sdk');
   return new A({ apiKey: chiave, dangerouslyAllowBrowser: true, maxRetries: 2, timeout: 90_000 });
 }
 
-/** Chiede a Claude una risposta in formato JSON fisso. */
-export async function chiediJSON<T>(o: {
-  chiave: string; livello: Livello; compito: Compito; sistema: string;
-  contenuto: Anthropic.ContentBlockParam[]; schema: Record<string, unknown>; maxToken?: number;
+export interface RichiestaJSON {
+  /** la chiave di Claude; con Claude simulato può essere vuota */
+  chiave: string;
+  livello: Livello;
+  compito: Compito;
+  /** istruzioni FISSE (vanno in cache): niente dati che cambiano a ogni richiesta */
+  sistema: string;
+  /** i dati variabili: parco, piano, domanda, documento */
+  contenuto: Anthropic.ContentBlockParam[];
+  schema: Record<string, unknown>;
+  maxToken?: number;
   /** risposte lunghe (il Consulente): si riceve a flusso, così la richiesta non scade */
   flusso?: boolean;
-}): Promise<T> {
-  if (!navigator.onLine) throw new ErroreAI('rete', 'Nessuna rete.');
+  /** abilita la ricerca web di Claude (strumento lato server), con un numero massimo di ricerche */
+  ricercaWeb?: { maxUsi: number };
+  /** quale risposta registrata usare con Claude simulato, e i dati che le servono (es. il parco). Senza: si usa il compito. */
+  simulazione?: { chiave: string; dati?: unknown };
+  /** l'utente ha visto l'avviso del tetto e vuole procedere lo stesso */
+  oltreTetto?: boolean;
+}
+
+const MAX_RIPRESE = 4;
+
+/** Chiede a Claude una risposta in formato JSON fisso. Chiamatela SOLO dopo un gesto dell'utente, mai in automatico o in ciclo. */
+export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
+  const imp = await leggiImpostazioni();
   const { modello, sforzo } = sceltaPer(o.compito, o.livello);
+  if (simulatoAttivo(imp)) {
+    const r = await rispostaSimulata<T>(o);
+    await registraSpesa({ quando: new Date().toISOString(), compito: o.compito, simulata: true, consumo: { modello, input: 0, output: 0 } }).catch(() => {});
+    return r;
+  }
+  if (!o.chiave) throw new ErroreAI('chiave', 'Serve la chiave di Claude: la trovate in Impostazioni.');
+  if (!navigator.onLine) throw new ErroreAI('rete', 'Nessuna rete.');
+  if (!o.oltreTetto) {
+    const caratteri = o.sistema.length + o.contenuto.reduce((s, b) => s + (b.type === 'text' ? b.text.length : 5000), 0);
+    const t = controllaTetti({ voci: await leggiSpese(), adesso: new Date(), tettoGiornoEuro: imp.tettoGiornoEuro, tettoMeseDollari: imp.tettoMeseDollari,
+      stimaDollari: stimaChiamata({ modello, caratteri, maxToken: o.maxToken ?? 8000, ricercheWeb: o.ricercaWeb?.maxUsi }) });
+    if (!t.ok) throw new ErroreAI('tetto', t.messaggio);
+  }
   const sdk = await import('@anthropic-ai/sdk');
   const c = await client(o.chiave);
+  // le istruzioni fisse in un blocco con cache: dalla seconda richiesta costano un decimo
+  const system: Anthropic.TextBlockParam[] = [{ type: 'text', text: o.sistema, cache_control: { type: 'ephemeral' } }];
+  const tools: Anthropic.ToolUnion[] | undefined = o.ricercaWeb ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: o.ricercaWeb.maxUsi }] : undefined;
+  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: o.contenuto }];
+  const contenutoFinale: Anthropic.ContentBlock[] = [];
+  const somma = { input: 0, output: 0, cacheLettura: 0, cacheScrittura: 0, ricercheWeb: 0 };
   let r: Anthropic.Message;
+  let riprese = 0;
   try {
-    const corpo = {
-      model: modello, max_tokens: o.maxToken ?? 8000, system: o.sistema,
-      messages: [{ role: 'user' as const, content: o.contenuto }],
-      output_config: { effort: sforzo, format: { type: 'json_schema' as const, schema: o.schema } },
-    };
-    r = o.flusso ? await c.messages.stream(corpo, { timeout: 600_000 }).finalMessage() : await c.messages.create(corpo);
+    for (;;) {
+      const corpo: Anthropic.MessageCreateParamsNonStreaming = {
+        model: modello, max_tokens: o.maxToken ?? 8000, system, messages, ...(tools ? { tools } : {}),
+        output_config: { effort: sforzo, format: { type: 'json_schema' as const, schema: o.schema } },
+      };
+      r = o.flusso ? await c.messages.stream(corpo, { timeout: 600_000 }).finalMessage() : await c.messages.create(corpo);
+      const u = r.usage;
+      somma.input += u.input_tokens; somma.output += u.output_tokens;
+      somma.cacheLettura += u.cache_read_input_tokens ?? 0; somma.cacheScrittura += u.cache_creation_input_tokens ?? 0;
+      somma.ricercheWeb += u.server_tool_use?.web_search_requests ?? 0;
+      contenutoFinale.push(...r.content);
+      // la ricerca web può fermarsi a metà turno: si rimanda la risposta così com'è e il server riprende (numero limitato di volte)
+      if (r.stop_reason !== 'pause_turn' || riprese >= MAX_RIPRESE) break;
+      messages.push({ role: 'assistant', content: r.content });
+      riprese++;
+    }
   } catch (e) {
     if (e instanceof sdk.AuthenticationError || e instanceof sdk.PermissionDeniedError) throw new ErroreAI('chiave', 'Claude non accetta la chiave.');
     if (e instanceof sdk.APIConnectionError) throw new ErroreAI('rete', 'Claude non è raggiungibile.');
@@ -38,12 +88,14 @@ export async function chiediJSON<T>(o: {
     const det = e instanceof sdk.APIError ? `${e.status ?? ''} ${(e.error as { error?: { message?: string } } | undefined)?.error?.message ?? ''}`.trim() : '';
     if (/credit|billing|balance/i.test(det)) throw new ErroreAI('altro', 'Sul conto Anthropic non c\'è credito: aggiungetelo in Billing della console.');
     throw new ErroreAI('altro', `Claude ha risposto con un errore${det ? ` (${det.slice(0, 120)})` : ''}. Riprovate tra poco.`);
+  } finally {
+    if (somma.input + somma.output > 0) await registraSpesa({ quando: new Date().toISOString(), compito: o.compito, consumo: { modello, ...somma } }).catch(() => {});
   }
-  const u = r.usage;
-  await registraSpesa({ quando: new Date().toISOString(), compito: o.compito, consumo: {
-    modello, input: u.input_tokens, output: u.output_tokens, cacheLettura: u.cache_read_input_tokens ?? 0, cacheScrittura: u.cache_creation_input_tokens ?? 0 } }).catch(() => {});
   if (r.stop_reason === 'refusal') throw new ErroreAI('rifiuto', 'Claude non ha voluto leggere questo contenuto.');
   if (r.stop_reason === 'max_tokens') throw new ErroreAI('troppo-lungo', 'Il documento è troppo lungo: provate con una parte sola.');
-  const testo = r.content.filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join('');
+  if (r.stop_reason === 'pause_turn') throw new ErroreAI('altro', 'La ricerca sul web non si è conclusa. Riprovate.');
+  // con la ricerca web la risposta contiene anche i risultati: il JSON è il testo dopo l'ultimo blocco di ricerca
+  const ultimoStrumento = contenutoFinale.findLastIndex((b) => b.type !== 'text');
+  const testo = contenutoFinale.slice(ultimoStrumento + 1).filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join('');
   try { return JSON.parse(testo) as T; } catch { throw new ErroreAI('risposta', 'Risposta non leggibile. Riprovate.'); }
 }

@@ -1,4 +1,5 @@
 // Prepara: un solo Consulente, quattro tappe visibili (Raccogli, Chiarisci, Proponi, Rivedi).
+import { claudeDisponibile } from '../ai/simulato';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Assistente } from '../ui/componenti';
 import { Mappa, type Segnaposto } from '../ui/mappa';
@@ -159,11 +160,11 @@ function Raccogli(p: { ctx: CtxPrepara }) {
     try {
       let l: Luogo = { id: nuovoId(), nome: t.nome, tipo: t.tipo ?? 'altro', lat: t.lat ?? NaN, lng: t.lng ?? NaN, indirizzo: t.indirizzo, durata: DURATE[t.tipo ?? 'altro'], orari: t.orari ?? null,
         allAperto: t.tipo === 'passeggiata' || t.tipo === 'vista', prenotare: false, fonte: t.fonte ?? 'mano', verificato: !!t.verificato, controllato: t.controllato, googleId: t.googleId, stato: 'parco', aggiunto: new Date().toISOString() };
-      const daCompletare = ctx.imp.chiave && !(t.nome === 'Luogo dal link' && !Number.isNaN(l.lat));
+      const daCompletare = claudeDisponibile(ctx.imp) && !(t.nome === 'Luogo dal link' && !Number.isNaN(l.lat));
       if (daCompletare) {
         // il Consulente completa la scheda: durata, aperto/chiuso, prenotazione, zona; senza Google anche la posizione.
         // Se Claude non risponde ma la posizione c'è già (Google o link), si salva con le durate di base.
-        const s = await schedaLuogo({ chiave: ctx.imp.chiave!, livello: ctx.imp.livello, citta: ctx.dest.nome, nome: t.nome, tipiGoogle, indirizzo: t.indirizzo })
+        const s = await schedaLuogo({ chiave: ctx.imp.chiave ?? '', livello: ctx.imp.livello, citta: ctx.dest.nome, nome: t.nome, tipiGoogle, indirizzo: t.indirizzo })
           .catch((e) => { if (Number.isNaN(l.lat)) throw e; return null; });
         if (s) {
           if (!tipiGoogle && Number.isNaN(l.lat)) {
@@ -330,10 +331,10 @@ function Chiarisci(p: { ctx: CtxPrepara }) {
   const vecchio = c && ctx.chiarParco !== ctx.firmaParco;
   const nome = (id: string) => ctx.mappa[id]?.nome ?? '?';
   async function leggi() {
-    if (!ctx.imp.chiave) { setErrore('Serve la chiave di Claude: la trovate in Impostazioni.'); return; }
+    if (!claudeDisponibile(ctx.imp)) { setErrore('Serve la chiave di Claude: la trovate in Impostazioni.'); return; }
     setInCorso(true); setErrore(null);
     try {
-      const r = await chiarisci({ chiave: ctx.imp.chiave, livello: ctx.imp.livello, quadro: ctx.quadro() });
+      const r = await chiarisci({ chiave: ctx.imp.chiave ?? '', livello: ctx.imp.livello, quadro: ctx.quadro() });
       await memorizza('chiarimento', { chiar: r, parco: ctx.firmaParco });
       await memorizza('risposte', {});
       await ctx.ricarica();
@@ -416,10 +417,10 @@ function Capito(p: { ctx: CtxPrepara }) {
   if (!c) { location.replace('#/prepara/chiarisci'); return null; }
   const righe = testoRisposte(c.domande, ctx.risposte).split('\n');
   async function prepara() {
-    if (!ctx.imp.chiave) { setErrore('Serve la chiave di Claude: la trovate in Impostazioni.'); return; }
+    if (!claudeDisponibile(ctx.imp)) { setErrore('Serve la chiave di Claude: la trovate in Impostazioni.'); return; }
     setInCorso(true); setErrore(null);
     try {
-      const r = await proponi({ chiave: ctx.imp.chiave, livello: ctx.imp.livello, quadro: ctx.quadro(), risposte: testoRisposte(c!.domande, ctx.risposte), giorniViaggio: ctx.giorni });
+      const r = await proponi({ chiave: ctx.imp.chiave ?? '', livello: ctx.imp.livello, quadro: ctx.quadro(), risposte: testoRisposte(c!.domande, ctx.risposte), giorniViaggio: ctx.giorni });
       await memorizza('bozza', r);
       await ctx.ricarica();
       location.hash = '#/prepara/proponi';

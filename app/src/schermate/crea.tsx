@@ -1,4 +1,5 @@
 // Creare il viaggio: sei passi brevi. Ogni passo si salva subito, si può interrompere e riprendere.
+import { claudeDisponibile } from '../ai/simulato';
 import { useState } from 'preact/hooks';
 import { Segmenti, Assistente } from '../ui/componenti';
 import { Mezzi, iconaMezzo } from '../ui/icone';
@@ -100,12 +101,12 @@ function Passo2(p: { dati: Dati; imp: Impostazioni; avanti: () => void; indietro
   const [errore, setErrore] = useState<string | null>(null);
   const [daConfermare, setDaConfermare] = useState<Prenotazione[]>([]);
   const [info, setInfo] = useState<string | null>(null);
-  const chiaveOk = !!p.imp.chiave;
+  const chiaveOk = claudeDisponibile(p.imp);
 
   async function leggi(origine: Origine, fonte: Prenotazione['fonte']) {
     setErrore(null); setInfo(null); setInCorso('Leggo la conferma…');
     try {
-      const r = await leggiPrenotazioni({ origine, chiave: p.imp.chiave!, livello: p.imp.livello, viaggio: { dal: v.dal, al: v.al, destinazione: dest.nome } });
+      const r = await leggiPrenotazioni({ origine, chiave: p.imp.chiave ?? '', livello: p.imp.livello, viaggio: { dal: v.dal, al: v.al, destinazione: dest.nome } });
       if (!r.prenotazioni.length) setErrore('Non ho trovato prenotazioni in questo testo.');
       setDaConfermare((x) => [...x, ...r.prenotazioni.map((e) => ({ ...e, id: nuovoId(), fonte, confermata: false }))]);
       if (fonte !== 'foto') setInfo(r.codiciNascosti ? `${r.codiciNascosti === 1 ? 'Un codice è stato nascosto' : `${r.codiciNascosti} codici sono stati nascosti`} prima di inviare il testo e rimesso qui sul telefono.` : null);

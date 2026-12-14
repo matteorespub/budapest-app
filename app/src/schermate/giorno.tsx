@@ -1,4 +1,5 @@
 // Proponi (un giorno per copertina) e Rivedi (il giorno come catena completa, con modifiche libere).
+import { claudeDisponibile } from '../ai/simulato';
 // Ogni modifica passa da "cosa cambia" e si conferma: il piano non cambia mai da solo.
 import { useEffect, useState } from 'preact/hooks';
 import { Assistente } from '../ui/componenti';
@@ -250,10 +251,10 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string; mappaIntera: boo
     } finally { setSalvando(false); }
   }
   async function chiedi() {
-    if (!ctx.imp.chiave) { setConsulente({ inCorso: false, errore: 'Serve la chiave di Claude: la trovate in Impostazioni.' }); return; }
+    if (!claudeDisponibile(ctx.imp)) { setConsulente({ inCorso: false, errore: 'Serve la chiave di Claude: la trovate in Impostazioni.' }); return; }
     setConsulente({ inCorso: true });
     try {
-      const r = await rivedi({ chiave: ctx.imp.chiave, livello: ctx.imp.livello, quadro: ctx.quadro(), piano: piano!, richiesta, giorno: g.data, giorniViaggio: ctx.giorni });
+      const r = await rivedi({ chiave: ctx.imp.chiave ?? '', livello: ctx.imp.livello, quadro: ctx.quadro(), piano: piano!, richiesta, giorno: g.data, giorniViaggio: ctx.giorni });
       setConsulente({ inCorso: false, risposta: r });
       if (!r.domanda && r.giorni.length && !r.errori.length) proponi(giorni.map((x) => r.giorni.find((y) => y.data === x.data) ?? x), `Richiesta: "${richiesta.trim()}"`, 'consulente', r.spiegazione);
     } catch (e) { setConsulente({ inCorso: false, errore: e instanceof ErroreAI ? e.message : 'Il Consulente non risponde. Riprovate.' }); }

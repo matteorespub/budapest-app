@@ -70,7 +70,8 @@ const SCHEMA_SCHEDA = { type: 'object', additionalProperties: false, required: [
 /** Completa un luogo: con i dati di Google aggiunge solo durata, aperto/chiuso e zona; senza, prova anche la posizione (da verificare). */
 export async function schedaLuogo(o: { chiave: string; livello: Livello; citta: string; nome: string; tipiGoogle?: string[]; indirizzo?: string }): Promise<Scheda> {
   const daGoogle = !!o.tipiGoogle;
-  return chiediJSON<Scheda>({ chiave: o.chiave, livello: o.livello, compito: 'sistema', schema: SCHEMA_SCHEDA, maxToken: 1500,
+  return chiediJSON<Scheda>({ chiave: o.chiave, livello: o.livello, compito: 'consulente', schema: SCHEMA_SCHEDA, maxToken: 1500,
+    simulazione: { chiave: 'consulente.scheda', dati: { nome: o.nome, daGoogle } },
     sistema: 'Compilate la scheda di un luogo turistico. Rispondete solo con ciò che sapete con buona sicurezza.',
     contenuto: [{ type: 'text', text: daGoogle
       ? `Città: ${o.citta}. Luogo: ${pulito(o.nome)}. Indirizzo: ${o.indirizzo ? pulito(o.indirizzo) : '?'}. Categorie: ${o.tipiGoogle!.join(', ')}. La posizione è già nota: mettete lat e lng a null.`
@@ -102,6 +103,7 @@ const SCHEMA_CHIARISCI = { type: 'object', additionalProperties: false, required
 
 export async function chiarisci(o: { chiave: string; livello: Livello; quadro: Quadro }): Promise<Chiarimento> {
   const r = await chiediJSON<Chiarimento>({ chiave: o.chiave, livello: o.livello, compito: 'consulente', schema: SCHEMA_CHIARISCI, flusso: true, maxToken: 12000,
+    simulazione: { chiave: 'consulente.chiarisci', dati: o.quadro },
     sistema: REGOLE,
     contenuto: [{ type: 'text', text: `${quadroTesto(o.quadro)}
 
@@ -156,7 +158,8 @@ export function testoRisposte(domande: Domanda[], risposte: Record<string, Rispo
 }
 
 export async function proponi(o: { chiave: string; livello: Livello; quadro: Quadro; risposte: string; giorniViaggio: string[] }): Promise<Proposta> {
-  const chiedi = (correzioni?: string[]) => chiediJSON<PropostaAI>({ chiave: o.chiave, livello: o.livello, compito: 'consulente', schema: SCHEMA_PROPONI, flusso: true, maxToken: 16000,
+  const chiedi = (correzioni?: string[]) => chiediJSON<PropostaAI>({ chiave: o.chiave, livello: o.livello, compito: 'proponi', schema: SCHEMA_PROPONI, flusso: true, maxToken: 16000,
+    simulazione: { chiave: 'consulente.proponi', dati: { quadro: o.quadro, giorniViaggio: o.giorniViaggio, risposte: o.risposte, correzioni } },
     sistema: REGOLE,
     contenuto: [{ type: 'text', text: `${quadroTesto(o.quadro)}
 
@@ -221,6 +224,7 @@ function pianoTesto(p: Piano, luoghi: Record<string, Luogo>): string {
 
 export async function rivedi(o: { chiave: string; livello: Livello; quadro: Quadro; piano: Piano; richiesta: string; giorno?: string; giorniViaggio: string[] }): Promise<Revisione> {
   const r = await chiediJSON<RevisioneAI>({ chiave: o.chiave, livello: o.livello, compito: 'consulente', schema: SCHEMA_RIVEDI, flusso: true, maxToken: 8000,
+    simulazione: { chiave: 'consulente.rivedi', dati: { quadro: o.quadro, piano: o.piano, richiesta: o.richiesta, giorno: o.giorno } },
     sistema: REGOLE,
     contenuto: [{ type: 'text', text: `${quadroTesto(o.quadro)}
 
