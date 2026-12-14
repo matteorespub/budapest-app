@@ -1,5 +1,6 @@
 // Prenotazioni lette dall'AI e controllate dal codice prima di chiedere la conferma.
 import { istante } from './date';
+import { durataVolo } from './aeroporti';
 
 export type TipoPrenotazione = 'volo' | 'alloggio' | 'treno' | 'bus' | 'altro';
 
@@ -14,6 +15,10 @@ export interface Estratta {
   alloggio: { nome: string | null; indirizzo: string | null; checkin_data: string | null; checkin_ora: string | null; checkout_data: string | null; checkout_ora: string | null } | null;
   ospiti: number | null;
   codice: string | null; // classe "mai": resta sul telefono
+  /** nomi completi dei passeggeri (classe "mai"): restano sul telefono, coperti */
+  passeggeri?: string[];
+  /** campi calcolati dal codice e non letti (es. 'arrivo'): si mostrano "da confermare" */
+  stimati?: string[];
   prezzo: { importo: number; valuta: string } | null;
   incerto: string[];
 }
@@ -30,7 +35,7 @@ export const SCHEMA_PRENOTAZIONI = {
   properties: {
     prenotazioni: { type: 'array', items: {
       type: 'object', additionalProperties: false,
-      required: ['tipo', 'titolo', 'compagnia', 'numero', 'partenza', 'arrivo', 'alloggio', 'ospiti', 'codice', 'prezzo', 'incerto'],
+      required: ['tipo', 'titolo', 'compagnia', 'numero', 'partenza', 'arrivo', 'alloggio', 'ospiti', 'codice', 'passeggeri', 'prezzo', 'incerto'],
       properties: {
         tipo: { type: 'string', enum: ['volo', 'alloggio', 'treno', 'bus', 'altro'] },
         titolo: { type: 'string', description: 'breve, es. "Volo Bari › Budapest"' },
@@ -40,6 +45,7 @@ export const SCHEMA_PRENOTAZIONI = {
           properties: { nome: { type: N }, indirizzo: { type: N }, checkin_data: { type: N }, checkin_ora: { type: N }, checkout_data: { type: N }, checkout_ora: { type: N } } },
         ospiti: { type: ['integer', 'null'] },
         codice: { type: N, description: 'il segnaposto [CODICE_n] se presente, altrimenti null' },
+        passeggeri: { type: 'array', items: { type: 'string' }, description: 'nomi dei passeggeri come scritti (restano sul telefono)' },
         prezzo: { type: ['object', 'null'], additionalProperties: false, required: ['importo', 'valuta'], properties: { importo: { type: 'number' }, valuta: { type: 'string' } } },
         incerto: { type: 'array', items: { type: 'string' }, description: 'campi letti con dubbio, in italiano' },
       } } },
@@ -102,4 +108,47 @@ function quando(p: Estratta): string {
 /** Ordina dalla prima all'ultima; quelle senza data vanno in fondo. */
 export function inOrdine<T extends Estratta>(lista: T[]): T[] {
   return [...lista].sort((a, b) => quando(a).localeCompare(quando(b)));
+}
+
+const normaNumero = (n: string | null) => (n ?? '').toUpperCase().replace(/\s+/g, '');
+
+/**
+ * Due carte d'imbarco dello stesso volo (stesso numero, stessa data di partenza) diventano UN volo
+ * con più passeggeri. I nomi e i codici restano sul telefono; i codici diversi si tengono tutti.
+ */
+export function unisciStessoVolo<T extends Estratta>(lista: T[]): T[] {
+  const out: T[] = [];
+  for (const p of lista) {
+    const gemello = p.tipo === 'volo' && p.numero && p.partenza?.data
+      ? out.find((x) => x.tipo === 'volo' && normaNumero(x.numero) === normaNumero(p.numero) && x.partenza?.data === p.partenza!.data)
+      : undefined;
+    if (!gemello) { out.push({ ...p, passeggeri: [...(p.passeggeri ?? [])] }); continue; }
+    const nomi = [...(gemello.passeggeri ?? [])];
+    for (const n of p.passeggeri ?? []) if (!nomi.some((x) => x.toLowerCase() === n.toLowerCase())) nomi.push(n);
+    const codici = [...new Set([gemello.codice, p.codice].filter((c): c is string => !!c).flatMap((c) => c.split(/,\s*/)))];
+    const ospiti = Math.max(nomi.length, (gemello.ospiti ?? 1) + (p.ospiti ?? 1));
+    // se una delle due carte ha l'orario d'arrivo e l'altra no, si tiene quello letto
+    const arrivo = gemello.arrivo?.ora ? gemello.arrivo : p.arrivo ?? gemello.arrivo;
+    Object.assign(gemello, { passeggeri: nomi, ospiti, codice: codici.join(', ') || null, arrivo, incerto: [...new Set([...gemello.incerto, ...p.incerto])] });
+  }
+  return out;
+}
+
+/**
+ * Orario d'arrivo mancante di un volo: lo stima il codice dalla tratta (distanza tra gli scali) e lo segna "da confermare".
+ * Se non si conoscono gli scali, l'orario resta vuoto e la conferma chiede di scriverlo.
+ */
+export function stimaArrivo<T extends Estratta>(p: T): T {
+  if (p.tipo !== 'volo' || !p.partenza?.data || !p.partenza.ora || !p.partenza.fuso || p.arrivo?.ora) return p;
+  const min = durataVolo(p.partenza.codice ?? '', p.arrivo?.codice ?? '');
+  if (!min || !p.arrivo?.fuso) return p;
+  const arr = new Date(istante(p.partenza.data, p.partenza.ora, p.partenza.fuso).getTime() + min * 60000);
+  const parti = new Intl.DateTimeFormat('en-CA', { timeZone: p.arrivo.fuso, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(arr);
+  const v = (t: string) => parti.find((x) => x.type === t)!.value;
+  return {
+    ...p,
+    arrivo: { ...p.arrivo, data: `${v('year')}-${v('month')}-${v('day')}`, ora: `${v('hour')}:${v('minute')}` },
+    stimati: [...new Set([...(p.stimati ?? []), 'arrivo'])],
+    incerto: p.incerto.filter((x) => !/arriv/i.test(x)),
+  };
 }

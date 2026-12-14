@@ -25,7 +25,7 @@ function conta(): void {
   localStorage.setItem('google-chiamate', JSON.stringify({ giorno: oggi, n: n + 1 }));
 }
 
-async function chiama<T>(url: string, chiave: string, campi: string, corpo?: unknown): Promise<T> {
+export async function chiama<T>(url: string, chiave: string, campi: string, corpo?: unknown): Promise<T> {
   if (!navigator.onLine) throw new ErroreGoogle('rete', 'Nessuna rete.');
   conta();
   let r: Response;
@@ -47,7 +47,7 @@ async function chiama<T>(url: string, chiave: string, campi: string, corpo?: unk
 }
 
 const PLACES = 'https://places.googleapis.com/v1/places:searchText';
-const ROUTES = 'https://routes.googleapis.com/directions/v2:computeRoutes';
+export const ROUTES = 'https://routes.googleapis.com/directions/v2:computeRoutes';
 
 /** Verifica con le richieste più economiche: solo gli identificativi (Places) e un tratto a piedi (Routes). */
 export async function verificaChiaveGoogle(chiave: string): Promise<{ esito: EsitoChiave; luoghi: boolean; percorsi: boolean; messaggio?: string }> {

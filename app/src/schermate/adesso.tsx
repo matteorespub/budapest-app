@@ -1,42 +1,21 @@
 import { inOrdine } from '../motore/prenotazioni';
-import { useState } from 'preact/hooks';
 import { Assistente } from '../ui/componenti';
-import { Icone, Mezzi, iconaMezzo } from '../ui/icone';
+import { Mezzi, iconaMezzo } from '../ui/icone';
 import { DESTINAZIONI } from '../motore/destinazioni';
 import { catena } from '../motore/catena';
 import { controllaCatena } from '../motore/logistica';
 import { contoAllaRovescia, oraIn, giornoIn, dataBreve, notti, istante } from '../motore/date';
-import { Cartolina, RigaPrenotazione } from './crea';
+import { Cartolina } from './crea';
+import { HomePrima, primaDellaPartenza } from './home';
+import type { Salva } from '../main';
+import type { Impostazioni } from '../dati/db';
+export { Benvenuto } from './home';
 import type { Dati } from '../main';
 
-/** Primo avvio: nessun viaggio su questo telefono. */
-export function Benvenuto() {
-  const [unisci, setUnisci] = useState(false);
-  return (
-    <div class="benv">
-      <div class="ph" aria-hidden="true">
-        <svg viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 90 Q60 60 110 80 T220 70 T330 85 T400 70 V120 H0Z" fill="#0b121b" /><path d="M0 105 Q80 85 160 100 T300 95 T400 100 V120 H0Z" fill="#05090e" /></svg>
-      </div>
-      <a class="tondo ing" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
-      <div class="ct">
-        <div class="logo">VIAGGIO</div>
-        <h1>Il vostro viaggio, in un posto solo.</h1>
-        <div class="sub">Lo preparate insieme e vi accompagna mentre lo vivete.</div>
-        <div class="prom">
-          <div><Mezzi.piano />Il piano è vostro: cambia solo se lo decidete voi.</div>
-          <div><Mezzi.chiave />Chiavi e documenti restano sul telefono.</div>
-          <div><Mezzi.rete />Funziona anche senza rete.</div>
-        </div>
-        <a class="btn pri" href="#/crea/1" style="text-decoration:none">Crea un viaggio</a>
-        <button class="btn sec" style="margin-top:10px" aria-expanded={unisci} onClick={() => setUnisci(!unisci)}>Unisciti a un viaggio</button>
-        {unisci && <div class="unisci" role="status">Servirà per il secondo telefono: si inquadra il codice sull'altro telefono e si vede lo stesso viaggio. Arriva con la fetta 5.</div>}
-      </div>
-    </div>
-  );
-}
-
 /** Home prima della partenza: cartolina, conto alla rovescia, primo passo. */
-export function Adesso(p: { dati: Dati }) {
+export function Adesso(p: { dati: Dati; salva: Salva; imp: Impostazioni }) {
+  // prima della partenza: la Home con cartolina e primo passo (fetta 1). Durante il viaggio: fetta 3.
+  if (primaDellaPartenza(p.dati)) return <HomePrima dati={p.dati} salva={p.salva} imp={p.imp} />;
   const v = p.dati.viaggio!;
   const dest = DESTINAZIONI.find((d) => d.id === v.destinazione)!;
   const c = catena(v, dest, p.dati.prenotazioni, p.dati.tratte);
@@ -54,7 +33,7 @@ export function Adesso(p: { dati: Dati }) {
   if (!v.alloggio?.nome && !confermate.some((x) => x.tipo === 'alloggio')) mancano.push("l'alloggio");
   return (
     <>
-      <Cartolina dest={dest} viaggio={v} conto={conto} prima={c[0] ? 'si parte tra' : 'mancano'} sottotitolo={inViaggio ? `Giorno ${giorno} di ${notti(v.dal, v.al) + 1}` : 'Viaggio concluso'} />
+      <div class="nv"><div class="pg"><Cartolina viaggio={v} sopra={conto ? `si parte tra ${conto.numero} ${conto.unita}` : inViaggio ? `Giorno ${giorno} di ${notti(v.dal, v.al) + 1}` : 'Viaggio concluso'} /></div></div>
       <div class="foglio">
         {prossima && (
           <>
@@ -71,7 +50,7 @@ export function Adesso(p: { dati: Dati }) {
           <div class="card" style="margin-top:12px;border-color:var(--warn)">
             <div class="t1">Da sistemare</div>
             {problemi.map((x) => <div class="avviso grave"><i />{x.testo}</div>)}
-            <a class="pic" href="#/crea/4" style="margin-top:10px">Apri la logistica</a>
+            <a class="pic" href="#/crea/3" style="margin-top:10px">Apri la logistica</a>
           </div>
         )}
         {mancano.length > 0 && (
@@ -103,7 +82,7 @@ export function Adesso(p: { dati: Dati }) {
           </div>
         )}
         {confermate.length > 0 && <div class="etq">Prenotazioni</div>}
-        {confermate.map((x) => <RigaPrenotazione p={x} />)}
+        {confermate.map((x) => <div class="card pren"><div class="t1">{x.titolo}</div></div>)}
         <a class="btn sec" href="#/crea/1" style="margin-top:18px;text-decoration:none">Modifica il viaggio</a>
       </div>
     </>

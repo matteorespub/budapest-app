@@ -36,7 +36,7 @@ p.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('anthropic'
 const foto = (n) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
 
 await p.goto(URL, { waitUntil: 'networkidle' });
-ok('primo avvio: benvenuto', await p.isVisible('text=Il vostro viaggio, in un posto solo.'));
+ok('primo avvio: benvenuto', await p.isVisible('text=Il vostro viaggio, tutto in un posto.'));
 await p.goto(URL + '#/strumenti', { waitUntil: 'networkidle' });
 ok('carattere Geist caricato', await p.evaluate(() => document.fonts.check('700 20px "Geist Variable"')));
 await p.evaluate(() => { document.documentElement.className = 'A'; });

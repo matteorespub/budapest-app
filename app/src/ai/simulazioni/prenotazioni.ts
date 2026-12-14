@@ -38,7 +38,7 @@ const segnaposto = (t: string) => t.match(/\[CODICE_\d+\]/)?.[0] ?? null;
 const ospiti = (t: string) => Number(t.match(/(\d)\s*(?:passegger|ospit|adult|persone|viaggiator)/i)?.[1]) || null;
 const prezzo = (t: string) => { const m = t.match(/(?:€\s*(\d+(?:[.,]\d{1,2})?)|(\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR))/); return m ? { importo: Number((m[1] ?? m[2]).replace(',', '.')), valuta: 'EUR' } : null; };
 
-const vuoto = { compagnia: null, numero: null, partenza: null, arrivo: null, alloggio: null, ospiti: null, codice: null, prezzo: null, incerto: [] as string[] };
+const vuoto = { compagnia: null, numero: null, partenza: null, arrivo: null, alloggio: null, ospiti: null, codice: null, passeggeri: [] as string[], prezzo: null, incerto: [] as string[] };
 
 function daTesto(t: string, anno: string, dal?: string, al?: string): Estratta[] {
   const T = t.toLowerCase();
@@ -48,7 +48,7 @@ function daTesto(t: string, anno: string, dal?: string, al?: string): Estratta[]
   const oraDopo = (re: RegExp) => { const i = t.search(re); return i < 0 ? null : orari(t.slice(i))[0] ?? null; };
   if (/check-?in|appartament|apartman|alloggio|hotel|soggiorno|notti/.test(T)) {
     const nome = t.match(/(?:[A-ZÁÉÍÓÖŐÚÜŰ][\wáéíóöőúüű]+ ){1,3}(?:Apartman|Apartments?|Hotel|Residence)\b/)?.[0]?.trim() ?? t.match(/(?:Appartamento|Hotel) [A-Z][^\n,.·]{0,30}/)?.[0]?.trim() ?? null;
-    const indirizzo = t.match(/[A-ZÁÉÍÓÖŐÚÜŰ][\wáéíóöőúüű]+(?: [\wáéíóöőúüű]+)? (?:utca|út|tér|körút|krt\.?|u\.)\s*\d+[^\n]{0,30}/)?.[0]?.replace(/^(?:Indirizzo|Address|Cím)\s+/i, '').trim() ?? null;
+    const indirizzo = t.match(/\[INDIRIZZO_\d+\]/)?.[0] ?? t.match(/[A-ZÁÉÍÓÖŐÚÜŰ][\wáéíóöőúüű]+(?: [\wáéíóöőúüű]+)? (?:utca|út|tér|körút|krt\.?|u\.)\s*\d+[^\n]{0,30}/)?.[0]?.replace(/^(?:Indirizzo|Address|Cím)\s+/i, '').trim() ?? null;
     const checkout = oraDopo(/check-?out|partenza/i);
     return [{ ...vuoto, tipo: 'alloggio', titolo: nome ?? 'Alloggio', ospiti: ospiti(t), codice: segnaposto(t), prezzo: prezzo(t.slice(Math.max(0, t.search(/totale/i)))),
       alloggio: { nome, indirizzo, checkin_data: d[0] ?? null, checkin_ora: oraDopo(/check-?in|arrivo/i) ?? o[0] ?? null, checkout_data: d.at(-1) !== d[0] ? d.at(-1)! : null, checkout_ora: checkout },
@@ -73,6 +73,9 @@ function daTesto(t: string, anno: string, dal?: string, al?: string): Estratta[]
   return out;
 }
 
+const CARTE = ['MS MARTA ROSSINI', 'MR DAVIDE ROSSINI'];
+let carteLette = 0;
+
 registraSimulazione('prenotazioni.leggi', (r) => {
   const v = (r.dati as { viaggio?: { dal: string; al: string } } | undefined)?.viaggio;
   const anno = v?.dal.slice(0, 4) ?? '2026';
@@ -85,8 +88,10 @@ registraSimulazione('prenotazioni.leggi', (r) => {
       partenza: { luogo: 'Gioia del Colle', codice: null, data: '2026-12-15', ora: '14:10', fuso: 'Europe/Rome' }, arrivo: { luogo: 'Bari Centrale', codice: null, data: '2026-12-15', ora: '14:52', fuso: 'Europe/Rome' },
       ospiti: 2, codice: null, prezzo: { importo: 9.8, valuta: 'EUR' }, incerto: [] }] };
   }
-  // carta d'imbarco: un passeggero, l'orario d'arrivo non c'è (lo stima l'app dalla tratta)
+  // carta d'imbarco: un passeggero, l'orario d'arrivo non c'è (lo stima l'app dalla tratta).
+  // Le due carte di prova hanno la stessa forma: la simulazione le alterna (prima Marta, poi Davide), come i file di e2e/documenti.
+  const nome = CARTE[carteLette++ % CARTE.length];
   return { prenotazioni: [{ ...vuoto, tipo: 'volo', titolo: 'Volo Bari › Budapest', compagnia: 'Ryanair', numero: 'FR 4517',
     partenza: { luogo: 'Bari', codice: 'BRI', data: '2026-12-15', ora: '18:40', fuso: 'Europe/Rome' }, arrivo: { luogo: 'Budapest', codice: 'BUD', data: '2026-12-15', ora: null, fuso: 'Europe/Budapest' },
-    ospiti: 1, codice: null, prezzo: null, incerto: ['orario di arrivo: sulla carta d\'imbarco non c\'è'] }] };
+    ospiti: 1, codice: 'K7QX2M', passeggeri: [nome], prezzo: null, incerto: ['orario di arrivo: sulla carta d\'imbarco non c\'è'] }] };
 });

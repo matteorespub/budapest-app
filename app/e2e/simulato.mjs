@@ -23,6 +23,7 @@ const ctx = await b.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, ti
 const chiamate = [];
 await ctx.route('https://api.anthropic.com/**', (route) => { chiamate.push(route.request().url()); return route.abort(); });
 await ctx.route('https://places.googleapis.com/**', (route) => { chiamate.push(route.request().url()); return route.abort(); });
+await ctx.route('https://nominatim.openstreetmap.org/**', (route) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: '[]' })); // OpenStreetMap: nessun risultato, resta la via nota
 await ctx.route('https://api.open-meteo.com/**', (route) => {
   const time = [], t = [], p = [], c = [];
   for (const d of ['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']) for (let h = 0; h < 24; h++) {
@@ -55,30 +56,32 @@ await p.click('text=Chiaro'); await pausa();
 // ---- creare il viaggio leggendo i documenti di prova ----
 await p.goto(URL + '#/crea/1'); await pausa(300);
 await p.fill('#citta', 'budapest'); await p.fill('#dal', '2026-12-15'); await p.fill('#al', '2026-12-20'); await pausa();
-await p.click('button:has-text("Avanti")'); await pausa(400);
-ok('passo 2 senza chiave: niente invito a inserirla', !(await testo()).includes('serve la chiave di Claude'));
-await p.click('[aria-label=Come] button:has-text("Foto")'); await pausa();
+await p.click('.cta button:has-text("Continua")'); await pausa(400);
+ok('passo 2 senza chiave: niente invito a inserirla', !(await testo()).includes('Serve la chiave di Claude'));
+await p.click('button.fx:has-text("Voli")'); await pausa();
+ok('nel foglio: niente invito alla chiave', !(await testo()).includes('Serve la chiave di Claude'));
 const t0 = Date.now();
-await p.setInputFiles('input[type=file][accept="image/*"]', 'e2e/documenti/carta-imbarco-1.png');
-await p.waitForSelector('.t1:text-is("Da controllare")', { timeout: 15000 });
+await p.setInputFiles('.sheet input[type=file][accept="image/*"]', 'e2e/documenti/carta-imbarco-1.png');
+await p.waitForSelector('.letto-blocco', { timeout: 15000 });
 const attesa = Date.now() - t0;
 ok('carta d\'imbarco letta (simulato) con attesa realistica', attesa >= 600, `${attesa} ms`);
-ok('volo FR 4517 da Bari', (await p.locator('input').evaluateAll((xs) => xs.map((x) => x.value))).some((v) => v === 'FR 4517'));
-ok('arrivo segnato da controllare', (await testo()).includes('orario di arrivo'));
+const tv = await p.evaluate(() => document.querySelector('.sheet').innerText);
+ok('volo FR 4517 da Bari', tv.includes('FR 4517') && tv.includes('Bari'));
+ok('arrivo stimato e da confermare', tv.includes('da confermare'));
 await foto('crea-carta-imbarco');
-await p.locator('button:has-text("Conferma")').first().click().catch(() => {}); await pausa(300);
-await p.click('[aria-label=Come] button:has-text("PDF")'); await pausa();
-await p.setInputFiles('input[type=file][accept="application/pdf"]', 'e2e/documenti/conferma-alloggio.pdf');
-const haValore = (v) => p.waitForFunction((v) => [...document.querySelectorAll('input')].some((x) => x.value === v), v, { timeout: 20000 });
-await haValore('Klauzál Corner Apartman').catch(() => {});
-const valori = await p.locator('input').evaluateAll((xs) => xs.map((x) => x.value));
-ok('PDF alloggio: nome e orari giusti', valori.includes('Klauzál Corner Apartman') && valori.includes('15:00') && valori.includes('10:00'), valori.filter(Boolean).slice(0, 12).join(' | '));
+await p.click('.sheet button:has-text("Confermo")'); await pausa(300);
+await p.click('button.fx:has-text("Alloggio")'); await pausa();
+await p.setInputFiles('.sheet input[type=file][accept="application/pdf"]', 'e2e/documenti/conferma-alloggio.pdf');
+await p.waitForFunction(() => document.querySelector('.sheet')?.innerText.includes('Klauzál Corner Apartman'), null, { timeout: 20000 }).catch(() => {});
+await p.waitForSelector('.sheet .nmini', { timeout: 15000 }).catch(() => {});
+const ta = await p.evaluate(() => document.querySelector('.sheet')?.innerText ?? '');
+ok('PDF alloggio: nome e orari giusti', ta.includes('Klauzál Corner Apartman') && ta.includes('15:00') && ta.includes('10:00'), ta.replace(/\s+/g, ' ').slice(0, 400));
 await foto('crea-alloggio');
-await p.locator('button:has-text("Conferma")').first().click().catch(() => {}); await pausa(300);
-await p.click('[aria-label=Come] button:has-text("Foto")'); await pausa();
-await p.setInputFiles('input[type=file][accept="image/*"]', 'e2e/documenti/mail-treno.png');
-await haValore('Gioia del Colle').catch(() => {});
-ok('mail del treno: Gioia del Colle › Bari Centrale', (await p.locator('input').evaluateAll((xs) => xs.map((x) => x.value))).includes('Gioia del Colle'));
+await p.click('.sheet button:has-text("l\'alloggio è qui")').catch(() => {}); await pausa(300);
+await p.click('button.fx:has-text("Treni")'); await pausa();
+await p.setInputFiles('.sheet input[type=file][accept="image/*"]', 'e2e/documenti/mail-treno.png');
+await p.waitForSelector('.letto-blocco', { timeout: 15000 }).catch(() => {});
+ok('mail del treno: Gioia del Colle › Bari Centrale', (await p.evaluate(() => document.querySelector('.sheet')?.innerText ?? '')).includes('Gioia del Colle'));
 await foto('crea-treno');
 
 // ---- Prepara con Claude simulato (viaggio inserito come alla fine della fetta 1) ----

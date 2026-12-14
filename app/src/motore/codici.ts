@@ -56,3 +56,17 @@ export function ripulisciCodici<T>(v: T): T {
   if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ripulisciCodici(x)])) as T;
   return v;
 }
+
+// Gli indirizzi esatti (classe "mai") non vanno all'AI: nel testo di una conferma si sostituiscono con [INDIRIZZO_n]
+// e si rimettono sul telefono. Riconosce le forme ungheresi (Dob utca 61, Király u. 12) e italiane (Via Roma 3).
+const INDIRIZZO = /\b(?:(?:via|viale|piazza|corso|largo|vicolo)\s+[A-ZÀ-Ü][^\n,]{1,40}?\s+\d+[A-Za-z]?|[A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]+(?:\s+[A-ZÁÉÍÓÖŐÚÜŰa-záéíóöőúüű][a-záéíóöőúüű]+)?\s+(?:utca|u\.|út|útja|tér|körút|krt\.?|sor|köz|fasor|rakpart)\s*\d+[^\n]{0,40})/gi;
+export function nascondiIndirizzi(testo: string): Nascosti {
+  const mappa: Record<string, string> = {};
+  let n = 0;
+  const t = testo.replace(INDIRIZZO, (m) => {
+    // un'etichetta prima dell'indirizzo ("Indirizzo Dob utca 61") resta fuori
+    const et = m.match(/^(?:indirizzo|address|cím|cim|via:)\s+/i)?.[0] ?? '';
+    n++; const s = `[INDIRIZZO_${n}]`; mappa[s] = m.slice(et.length).trim(); return et + s;
+  });
+  return { testo: t, mappa };
+}

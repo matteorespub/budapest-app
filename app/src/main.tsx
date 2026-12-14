@@ -6,6 +6,7 @@ import { Icone } from './ui/icone';
 import { Cerca, Strumenti } from './schermate/aree';
 import { Prepara } from './schermate/prepara';
 import { Adesso, Benvenuto } from './schermate/adesso';
+import { Unisciti } from './schermate/home';
 import { Crea, PASSI } from './schermate/crea';
 import { Impostazioni as SchermataImpostazioni, type Installa } from './schermate/impostazioni';
 import { leggiImpostazioni, salvaImpostazioni, leggiViaggio, leggiPrenotazioni, leggiTratte, type Impostazioni, type Viaggio } from './dati/db';
@@ -18,8 +19,8 @@ import { temaDa } from './motore/tema';
 import { impostaModoSimulato, simulatoAttivo } from './ai/simulato';
 import { BUDAPEST } from './motore/tramonto';
 
-type Rotta = 'adesso' | 'prepara' | 'cerca' | 'strumenti' | 'impostazioni' | 'crea';
-const AREE: { id: Exclude<Rotta, 'impostazioni' | 'crea'>; nome: string; sub: string }[] = [
+type Rotta = 'adesso' | 'prepara' | 'cerca' | 'strumenti' | 'impostazioni' | 'crea' | 'unisciti';
+const AREE: { id: Exclude<Rotta, 'impostazioni' | 'crea' | 'unisciti'>; nome: string; sub: string }[] = [
   { id: 'adesso', nome: 'Adesso', sub: 'Il viaggio, in questo momento' },
   { id: 'prepara', nome: 'Prepara', sub: 'Idee e itinerario' },
   { id: 'cerca', nome: 'Cerca', sub: 'Posti, menu, informazioni' },
@@ -28,7 +29,7 @@ const AREE: { id: Exclude<Rotta, 'impostazioni' | 'crea'>; nome: string; sub: st
 
 function rottaDaHash(): Rotta {
   const h = location.hash.replace('#/', '').split('/')[0] as Rotta;
-  return ['adesso', 'prepara', 'cerca', 'strumenti', 'impostazioni', 'crea'].includes(h) ? h : 'adesso';
+  return ['adesso', 'prepara', 'cerca', 'strumenti', 'impostazioni', 'crea', 'unisciti'].includes(h) ? h : 'adesso';
 }
 const passoDaHash = () => Math.min(Math.max(Number(location.hash.split('/')[2]) || 1, 1), PASSI.length);
 
@@ -93,17 +94,19 @@ function App() {
   });
   const area = AREE.find((a) => a.id === rotta);
   if (rotta === 'adesso' && !dati.viaggio) return <Benvenuto />;
+  if (rotta === 'unisciti') return <div class="app"><main class="senza-schede"><Unisciti /></main></div>;
   const cartolina = rotta === 'adesso' && !!dati.viaggio;
   const giornoPrep = rotta === 'prepara'; // Prepara ha la sua testata, con le quattro tappe
-  const mappaPiena = giornoPrep && hash.includes('/mappa/');
+  const propriaTesta = giornoPrep || rotta === 'crea'; // anche Crea (dal prototipo "nuovo")
+  const mappaPiena = rotta === 'prepara' && hash.includes('/mappa/');
   const titolo = rotta === 'crea' ? (dati.viaggio ? 'Il viaggio' : 'Nuovo viaggio') : area ? area.nome : 'Impostazioni';
   const sub = rotta === 'crea' ? 'Si salva a ogni passo' : area ? area.sub : 'Chiave, livello, spesa, tema';
 
   return (
     <div class="app" style="position:relative">
-      {!cartolina && !giornoPrep && <header class="barra">
-        {(rotta === 'impostazioni' || rotta === 'crea') && (
-          <button class="tondo" aria-label={rotta === 'crea' ? 'Chiudi' : 'Indietro'} onClick={() => { location.hash = rotta === 'crea' ? '#/adesso' : hashCompleto.startsWith('#/impostazioni') ? `#/${daDove}` : hashCompleto; }}><Icone.indietro /></button>
+      {!cartolina && !propriaTesta && <header class="barra">
+        {rotta === 'impostazioni' && (
+          <button class="tondo" aria-label="Indietro" onClick={() => { location.hash = hashCompleto.startsWith('#/impostazioni') ? `#/${daDove}` : hashCompleto; }}><Icone.indietro /></button>
         )}
         <div class="tit">
           <h1>{titolo}</h1>
@@ -114,10 +117,10 @@ function App() {
         )}
       </header>}
       <main class={rotta === 'impostazioni' || rotta === 'crea' ? 'senza-schede' : cartolina ? 'con-cartolina' : undefined}>
-        {cartolina && <a class="tondo" href="#/impostazioni" aria-label="Impostazioni" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 44px);right:16px;background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.25);box-shadow:none"><Icone.impostazioni /></a>}
+        {cartolina && false && <a class="tondo" href="#/impostazioni" aria-label="Impostazioni" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 44px);right:16px;background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.25);box-shadow:none"><Icone.impostazioni /></a>}
         {guasto && <div class="esito warn" role="alert" style="margin:4px 2px 8px;position:relative;z-index:6"><i />{guasto}</div>}
-        {rotta === 'adesso' && dati.viaggio && <Adesso dati={tutto} />}
-        {rotta === 'crea' && <Crea passo={passo} dati={tutto} imp={imp} />}
+        {rotta === 'adesso' && dati.viaggio && <Adesso dati={tutto} salva={salva} imp={imp} />}
+        {rotta === 'crea' && <Crea passo={passo} dati={tutto} imp={imp} salva={salva} />}
         {rotta === 'prepara' && <Prepara dati={tutto} imp={imp} percorso={hash} />}
         {rotta === 'cerca' && <Cerca />}
         {rotta === 'strumenti' && <Strumenti key={imp.cambio.ftPerEuro} imp={imp} onCambio={(n) => salva((i) => ({ ...i, cambio: { ftPerEuro: n, data: new Date().toISOString().slice(0, 10), fonte: 'inserito a mano' } }))} />}

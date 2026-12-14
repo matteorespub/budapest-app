@@ -1,8 +1,11 @@
 // Lettura delle prenotazioni con l'AI (compito "sistema", Haiku).
-// Testo e PDF: i codici vengono nascosti PRIMA di partire e rimessi al ritorno. Foto: partono come sono.
+// Testo e PDF: i codici vengono nascosti PRIMA di partire e rimessi al ritorno.
+// Foto: un'immagine non si può coprire sul telefono senza leggerla (servirebbe un OCR locale), quindi parte com'è:
+// Claude la vede, ricopia codice e nomi SOLO nei campi "codice" e "passeggeri", che restano sul telefono, coperti,
+// e non ripartono mai verso l'AI. L'app lo dice prima dell'invio (scelta da confermare con Matteo).
 import type Anthropic from '@anthropic-ai/sdk';
 import { chiediJSON } from './claude';
-import { nascondiCodici, togliSegnaposto, ripulisciCodici } from '../motore/codici';
+import { nascondiCodici, togliSegnaposto, ripulisciCodici, nascondiIndirizzi } from '../motore/codici';
 import { mascheraTesto } from '../motore/privacy';
 import { SCHEMA_PRENOTAZIONI, type Estratta } from '../motore/prenotazioni';
 import type { Livello } from '../motore/modelli';
@@ -13,6 +16,7 @@ Regole:
 - Se leggi un dato con dubbio, aggiungilo in "incerto" con poche parole in italiano.
 - Date in formato YYYY-MM-DD e ore HH:MM (24 ore), nell'ora locale del luogo a cui si riferiscono.
 - "fuso": il fuso IANA del luogo (per esempio Europe/Rome per Bari, Europe/Budapest per Budapest).
+- Gli indirizzi esatti sono stati sostituiti da segnaposto come [INDIRIZZO_1]: copia il segnaposto esatto nel campo "indirizzo".
 - I codici di prenotazione sono stati sostituiti da segnaposto come [CODICE_1]: copia il segnaposto esatto nel campo "codice". Non scrivere mai altri codici.
 - "titolo": breve e in italiano, per esempio "Volo Bari › Budapest" o "Appartamento in centro".
 - Una conferma può contenere più prenotazioni (andata e ritorno): restituiscile separate.`;
@@ -23,13 +27,16 @@ export async function leggiPrenotazioni(o: { origine: Origine; chiave: string; l
   const contesto = `Viaggio a ${o.viaggio.destinazione} dal ${o.viaggio.dal} al ${o.viaggio.al}. Oggi è il ${new Date().toISOString().slice(0, 10)}. Se l'anno non è scritto, usa quello del viaggio.`;
   let contenuto: Anthropic.ContentBlockParam[];
   let mappa: Record<string, string> = {};
+  let indirizzi: Record<string, string> = {};
   if (o.origine.tipo === 'foto') {
     contenuto = [
       { type: 'image', source: { type: 'base64', media_type: o.origine.media, data: o.origine.base64 } },
-      { type: 'text', text: contesto + '\nIn questa immagine eventuali codici di prenotazione NON sono nascosti: lascia comunque "codice" a null.' },
+      { type: 'text', text: contesto + '\nIn questa immagine il codice di prenotazione e i nomi si vedono: scrivi il codice SOLO nel campo "codice" e i nomi SOLO in "passeggeri", mai negli altri campi. Se l\'orario d\'arrivo non è scritto, lascialo null.' },
     ];
   } else {
-    const n = nascondiCodici(o.origine.testo);
+    const ind = nascondiIndirizzi(o.origine.testo);
+    indirizzi = ind.mappa;
+    const n = nascondiCodici(ind.testo);
     mappa = n.mappa;
     contenuto = [{ type: 'text', text: `${contesto}\n\n<conferma>\n${mascheraTesto(n.testo).testo}\n</conferma>` }];
   }
@@ -37,10 +44,16 @@ export async function leggiPrenotazioni(o: { origine: Origine; chiave: string; l
     simulazione: { chiave: 'prenotazioni.leggi', dati: { viaggio: o.viaggio } } });
   // i codici veri tornano solo qui, sul telefono; un codice non segnaposto viene scartato
   const prenotazioni = r.prenotazioni.map((p) => {
-    const codice = p.codice && /^\[CODICE_\d+\]$/.test(p.codice) ? mappa[p.codice] ?? null : null;
-    // da una foto l'AI ha visto i codici veri: se ne ha ricopiato uno in un testo, lo togliamo
-    const pulita = o.origine.tipo === 'foto' ? ripulisciCodici({ ...p, codice: null }) : { ...p, codice: null };
-    return { ...togliSegnaposto(pulita), codice };
+    const foto = o.origine.tipo === 'foto';
+    const codice = foto ? (p.codice?.replace(/[^A-Z0-9-]/gi, '') || null) : p.codice && /^\[CODICE_\d+\]$/.test(p.codice) ? mappa[p.codice] ?? null : null;
+    const passeggeri = (p.passeggeri ?? []).map((n) => n.replace(/^(MS|MR|MRS|MISS|MSTR|SIG\.?|SIG\.RA)\s+/i, '').trim()).filter(Boolean);
+    // da una foto l'AI ha visto i codici veri: se ne ha ricopiato uno in un altro testo, lo togliamo
+    const pulita = foto ? ripulisciCodici({ ...p, codice: null, passeggeri: [] }) : { ...p, codice: null, passeggeri: [] };
+    // l'indirizzo vero torna solo qui, sul telefono
+    const ind = p.alloggio?.indirizzo?.match(/\[INDIRIZZO_\d+\]/)?.[0];
+    const finale = { ...togliSegnaposto(pulita), codice, passeggeri };
+    if (finale.alloggio && ind && indirizzi[ind]) finale.alloggio = { ...finale.alloggio, indirizzo: indirizzi[ind] };
+    return finale;
   });
   return { prenotazioni, codiciNascosti: Object.keys(mappa).length };
 }

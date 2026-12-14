@@ -92,8 +92,12 @@ export interface Viaggio {
   destinazione: string; // id in motore/destinazioni
   dal: string; al: string;
   persone: number;
-  alloggio?: { nome?: string; indirizzo?: string; lat?: number; lng?: number };
-  trasferimento?: { andata?: string; ritorno?: string };
+  /** chi viaggia (fetta 1 rifatta): solo, due, famiglia, amici; e come chiamarvi (facoltativo) */
+  chi?: 'solo' | 'due' | 'fam' | 'amici';
+  nomi?: string;
+  /** indirizzo: classe "mai" per l'AI (all'AI va solo la zona). posizione: da dove è stata presa; confermata sulla mappa */
+  alloggio?: { nome?: string; indirizzo?: string; lat?: number; lng?: number; zona?: string; posizione?: 'link' | 'google' | 'mappe' | 'via' ; confermata?: boolean };
+  trasferimento?: { andata?: string; ritorno?: string; google?: Record<string, { minuti: number; dettaglio: string }> };
   stato: 'bozza' | 'pronto';
   creato: string;
 }
