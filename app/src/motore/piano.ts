@@ -46,6 +46,8 @@ export interface Voce {
   durata: number;
   bloccata?: number; // orario fisso in minuti
   sera?: boolean; // va dopo cena (locali, spettacoli, passeggiate serali)
+  /** è il pranzo o la cena (un locale scelto in Cerca): il motore non aggiunge il pasto libero */
+  pasto?: 'pranzo' | 'cena';
 }
 
 export interface Giorno { data: string; titolo: string; tema?: string; voci: Voce[] }
@@ -197,6 +199,8 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     const nome = nomeVoce(v, c.luoghi);
     if (v.luogoId && !l) avvisi.push({ voceId: v.id, testo: `Una voce del giorno punta a un luogo tolto dal parco.`, grave: true });
     // i pasti cadono tra una cosa e l'altra, dove vi trovate
+    if (v.pasto === 'pranzo') pranzo = true;
+    if (v.pasto === 'cena') cena = true;
     const durataStimata = cur + 15 + v.durata;
     if (!pranzo && cur >= 11 * 60 + 15 && (cur >= 12 * 60 + 15 || durataStimata > 13 * 60 + 45) && v.bloccata === undefined) { pasto('pranzo'); pranzo = true; }
     // una voce serale viene dopo cena: la sera vera comincia quando si è mangiato

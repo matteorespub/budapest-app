@@ -1,29 +1,6 @@
 import { useState } from 'preact/hooks';
-import { Assistente } from '../ui/componenti';
-import { Icone } from '../ui/icone';
 import { euro, fiorini, inEuro, inFiorini, leggiNumero } from '../motore/valuta';
 import type { Impostazioni } from '../dati/db';
-
-export function Cerca() {
-  return (
-    <>
-      <div class="stato">
-        <h2>Cosa cercate?</h2>
-        <p>Posti dove mangiare, bere, servizi, informazioni.</p>
-      </div>
-      <div class="cbar" aria-disabled="true">
-        <span>Scrivete come parlate…</span>
-        <span class="ic" role="img" aria-label="Fotocamera, in arrivo"><Icone.fotocamera /></span>
-        <span class="ic" role="img" aria-label="Voce, in arrivo"><Icone.voce /></span>
-      </div>
-      <div class="etq">Chi cerca per voi</div>
-      <Assistente tipo="cercatore" ruolo="trova, confronta, vi aiuta a scegliere">
-        Potrete scrivere come parlate oppure fotografare un menu, un monumento o un cartello. Vi dirò sempre cosa ho escluso e perché.
-      </Assistente>
-      <p class="piede">La ricerca arriva nella fetta 4.</p>
-    </>
-  );
-}
 
 export function Strumenti(p: { imp: Impostazioni; onCambio: (ftPerEuro: number) => void }) {
   const c = p.imp.cambio;

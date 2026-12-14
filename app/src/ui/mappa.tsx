@@ -8,11 +8,11 @@ export interface Tratto { da: [number, number]; a: [number, number]; modo: 'pied
 
 let base: Promise<StyleSpecification> | null = null;
 // se il primo tentativo fallisce (senza rete) non si ricorda l'errore: al prossimo si riprova
-const stileBase = () => (base ??= fetch('https://tiles.openfreemap.org/styles/positron')
+export const stileBase = () => (base ??= fetch('https://tiles.openfreemap.org/styles/positron')
   .then((r) => { if (!r.ok) throw new Error('stile'); return r.json() as Promise<StyleSpecification>; })
   .catch((e) => { base = null; throw e; }));
 
-function ricolora(s: StyleSpecification, notte: boolean): StyleSpecification {
+export function ricolora(s: StyleSpecification, notte: boolean): StyleSpecification {
   const c = notte ? { bg: '#12151A', wa: '#1F3340', bu: '#1B1F26', rd: '#2A303A', lb: '#8A919B', pk: '#14201B' } : { bg: '#F4F5F7', wa: '#BFD7EA', bu: '#E7E9ED', rd: '#FFFFFF', lb: '#6E747E', pk: '#E3EFE6' };
   const out = JSON.parse(JSON.stringify(s)) as StyleSpecification;
   for (const l of out.layers as { id: string; type: string; paint?: Record<string, unknown> }[]) {

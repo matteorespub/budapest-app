@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import '@fontsource-variable/geist';
 import './ui/stile.css';
 import { Icone } from './ui/icone';
-import { Cerca } from './schermate/aree';
+import { CercaSchermata } from './schermate/cerca';
 import { Strumenti } from './schermate/strumenti';
 import { Prepara } from './schermate/prepara';
 import { Adesso, Benvenuto } from './schermate/adesso';
@@ -98,7 +98,7 @@ function App() {
   if (rotta === 'unisciti') return <div class="app"><main class="senza-schede"><Unisciti /></main></div>;
   const cartolina = rotta === 'adesso' && !!dati.viaggio;
   const giornoPrep = rotta === 'prepara'; // Prepara ha la sua testata, con le quattro tappe
-  const propriaTesta = giornoPrep || (['crea', 'strumenti', 'impostazioni'] as Rotta[]).includes(rotta); // anche Crea (dal prototipo "nuovo"), Strumenti e Impostazioni (fetta 3)
+  const propriaTesta = giornoPrep || (['crea', 'strumenti', 'impostazioni', 'cerca'] as Rotta[]).includes(rotta); // anche Crea (dal prototipo "nuovo"), Strumenti e Impostazioni (fetta 3), Cerca (fetta 4)
   const mappaPiena = rotta === 'prepara' && hash.includes('/mappa/');
   const titolo = rotta === 'crea' ? (dati.viaggio ? 'Il viaggio' : 'Nuovo viaggio') : area ? area.nome : 'Impostazioni';
   const sub = rotta === 'crea' ? 'Si salva a ogni passo' : area ? area.sub : 'Chiave, livello, spesa, tema';
@@ -123,7 +123,7 @@ function App() {
         {rotta === 'adesso' && dati.viaggio && <Adesso dati={tutto} salva={salva} imp={imp} percorso={hash} />}
         {rotta === 'crea' && <Crea passo={passo} dati={tutto} imp={imp} salva={salva} />}
         {rotta === 'prepara' && <Prepara dati={tutto} imp={imp} percorso={hash} />}
-        {rotta === 'cerca' && <Cerca />}
+        {rotta === 'cerca' && <CercaSchermata dati={tutto} imp={imp} salva={salva} hash={hash} />}
         {rotta === 'strumenti' && <Strumenti dati={tutto} imp={imp} salva={salva} percorso={hash} />}
         {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} dati={tutto} indietro={hashCompleto.startsWith('#/impostazioni') ? `#/${daDove}` : hashCompleto} />}
       </main>
