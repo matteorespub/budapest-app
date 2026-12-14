@@ -120,9 +120,14 @@ export function Unisciti(p: { dati: Dati; imp: Imp }) {
   const [esito, setEsito] = useState<{ da: string; dest: string; dal?: string; al?: string } | null>(null);
   // arrivati da un link "#unisciti=…": il codice è già qui
   useEffect(() => {
-    const h = location.hash;
-    if (h.includes('unisciti=')) { try { setC(leggiQR(h)); setFase('conferma'); } catch (e) { setErr((e as Error).message); } history.replaceState(null, '', '#/unisciti'); }
+    const dalLink = () => {
+      const h = location.hash;
+      if (h.includes('unisciti=')) { try { setC(leggiQR(h)); setErr(null); setFase('conferma'); } catch (e) { setErr((e as Error).message); } history.replaceState(null, '', '#/unisciti'); }
+    };
+    dalLink();
+    addEventListener('hashchange', dalLink);
     registraEvento('schermata', 'unisciti');
+    return () => removeEventListener('hashchange', dalLink);
   }, []);
   function letto(t: string) {
     try { setC(leggiQR(t)); setErr(null); setFase('conferma'); } catch (e) { setErr((e as Error).message); }
@@ -222,8 +227,8 @@ export function StatoInsieme() {
     addEventListener('viaggio-aggiornato', f);
     return () => { removeEventListener('viaggio-aggiornato', f); clearTimeout(t); };
   }, []);
-  if (arrivo) return <div class="ins-chip" role="status">{arrivo} · adesso</div>;
   if (s.tipo === 'senza-rete' && s.inCoda) return <div class="ins-chip w" role="status">{testoSituazione(s)}</div>;
+  if (arrivo) return <div class="ins-chip" role="status">{arrivo} · adesso</div>;
   return null;
 }
 
@@ -248,7 +253,7 @@ export function ConflittiInsieme(p: { dati: Dati; imp: Imp }) {
     <h3 style="margin-top:6px">{c.da} ha cambiato {nomi.join(', ')}</h3>
     <div class="mu" style="font-size:14px">{giorno}, alle {new Date(c.ora).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}. Anche qui l'avevate cambiata e il vostro cambio non era ancora partito. Se tenete la loro versione, ecco cosa cambia:</div>
     <div class="diff">{diff.righe.length ? diff.righe.map((r) => <div class="dr"><span class="g">{r.data ? Number(r.data.slice(8)) + ' dic' : ''}</span><div>
-      {r.tipo === 'tolta' ? <><s>{hm(r.prima!)} {r.nome}</s><div class="w">tolta</div></> : r.tipo === 'aggiunta' ? <div class="nv">{hm(r.dopo!)} {r.nome}</div>
+      {r.tipo === 'tolta' ? <><s>{hm(r.prima!)} {r.nome}</s><div class="w">tolta</div></> : r.tipo === 'aggiunta' ? <><div class="nv">{hm(r.dopo!)} {r.nome}</div><div class="w">torna nel piano</div></>
         : r.prima !== undefined && r.dopo !== undefined ? <><s>{hm(r.prima)} {r.nome}</s><div class="nv">{hm(r.dopo)} {r.nome}</div></> : <><b style="font-weight:600">{r.nome}</b><div class="mu" style="font-size:13px">{r.testo}</div></>}
     </div></div>) : <div class="dr"><span class="g" /><div>Gli orari non cambiano.</div></div>}</div>
     <div class="row2"><button class="db tx" onClick={() => decidi('loro')}>Tieni la loro</button><button class="db ln" onClick={() => decidi('mio')}>Tieni la vostra</button></div>

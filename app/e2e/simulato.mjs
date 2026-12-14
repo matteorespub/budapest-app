@@ -124,12 +124,12 @@ await p.evaluate(async () => {
 });
 await p.goto(URL + '#/impostazioni'); await p.reload({ waitUntil: 'networkidle' }); await pausa(300);
 ok('con la chiave: spento e attivabile', !(await sw.isChecked()) && !(await sw.isDisabled()));
-await p.locator('label.interruttore').click(); await pausa(300);
+await p.locator('label.interruttore', { hasText: 'Claude simulato' }).click(); await pausa(300);
 ok('acceso a mano', await sw.isChecked() && (await testo()).includes('Claude non viene chiamato'));
 await p.reload({ waitUntil: 'networkidle' }); await pausa(300);
 ok('la scelta resta dopo la ricarica', await sw.isChecked());
 await sw.scrollIntoViewIfNeeded(); await foto('impostazioni-con-chiave', false);
-await p.locator('label.interruttore').click(); await pausa(300);
+await p.locator('label.interruttore', { hasText: 'Claude simulato' }).click(); await pausa(300);
 await p.goto(URL + '#/prepara/chiarisci'); await pausa(600);
 ok('spento: niente etichetta "simulato"', (await p.locator('.sim-tag').count()) === 0);
 } catch (e) { esiti.push({ nome: 'INTERROTTO: ' + e.message.split('\n')[0], ok: false }); await foto('ERRORE'); }

@@ -9,6 +9,8 @@ type V = Quadro['giorni'][number]['voci'][number];
 const az = (x: Partial<Record<'tipo' | 'voce' | 'data' | 'dopo' | 'luogo' | 'minuti' | 'verso' | 'scelta', unknown>>) =>
   ({ voce: null, data: null, dopo: null, luogo: null, minuti: null, verso: null, scelta: null, ...x });
 const ora = (s: string) => Number(s.slice(0, 2));
+/** il posto lasciato libero: il luogo al chiuso ci deve stare, senza spingere il resto della giornata */
+const durataDi = (v: V) => { const m = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)); return Math.max(45, m(v.fine) - m(v.ora)); };
 
 registraSimulazione('sentinella.proposte', (r) => {
   const q = r.dati as Quadro;
@@ -47,7 +49,7 @@ registraSimulazione('sentinella.proposte', (r) => {
     if (altro) proposte.push({
       titolo: `Scambia ${v.nome} con ${nomeGiorno(altro.data)}`, descrizione: dentro ? `${nomeGiorno(g.data)} al suo posto ${dentro.l.nome}, a ${minPiedi} minuti a piedi` : `${nomeGiorno(altro.data)} è previsto sereno`,
       consiglio: true, pro: [`${v.nome} si fa con il sereno`, ...(dentro ? [`${dentro.l.nome} è al coperto e vicino`] : [])], contro: [`${nomeGiorno(altro.data)} diventa un po' più pieno`],
-      azioni: [az({ tipo: 'sposta', voce: v.id, data: altro.data, dopo: null }), ...(dentro ? [az({ tipo: 'aggiungi', luogo: dentro.l.id, data: g.data, dopo: prima?.id ?? null, minuti: dentro.l.durata })] : [])],
+      azioni: [az({ tipo: 'sposta', voce: v.id, data: altro.data, dopo: null }), ...(dentro ? [az({ tipo: 'aggiungi', luogo: dentro.l.id, data: g.data, dopo: prima?.id ?? null, minuti: Math.min(dentro.l.durata, durataDi(v)) })] : [])],
       esito: `${v.nome} spostato a ${nomeGiorno(altro.data)}${dentro ? `, ${nomeGiorno(g.data)} ${dentro.l.nome}` : ''}`,
     });
     if (inizio >= 12 && g.voci[0]?.id !== v.id) proposte.push({

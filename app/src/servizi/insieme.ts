@@ -147,8 +147,15 @@ async function datiDi(n: string, k: string): Promise<DatiCambio | null> {
 async function invia(): Promise<void> {
   if (!col || !st.coda.length) { if (col && situazione.tipo !== 'errore') imposta({ tipo: 'ok', aggiornato: st.ricevuto ?? st.inviato, inCoda: 0 }); return; }
   if (!navigator.onLine) { imposta({ tipo: 'senza-rete', inCoda: st.coda.length }); return; }
+  // prima si riceve ciò che è arrivato nel frattempo: così un cambio sulla stessa tappa si vede PRIMA di mandare il nostro
+  try {
+    const r = await riceviCambi<DatiCambio>(col, st.ultimo);
+    await applica(r.cambi.filter((x) => x.telefono !== tel!.id), r.ultimo);
+  } catch { /* senza rete: lo dirà l'invio */ }
   while (st.coda.length) {
-    const k = st.coda.shift()!; // tolto subito: se nel frattempo cambia di nuovo, rientra in coda
+    if (st.conflitti.length && st.coda.every((x) => x.startsWith('piano' + SEP))) break; // si aspetta la vostra decisione
+    const k = st.coda.find((x) => !(st.conflitti.length && x.startsWith('piano' + SEP))) ?? st.coda[0];
+    st.coda.splice(st.coda.indexOf(k), 1); // tolto subito: se nel frattempo cambia di nuovo, rientra in coda
     const [n, c] = k.split(SEP);
     const dati = await datiDi(n, c);
     try {
@@ -173,7 +180,7 @@ async function invia(): Promise<void> {
     }
   }
   registraEvento('azione', 'cambi inviati');
-  imposta({ tipo: 'ok', aggiornato: st.inviato, inCoda: 0 });
+  imposta({ tipo: 'ok', aggiornato: st.inviato, inCoda: st.coda.length });
 }
 
 // ---------- ricezione ----------

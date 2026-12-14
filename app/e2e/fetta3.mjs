@@ -126,7 +126,7 @@ try {
   for (const [t, nome] of [['chiaro', 'A'], ['notte', 'B']]) {
     await tema(t);
     await vai('#/strumenti');
-    ok(`${t} Strumenti: sei schede grandi`, (await p.locator('.tcard').count()) === 6 && (await tocco('.tcard')) >= 44);
+    ok(`${t} Strumenti: sette schede grandi (con le note, fetta 5)`, (await p.locator('.tcard').count()) === 7 && (await tocco('.tcard')) >= 44);
     await foto(`${nome}-strumenti`, true);
     await vai('#/strumenti/documenti');
     ok(`${t} documenti: codice coperto`, !/K7QX2M/.test(await testo()) && /••••••/.test(await testo()));

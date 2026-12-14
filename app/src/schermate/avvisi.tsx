@@ -95,6 +95,7 @@ export function SentinellaDiFondo(p: { dati: Dati; imp: Imp }) {
 export function Avvisi(p: { dati: Dati; imp: Imp; salva: Salva; hash: string }) {
   const ctx = useCtx(p.dati, p.imp);
   const l = useAvvisi();
+  salvaTema = p.salva;
   const parte = p.hash.split('/')[3];
   useEffect(() => { registraEvento('schermata', parte === 'impostazioni' ? 'avvisi/impostazioni' : parte ? 'avvisi/dettaglio' : 'avvisi'); }, [parte]);
   if (!ctx || !l) return <div class="gd sv"><div class="pg"><p class="mu">Carico gli avvisi…</p></div></div>;
@@ -105,11 +106,14 @@ export function Avvisi(p: { dati: Dati; imp: Imp; salva: Salva; hash: string }) 
   return <Lista l={l} ctx={ctx} imp={p.imp} />;
 }
 
+let salvaTema: Salva | null = null;
 function Barra(p: { t: string; sub?: string; indietro?: string; altro?: ComponentChildren }) {
+  const notte = document.documentElement.classList.contains('B');
   return <div class="top">
     {p.indietro && <a class="ib" href={p.indietro} aria-label="Indietro"><GI.back /></a>}
     <div class="tt"><h1>{p.t}</h1>{p.sub && <div class="sub">{p.sub}</div>}</div>
     {p.altro}
+    {salvaTema && <button class="ib" aria-label={notte ? 'Tema chiaro' : 'Tema notte'} onClick={() => salvaTema!((i) => ({ ...i, tema: notte ? 'chiaro' : 'notte' }))}>{notte ? <GI.sun /> : <GI.moon />}</button>}
   </div>;
 }
 
