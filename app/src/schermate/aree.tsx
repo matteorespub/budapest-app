@@ -4,32 +4,6 @@ import { Icone } from '../ui/icone';
 import { euro, fiorini, inEuro, inFiorini, leggiNumero } from '../motore/valuta';
 import type { Impostazioni } from '../dati/db';
 
-export function Adesso() {
-  return (
-    <>
-      <div class="stato">
-        <h2>Nessun viaggio, per ora.</h2>
-        <p>Qui vedrete il conto alla rovescia e, durante il viaggio, cosa fare adesso.</p>
-      </div>
-      <div class="etq">Chi vi accompagna</div>
-      <Assistente tipo="guida" ruolo="vi accompagna durante la giornata">
-        Quando il viaggio ci sarà, vi dirò ogni volta cosa viene dopo: quanto manca, come arrivarci, cosa c'è vicino.
-      </Assistente>
-      <div class="etq">Cosa arriva, fetta per fetta</div>
-      <div class="card">
-        {[
-          ['Fetta 1', 'Creare il viaggio: prenotazioni, logistica, cartolina'],
-          ['Fetta 2', 'Prepara: dalle idee all\'itinerario'],
-          ['Fetta 3', 'La giornata: Adesso e Strumenti'],
-          ['Fetta 4', 'Cerca: posti, menu e informazioni'],
-          ['Fetta 5', 'Due telefoni sullo stesso viaggio'],
-          ['Fetta 6', 'La Sentinella e gli avvisi'],
-        ].map(([n, t]) => <div class="prossimo"><span class="n">{n}</span><span>{t}</span></div>)}
-      </div>
-    </>
-  );
-}
-
 export function Prepara() {
   return (
     <>

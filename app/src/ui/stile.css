@@ -38,7 +38,7 @@ h1, h2, h3 { letter-spacing: -.025em; line-height: 1.1; font-weight: 700 }
 .barra .tit { flex: 1; min-width: 0 }
 .barra h1 { font-size: 22px }
 .barra .sub { font-size: 13px; color: var(--mu); margin-top: 2px }
-.tondo { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--card);
+.tondo { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--card);
   border: 1px solid var(--ln); box-shadow: var(--sh) }
 .tondo svg { width: 20px; height: 20px }
 
@@ -112,7 +112,9 @@ label.nome { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6
 .misura.alto i { background: var(--warn) }
 
 /* contenitore dell'assistente: colorato, senza bordo, non è un riquadro della pagina */
-.ass { --c: var(--cons); --cb: var(--consBg); background: var(--cb); border-radius: 20px; padding: 14px 16px }
+.ass { --c: var(--cons); --cb: var(--consBg); background: var(--cb); border-radius: 20px; padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--c) 28%, transparent); box-shadow: 0 1px 2px color-mix(in srgb, var(--c) 14%, transparent) }
+.B .ass { border-color: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: none }
 .ass.guida { --c: var(--guida); --cb: var(--guidaBg); border-radius: 22px 22px 22px 6px }
 .ass.cercatore { --c: var(--cerc); --cb: var(--cercBg) }
 .ass.sentinella { --c: var(--sent); --cb: var(--sentBg); border-radius: 16px }
@@ -142,3 +144,76 @@ label.nome { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6
 .prossimo:first-child { border-top: 0; padding-top: 0 }
 .prossimo .n { flex: none; min-width: 58px; font-size: 12px; font-weight: 700; color: var(--mu) }
 .piede { font-size: 12px; color: var(--mu); margin: 28px 2px 0; line-height: 1.5 }
+
+/* ---- fetta 1 ---- */
+.passi { display: flex; gap: 4px; margin: 2px 2px 4px }
+.passi i { flex: 1; height: 4px; border-radius: 99px; background: var(--sf2) }
+.passi i.fatto { background: var(--tx) }
+.passo-tit { font-size: 13px; color: var(--mu); font-weight: 600; margin: 8px 2px 0 }
+.griglia2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px }
+.griglia3 { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px }
+.griglia3 > :last-child:nth-child(3) { grid-column: 1 / -1 }
+.campo { min-width: 0 }
+.campo.piccolo { min-height: 44px; font-size: 15px; padding: 0 10px }
+textarea.campo { min-height: 140px; padding: 12px 14px; resize: vertical; line-height: 1.4 }
+select.campo { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--mu) 50%), linear-gradient(135deg, var(--mu) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 30px }
+.campo + .campo, .blocco-campi + .blocco-campi { margin-top: 10px }
+.blocco-campi label.nome { margin-top: 12px }
+.nota { font-size: 13px; color: var(--mu); margin-top: 8px; line-height: 1.45 }
+.chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 99px; background: var(--sf2); font-weight: 600; font-size: 14px }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px }
+.lucchetto { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--mu); font-weight: 600 }
+.lucchetto svg { width: 14px; height: 14px }
+.avviso { display: flex; gap: 8px; font-size: 14px; line-height: 1.4; padding: 8px 0 0 }
+.avviso i { flex: none; width: 8px; height: 8px; border-radius: 50%; margin-top: 6px; background: var(--warn) }
+.avviso.grave { color: var(--warn); font-weight: 600 }
+.pren { display: flex; gap: 12px; align-items: flex-start }
+.pren .ico { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--sf2); display: grid; place-items: center }
+.pren .ico svg { width: 20px; height: 20px }
+.fondo { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 22%); padding: 22px 0 calc(14px + env(safe-area-inset-bottom)); margin-top: 18px }
+.fondo .riga .btn + .btn { margin-top: 0 }
+.tratta { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--ln) }
+.tratta:first-child { border-top: 0; padding-top: 2px }
+.tratta .ora { flex: none; width: 52px; font-weight: 700; font-size: 15px }
+.tratta .ora span { display: block; font-size: 12px; color: var(--mu); font-weight: 500 }
+.opz .prezzo { margin-left: auto }
+
+/* benvenuto (primo avvio) */
+.benv { position: relative; min-height: 100dvh; color: #fff; overflow: hidden; background: #1d2733 }
+.benv .ph { position: absolute; inset: 0; background:
+  radial-gradient(120% 70% at 80% 10%, #f2b27a 0%, rgba(242,178,122,0) 55%),
+  radial-gradient(90% 60% at 10% 30%, #6f8fb5 0%, rgba(111,143,181,0) 60%),
+  linear-gradient(180deg, #3d5876 0%, #24384f 45%, #141c26 100%) }
+.benv .ph svg { position: absolute; left: 0; right: 0; bottom: 34%; width: 100%; opacity: .35; -webkit-mask-image: linear-gradient(#000 40%, transparent); mask-image: linear-gradient(#000 40%, transparent) }
+.benv .ct { position: absolute; left: 20px; right: 20px; bottom: calc(24px + env(safe-area-inset-bottom)); max-width: 400px; margin: 0 auto }
+.benv .logo { font-weight: 800; font-size: 15px; letter-spacing: .04em; opacity: .9 }
+.benv h1 { font-size: 40px; font-weight: 800; letter-spacing: -.04em; margin-top: 10px }
+.benv .sub { font-size: 16px; opacity: .85; margin-top: 8px }
+.prom { margin-top: 18px; display: grid; gap: 8px }
+.prom div { display: flex; gap: 10px; align-items: center; font-size: 14px; background: rgba(255,255,255,.12); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 12px; padding: 9px 12px }
+.prom svg { width: 18px; height: 18px; flex: none }
+.benv .btn.pri { background: #FF4F1F; color: #fff; margin-top: 16px }
+.benv .btn.sec { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.25) }
+.benv .ing { position: absolute; top: calc(env(safe-area-inset-top) + 12px); right: 16px; color: #fff; background: rgba(0,0,0,.25); border-color: rgba(255,255,255,.2); box-shadow: none }
+.benv .unisci { margin-top: 10px; background: rgba(0,0,0,.35); border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.45 }
+
+/* cartolina (Home prima della partenza) */
+.cart { position: relative; height: 430px; margin: 0 -16px; color: #fff; overflow: hidden; background: #24384f }
+.cart img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.cart::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.35) 0%, rgba(0,0,0,0) 28%, rgba(0,0,0,.7) 100%) }
+.cart .su { position: absolute; z-index: 1; top: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; font-weight: 600; font-size: 14px }
+.cart .giu { position: absolute; z-index: 1; left: 18px; right: 18px; bottom: 40px }
+.cart h2 { font-size: 54px; font-weight: 800; letter-spacing: -.045em; line-height: 1 }
+.cart .cd { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; font-weight: 500 }
+.cart .cd b { font-size: 38px; font-weight: 800; letter-spacing: -.04em }
+.cart .cr { position: absolute; z-index: 1; right: 12px; bottom: 30px; font-size: 10px; opacity: .75 }
+.foglio { position: relative; z-index: 2; margin: -24px -16px 0; background: var(--bg); border-radius: 24px 24px 0 0; padding: 18px 16px 0 }
+main.con-cartolina { padding-top: 0 }
+label.btn { cursor: pointer }
+.btn.spento { opacity: .5; pointer-events: none }
+
+/* campo file nascosto alla vista ma raggiungibile da tastiera e lettori di schermo */
+.nascosto { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0) }
+label.btn:focus-within { outline: 2px solid var(--tx); outline-offset: 2px }
+label.btn { position: relative }

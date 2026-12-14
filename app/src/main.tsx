@@ -3,16 +3,21 @@ import { useEffect, useState } from 'preact/hooks';
 import '@fontsource-variable/geist';
 import './ui/stile.css';
 import { Icone } from './ui/icone';
-import { Adesso, Prepara, Cerca, Strumenti } from './schermate/aree';
+import { Prepara, Cerca, Strumenti } from './schermate/aree';
+import { Adesso, Benvenuto } from './schermate/adesso';
+import { Crea, PASSI } from './schermate/crea';
 import { Impostazioni as SchermataImpostazioni, type Installa } from './schermate/impostazioni';
-import { leggiImpostazioni, salvaImpostazioni, type Impostazioni } from './dati/db';
+import { leggiImpostazioni, salvaImpostazioni, leggiViaggio, leggiPrenotazioni, leggiTratte, type Impostazioni, type Viaggio } from './dati/db';
+import type { Prenotazione } from './motore/prenotazioni';
+import type { Tratta } from './motore/logistica';
 
 export type Salva = (cambia: (i: Impostazioni) => Impostazioni) => void;
+export interface Dati { viaggio: Viaggio | null; prenotazioni: Prenotazione[]; tratte: Tratta[]; ricarica: () => Promise<void> }
 import { temaDa } from './motore/tema';
 import { BUDAPEST } from './motore/tramonto';
 
-type Rotta = 'adesso' | 'prepara' | 'cerca' | 'strumenti' | 'impostazioni';
-const AREE: { id: Exclude<Rotta, 'impostazioni'>; nome: string; sub: string }[] = [
+type Rotta = 'adesso' | 'prepara' | 'cerca' | 'strumenti' | 'impostazioni' | 'crea';
+const AREE: { id: Exclude<Rotta, 'impostazioni' | 'crea'>; nome: string; sub: string }[] = [
   { id: 'adesso', nome: 'Adesso', sub: 'Il viaggio, in questo momento' },
   { id: 'prepara', nome: 'Prepara', sub: 'Idee e itinerario' },
   { id: 'cerca', nome: 'Cerca', sub: 'Posti, menu, informazioni' },
@@ -20,15 +25,22 @@ const AREE: { id: Exclude<Rotta, 'impostazioni'>; nome: string; sub: string }[] 
 ];
 
 function rottaDaHash(): Rotta {
-  const h = location.hash.replace('#/', '') as Rotta;
-  return ['adesso', 'prepara', 'cerca', 'strumenti', 'impostazioni'].includes(h) ? h : 'adesso';
+  const h = location.hash.replace('#/', '').split('/')[0] as Rotta;
+  return ['adesso', 'prepara', 'cerca', 'strumenti', 'impostazioni', 'crea'].includes(h) ? h : 'adesso';
 }
+const passoDaHash = () => Math.min(Math.max(Number(location.hash.split('/')[2]) || 1, 1), PASSI.length);
 
 function App() {
   const [imp, setImp] = useState<Impostazioni | null>(null);
   const [guasto, setGuasto] = useState<string | null>(null);
   const [daDove, setDaDove] = useState<Rotta>('adesso');
   const [rotta, setRotta] = useState<Rotta>(rottaDaHash());
+  const [passo, setPasso] = useState(passoDaHash());
+  const [dati, setDati] = useState<Omit<Dati, 'ricarica'> | null>(null);
+  const ricarica = async () => {
+    const [viaggio, prenotazioni, tratte] = await Promise.all([leggiViaggio(), leggiPrenotazioni(), leggiTratte()]);
+    setDati({ viaggio, prenotazioni, tratte });
+  };
   const [, battito] = useState(0);
   const [installa, setInstalla] = useState<Installa>({
     evento: null,
@@ -37,12 +49,21 @@ function App() {
   });
 
   useEffect(() => {
-    leggiImpostazioni().then(setImp).catch(() =>
-      setGuasto('Non riesco a leggere i dati salvati su questo telefono. Se state usando la navigazione privata, apritela in una finestra normale.'));
+    const NON_LEGGO = 'Non riesco a leggere i dati salvati su questo telefono. Se state usando la navigazione privata, apritela in una finestra normale.';
+    ricarica().catch(() => setGuasto(NON_LEGGO));
+    // un salvataggio non riuscito non deve passare in silenzio
+    const errore = () => setGuasto('Qualcosa non è stato salvato: riprovate. Se succede ancora, riavviate l\'app.');
+    addEventListener('unhandledrejection', errore);
+    const bloccato = () => setGuasto("C'è un'altra scheda aperta con una versione vecchia dell'app: chiudetela e questa si aggiorna.");
+    document.addEventListener('db-bloccato', bloccato);
+    leggiImpostazioni().then(setImp).catch(() => setGuasto(NON_LEGGO));
+    return () => { removeEventListener('unhandledrejection', errore); document.removeEventListener('db-bloccato', bloccato); };
   }, []);
   useEffect(() => { if (rotta !== 'impostazioni') setDaDove(rotta); }, [rotta]);
+  const [hashCompleto, setHashCompleto] = useState(location.hash);
+  useEffect(() => { if (rotta !== 'impostazioni') setHashCompleto(location.hash || '#/adesso'); }, [rotta, passo]);
   useEffect(() => {
-    const f = () => { setRotta(rottaDaHash()); scrollTo(0, 0); };
+    const f = () => { setRotta(rottaDaHash()); setPasso(passoDaHash()); scrollTo(0, 0); };
     addEventListener('hashchange', f);
     const t = setInterval(() => battito((n) => n + 1), 60_000); // il tema automatico si ricontrolla ogni minuto
     const ev = (e: Event) => { e.preventDefault(); setInstalla((i) => ({ ...i, evento: e as unknown as Installa['evento'] })); };
@@ -57,8 +78,9 @@ function App() {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', bg);
   }, [tema]);
 
-  if (guasto && !imp) return <div class="app"><main><div class="stato"><h2>Qualcosa non va.</h2><p>{guasto}</p></div></main></div>;
-  if (!imp) return null;
+  if (guasto && (!imp || !dati)) return <div class="app"><main><div class="stato"><h2>Qualcosa non va.</h2><p>{guasto}</p></div></main></div>;
+  if (!imp || !dati) return null;
+  const tutto: Dati = { ...dati, ricarica };
   // aggiornamento "funzionale": parte sempre dal valore più recente, così due modifiche ravvicinate non si cancellano
   const salva: Salva = (cambia) => setImp((prima) => {
     const nuove = cambia(prima!);
@@ -66,30 +88,36 @@ function App() {
     return nuove;
   });
   const area = AREE.find((a) => a.id === rotta);
+  if (rotta === 'adesso' && !dati.viaggio) return <Benvenuto />;
+  const cartolina = rotta === 'adesso' && !!dati.viaggio;
+  const titolo = rotta === 'crea' ? (dati.viaggio ? 'Il viaggio' : 'Nuovo viaggio') : area ? area.nome : 'Impostazioni';
+  const sub = rotta === 'crea' ? 'Si salva a ogni passo' : area ? area.sub : 'Chiave, livello, spesa, tema';
 
   return (
-    <div class="app">
-      <header class="barra">
-        {rotta === 'impostazioni' && (
-          <button class="tondo" aria-label="Indietro" onClick={() => { location.hash = `#/${daDove}`; }}><Icone.indietro /></button>
+    <div class="app" style="position:relative">
+      {!cartolina && <header class="barra">
+        {(rotta === 'impostazioni' || rotta === 'crea') && (
+          <button class="tondo" aria-label={rotta === 'crea' ? 'Chiudi' : 'Indietro'} onClick={() => { location.hash = rotta === 'crea' ? '#/adesso' : hashCompleto.startsWith('#/impostazioni') ? `#/${daDove}` : hashCompleto; }}><Icone.indietro /></button>
         )}
         <div class="tit">
-          <h1>{area ? area.nome : 'Impostazioni'}</h1>
-          <div class="sub">{area ? area.sub : 'Chiave, livello, spesa, tema'}</div>
+          <h1>{titolo}</h1>
+          <div class="sub">{sub}</div>
         </div>
         {rotta !== 'impostazioni' && (
           <a class="tondo" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
         )}
-      </header>
-      <main class={rotta === 'impostazioni' ? 'senza-schede' : undefined}>
-        {rotta === 'adesso' && <Adesso />}
+      </header>}
+      <main class={rotta === 'impostazioni' || rotta === 'crea' ? 'senza-schede' : cartolina ? 'con-cartolina' : undefined}>
+        {cartolina && <a class="tondo" href="#/impostazioni" aria-label="Impostazioni" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 44px);right:16px;background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.25);box-shadow:none"><Icone.impostazioni /></a>}
+        {guasto && <div class="esito warn" role="alert" style="margin:4px 2px 8px;position:relative;z-index:6"><i />{guasto}</div>}
+        {rotta === 'adesso' && dati.viaggio && <Adesso dati={tutto} />}
+        {rotta === 'crea' && <Crea passo={passo} dati={tutto} imp={imp} />}
         {rotta === 'prepara' && <Prepara />}
         {rotta === 'cerca' && <Cerca />}
-        {guasto && <div class="esito warn" role="alert" style="margin:4px 2px 8px"><i />{guasto}</div>}
         {rotta === 'strumenti' && <Strumenti key={imp.cambio.ftPerEuro} imp={imp} onCambio={(n) => salva((i) => ({ ...i, cambio: { ftPerEuro: n, data: new Date().toISOString().slice(0, 10), fonte: 'inserito a mano' } }))} />}
-        {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} />}
+        {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} dati={tutto} />}
       </main>
-      {rotta !== 'impostazioni' && (
+      {rotta !== 'impostazioni' && rotta !== 'crea' && (
         <div class="schede">
           <nav aria-label="Sezioni">
             {AREE.map((a) => {

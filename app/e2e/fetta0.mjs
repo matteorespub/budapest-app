@@ -36,12 +36,13 @@ p.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('anthropic'
 const foto = (n) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: true });
 
 await p.goto(URL, { waitUntil: 'networkidle' });
-ok('si apre su Adesso', (await p.textContent('h1')) === 'Adesso');
+ok('primo avvio: benvenuto', await p.isVisible('text=Il vostro viaggio, in un posto solo.'));
+await p.goto(URL + '#/strumenti', { waitUntil: 'networkidle' });
 ok('carattere Geist caricato', await p.evaluate(() => document.fonts.check('700 20px "Geist Variable"')));
 await p.evaluate(() => { document.documentElement.className = 'A'; });
 // forza il tema chiaro per le foto di giorno
-await p.click('a[aria-label=Impostazioni]'); await p.click('text=Chiaro'); await p.goBack();
-for (const a of ['adesso', 'prepara', 'cerca', 'strumenti']) {
+await p.click('a[aria-label=Impostazioni]'); await p.click('text=Chiaro'); await p.click('button[aria-label=Indietro]');
+for (const a of ['prepara', 'cerca', 'strumenti']) {
   await p.click(`nav a[href="#/${a}"]`); await p.waitForTimeout(200);
   ok(`scheda ${a}`, (await p.getAttribute(`nav a[href="#/${a}"]`, 'aria-current')) === 'page');
   await foto(`A-${a}`);
@@ -93,7 +94,7 @@ ok('dopo ricarica: chiave mascherata', (await p.textContent('main')).includes('s
 ok('dopo ricarica: livello massimo', (await p.getAttribute('button[role=radio]:has-text("Massimo")', 'aria-checked')) === 'true');
 ok('dopo ricarica: tetto 50', (await p.textContent('main')).includes('su un tetto di 50,00 $'));
 ok('la chiave non compare in chiaro nella pagina', !(await p.content()).includes('x'.repeat(30)));
-for (const a of ['adesso', 'prepara', 'cerca', 'strumenti']) { await p.goto(URL + '#/' + a); await p.waitForTimeout(150); await foto(`B-${a}`); }
+for (const a of ['prepara', 'cerca', 'strumenti']) { await p.goto(URL + '#/' + a); await p.waitForTimeout(150); await foto(`B-${a}`); }
 // automatico
 await p.goto(URL + '#/impostazioni'); await p.click('text=Automatico');
 const atteso = await p.evaluate(() => { const h = Number(new Intl.DateTimeFormat('it-IT', { hour: 'numeric', hour12: false, timeZone: 'Europe/Budapest' }).format(new Date())); return h; });

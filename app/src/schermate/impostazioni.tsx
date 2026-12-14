@@ -6,7 +6,8 @@ import { albaTramonto, oraLocale, BUDAPEST } from '../motore/tramonto';
 import type { SceltaTema } from '../motore/tema';
 import { leggiSpese, type Impostazioni, type EsitoChiave } from '../dati/db';
 import { formaValida, verificaChiave } from '../ai/chiave';
-import type { Salva } from '../main';
+import type { Salva, Dati } from '../main';
+import { eliminaViaggio } from '../dati/db';
 
 const TESTO_ESITO: Record<EsitoChiave, [string, string]> = {
   verificata: ['ok', 'Chiave verificata'],
@@ -15,7 +16,8 @@ const TESTO_ESITO: Record<EsitoChiave, [string, string]> = {
   errore: ['warn', 'Claude non ha risposto. Riprovate tra poco.'],
 };
 
-export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Installa }) {
+export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Installa; dati: Dati }) {
+  const [eliminare, setEliminare] = useState(false);
   const { imp, salva } = p;
   const [bozza, setBozza] = useState('');
   const [inCorso, setInCorso] = useState(false);
@@ -90,7 +92,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
 
       <div class="etq">Spesa del mese</div>
       <div class="card">
-        <div class="riga"><div class="cresce"><div class="t1 num" style="font-size:22px">{dollari(tot.dollari)}</div><div class="t2">su un tetto di {dollari(imp.tettoMeseDollari)}</div></div></div>
+        <div class="riga"><div class="cresce"><div class="t1 num" style="font-size:22px">{tot.dollari > 0 && tot.dollari < 0.01 ? 'meno di 0,01 $' : dollari(tot.dollari)}</div><div class="t2">su un tetto di {dollari(imp.tettoMeseDollari)}</div></div></div>
         <div class={`misura ${quota >= 0.8 ? 'alto' : ''}`} role="meter" aria-valuemin={0} aria-valuemax={imp.tettoMeseDollari} aria-valuenow={tot.dollari} aria-label="Spesa del mese"><i style={{ width: `${Math.max(quota * 100, tot.dollari > 0 ? 2 : 0)}%` }} /></div>
         <p class="t2" style="margin-top:10px">{tot.dollari === 0 ? 'Nessuna chiamata a pagamento questo mese. La verifica della chiave è gratuita.' : 'Calcolata dall\'app sui token di ogni risposta. Anthropic fattura in dollari.'}</p>
         <div style="margin-top:12px">
@@ -118,10 +120,28 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
         ].map(([n, t]) => <div class="prossimo"><span class="n" style="min-width:96px">{n}</span><span class="mu">{t}</span></div>)}
       </div>
 
+      {p.dati.viaggio && (
+        <>
+          <div class="etq">Viaggio</div>
+          <div class="card">
+            {!eliminare ? <button class="pic" onClick={() => setEliminare(true)}>Elimina il viaggio da questo telefono</button> : (
+              <>
+                <div class="t1">Eliminare il viaggio, le prenotazioni e la logistica?</div>
+                <div class="t2">Non si può annullare. Le impostazioni e la chiave restano.</div>
+                <div class="riga" style="gap:10px;margin-top:12px">
+                  <button class="pic" onClick={() => setEliminare(false)}>No, tienilo</button>
+                  <button class="pic" style="color:var(--warn);border-color:var(--warn)" onClick={async () => { await eliminaViaggio(); await p.dati.ricarica(); setEliminare(false); location.hash = '#/adesso'; }}>Sì, elimina</button>
+                </div>
+              </>
+            )}
+          </div>
+        </>
+      )}
+
       <div class="etq">App sul telefono</div>
       <div class="card"><InstallaRiga i={p.installa} /></div>
 
-      <p class="piede">In arrivo: telefoni collegati e diario d'uso (fetta 5), preferenze imparate (fetta 2).<br />Viaggio · fetta 0, anteprima.</p>
+      <p class="piede">In arrivo: telefoni collegati e diario d'uso (fetta 5), preferenze imparate (fetta 2).<br />Viaggio · fetta 1, anteprima.</p>
     </>
   );
 }

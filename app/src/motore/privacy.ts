@@ -57,6 +57,8 @@ export function mascheraTesto(testo: string): { testo: string; trovati: string[]
   for (const s of SCHEMI) {
     t = t.replace(s.re, (m) => {
       if (s.minCifre && m.replace(/\D/g, '').length < s.minCifre) return m;
+      // date scritte come 2026-12-15 (anche seguite da un orario) non sono telefoni
+      if (s.tipo === 'telefono' && /\d{4}-\d{2}-\d{2}|\d{2}-\d{2}-\d{4}/.test(m)) return m;
       trovati.push(s.tipo);
       return `[${s.tipo} non inviato]`;
     });

@@ -16,3 +16,18 @@ export const Icone = {
   cercatore: () => <svg viewBox="0 0 24 24" {...P} stroke-width={2.2}><circle cx="10.5" cy="10.5" r="6" /><path d="m15 15 5 5" /></svg>,
   sentinella: () => <svg viewBox="0 0 24 24" {...P}><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></svg>,
 };
+
+export const Mezzi = {
+  aereo: () => <svg viewBox="0 0 24 24" {...P}><path d="M10.5 3.5c0-.8.7-1.5 1.5-1.5s1.5.7 1.5 1.5V9l7 4v2l-7-2v5l2 1.5V21L12 20l-3.5 1v-1.5l2-1.5v-5l-7 2v-2l7-4z" /></svg>,
+  treno: () => <svg viewBox="0 0 24 24" {...P}><rect x="5" y="3" width="14" height="14" rx="3" /><path d="M5 11h14M9 21l1.5-4M15 21l-1.5-4" /><circle cx="9" cy="14" r=".6" fill="currentColor" /><circle cx="15" cy="14" r=".6" fill="currentColor" /></svg>,
+  bus: () => <svg viewBox="0 0 24 24" {...P}><rect x="4" y="3" width="16" height="15" rx="3" /><path d="M4 11h16M7 18v2.5M17 18v2.5" /><circle cx="8" cy="14.5" r=".6" fill="currentColor" /><circle cx="16" cy="14.5" r=".6" fill="currentColor" /></svg>,
+  taxi: () => <svg viewBox="0 0 24 24" {...P}><path d="M5 16V11l2-5h10l2 5v5zM3 16h18M6 16v3M18 16v3M10 3.5h4" /></svg>,
+  auto: () => <svg viewBox="0 0 24 24" {...P}><path d="M5 16V11l2-5h10l2 5v5zM3 16h18M6 16v3M18 16v3" /></svg>,
+  piedi: () => <svg viewBox="0 0 24 24" {...P}><circle cx="13" cy="4.5" r="1.8" /><path d="M10 21l2-6 3 3v3M9 12l2-4.5 4 1.5 2 3M12 15l-1.5-4" /></svg>,
+  alloggio: () => <svg viewBox="0 0 24 24" {...P}><path d="M4 11l8-6 8 6v9H4z" /><path d="M10 20v-5h4v5" /></svg>,
+  lucchetto: () => <svg viewBox="0 0 24 24" {...P}><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>,
+  piano: () => <svg viewBox="0 0 24 24" {...P}><path d="M5 4h14v16H5z" /><path d="M9 9h6M9 13h6M9 17h3" /></svg>,
+  chiave: () => <svg viewBox="0 0 24 24" {...P}><circle cx="8" cy="14" r="4" /><path d="M11 11l8-8M16 6l3 3M14 8l2 2" /></svg>,
+  rete: () => <svg viewBox="0 0 24 24" {...P}><path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0" /><circle cx="12" cy="19.5" r="1" fill="currentColor" /><path d="M3 3l18 18" /></svg>,
+};
+export const iconaMezzo = (m: string) => (Mezzi as Record<string, () => preact.JSX.Element>)[m === 'transfer' ? 'auto' : m === 'metro' || m === 'tram' ? 'treno' : m] ?? Mezzi.auto;
