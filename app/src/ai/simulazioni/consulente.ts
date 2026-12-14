@@ -51,7 +51,11 @@ registraSimulazione('consulente.chiarisci', (r) => {
   if (q.giorni.some((g) => g.meteo === undefined)) lacune.push('Il meteo per alcuni giorni non è ancora disponibile: lo ricontrollo più vicino alla partenza.');
   const idee = q.idee.map((i) => {
     const c = cercaNelCatalogo(i.testo, 3);
-    return { id: i.id, lettura: c.length ? `Leggo "${i.testo}" come ${c.length > 1 ? 'una scelta tra ' + c.map((x) => x.nome).join(', ') : c[0].nome}: ${c.map((x) => x.nota.split(';')[0].split('.')[0]).slice(0, 2).join('; ')}. Ditemi quale vi somiglia di più.` : `"${i.testo}" non mi è ancora chiaro: è un posto preciso o un tipo di esperienza? Ve lo chiedo tra le domande.` };
+    const breve = (n: string) => n.split(/[;.]/)[0].replace(/^./, (x) => x.toLowerCase());
+    const lettura = !c.length ? `"${i.testo}" non mi è ancora chiaro: è un posto preciso o un tipo di esperienza? Ve lo chiedo tra le domande.`
+      : c.length === 1 ? `Leggo "${i.testo}" come ${c[0].nome}: ${breve(c[0].nota)}.`
+      : `Leggo "${i.testo}" come un tipo di esperienza, non un posto preciso. Le scelte principali: ${c.map((x) => `${x.nome} (${breve(x.nota)})`).join('; ')}. Ditemi quale vi somiglia di più.`;
+    return { id: i.id, lettura };
   });
   const terme = perTipo.get('terme') ?? [];
   const n = L.length;
@@ -124,6 +128,7 @@ registraSimulazione('consulente.proponi', (r) => {
   }
 
   // 2. gli altri: prima i più vincolati (pochi giorni aperti, da prenotare), vicino a ciò che è già nel giorno
+  const alChiuso = new Map<string, string[]>();
   const giorniPieni = giorni.length > 2 ? giorni.slice(1, -1) : giorni;
   const aperti = (l: Luogo) => giorni.filter((d) => apertoIl(l, d)).length;
   resto.sort((a, b) => aperti(a) - aperti(b) || Number(b.prenotare) - Number(a.prenotare) || (a.zona ?? '').localeCompare(b.zona ?? ''));
@@ -134,10 +139,12 @@ registraSimulazione('consulente.proponi', (r) => {
     const punti = (d: string) => (l.zona && zoneDi.get(d)!.has(l.zona) ? 100 : 0) + (piove(q, d) ? (l.allAperto ? -80 : 40) : 0) + tempo.get(d)! / 10;
     const d = candidati.sort((a, b) => punti(b) - punti(a))[0];
     metti(d, l, l.prenotare && l.tipo === 'monumento' && !voci.get(d)!.some((v) => v.ora_fissa) ? (inizio < '10:00' ? '10:00' : '11:00') : null);
-    if (piove(q, d) && !l.allAperto) note.push(`${nomeGiorno(d)} è prevista pioggia: lì ho messo ${l.nome}, che è al chiuso.`);
+    if (piove(q, d) && !l.allAperto) alChiuso.set(d, [...(alChiuso.get(d) ?? []), l.nome]);
     const chiusi = giorni.filter((x) => !apertoIl(l, x));
     if (chiusi.length) note.push(`${l.nome} è chiuso ${chiusi.map(nomeGiorno).join(' e ')}: l'ho messo ${nomeGiorno(d)}.`);
   }
+
+  for (const [d, nomi] of alChiuso) note.push(`${nomeGiorno(d)} è prevista pioggia: lì ho messo ${nomi.join(' e ')}, al chiuso.`);
 
   // 3. le sere: dopo cena, dove avete chiesto
   if (sere) {
@@ -164,7 +171,7 @@ registraSimulazione('consulente.proponi', (r) => {
       return { data: d, titolo, tema, voci: v };
     }),
     fuori,
-    note: [...new Set(note)].slice(0, 5),
+    note: [...new Set(note)].slice(0, 5).map((n) => n[0].toUpperCase() + n.slice(1)),
   };
 });
 

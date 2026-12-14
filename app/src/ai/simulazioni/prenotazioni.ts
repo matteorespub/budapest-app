@@ -40,15 +40,19 @@ const prezzo = (t: string) => { const m = t.match(/(?:€\s*(\d+(?:[.,]\d{1,2})?
 
 const vuoto = { compagnia: null, numero: null, partenza: null, arrivo: null, alloggio: null, ospiti: null, codice: null, prezzo: null, incerto: [] as string[] };
 
-function daTesto(t: string, anno: string): Estratta[] {
+function daTesto(t: string, anno: string, dal?: string, al?: string): Estratta[] {
   const T = t.toLowerCase();
-  const d = date(t, anno), o = orari(t);
+  // le date del viaggio prima (una conferma contiene anche la data di emissione)
+  const tutte = date(t, anno), nelViaggio = dal && al ? tutte.filter((x) => x >= dal && x <= al) : [];
+  const d = nelViaggio.length ? nelViaggio : tutte, o = orari(t);
+  const oraDopo = (re: RegExp) => { const i = t.search(re); return i < 0 ? null : orari(t.slice(i))[0] ?? null; };
   if (/check-?in|appartament|apartman|alloggio|hotel|soggiorno|notti/.test(T)) {
-    const nome = t.match(/(?:appartamento|apartman|apartment|hotel|residence)[^\n,.]{0,40}/i)?.[0]?.trim() ?? null;
-    const indirizzo = t.match(/[A-ZÁÉÍÓÖŐÚÜŰ][\wáéíóöőúüű]+(?: [\wáéíóöőúüű]+)? (?:utca|út|tér|körút|krt\.?|u\.)\s*\d+[^\n]{0,20}/)?.[0]?.trim() ?? null;
-    return [{ ...vuoto, tipo: 'alloggio', titolo: nome ?? 'Alloggio', ospiti: ospiti(t), codice: segnaposto(t), prezzo: prezzo(t),
-      alloggio: { nome, indirizzo, checkin_data: d[0] ?? null, checkin_ora: o[0] ?? null, checkout_data: d[1] ?? null, checkout_ora: o[1] ?? null },
-      incerto: [!indirizzo ? 'indirizzo' : '', !o[1] ? 'ora del check-out' : ''].filter(Boolean) }];
+    const nome = t.match(/(?:[A-ZÁÉÍÓÖŐÚÜŰ][\wáéíóöőúüű]+ ){1,3}(?:Apartman|Apartments?|Hotel|Residence)\b/)?.[0]?.trim() ?? t.match(/(?:Appartamento|Hotel) [A-Z][^\n,.·]{0,30}/)?.[0]?.trim() ?? null;
+    const indirizzo = t.match(/[A-ZÁÉÍÓÖŐÚÜŰ][\wáéíóöőúüű]+(?: [\wáéíóöőúüű]+)? (?:utca|út|tér|körút|krt\.?|u\.)\s*\d+[^\n]{0,30}/)?.[0]?.replace(/^(?:Indirizzo|Address|Cím)\s+/i, '').trim() ?? null;
+    const checkout = oraDopo(/check-?out|partenza/i);
+    return [{ ...vuoto, tipo: 'alloggio', titolo: nome ?? 'Alloggio', ospiti: ospiti(t), codice: segnaposto(t), prezzo: prezzo(t.slice(Math.max(0, t.search(/totale/i)))),
+      alloggio: { nome, indirizzo, checkin_data: d[0] ?? null, checkin_ora: oraDopo(/check-?in|arrivo/i) ?? o[0] ?? null, checkout_data: d.at(-1) !== d[0] ? d.at(-1)! : null, checkout_ora: checkout },
+      incerto: [!indirizzo ? 'indirizzo' : '', !checkout ? 'ora del check-out' : ''].filter(Boolean) }];
   }
   if (/treno|trenitalia|regionale|frecc|italo|binario/.test(T)) {
     const staz = [...t.matchAll(/\b([A-Z][a-zà-ù]+(?: (?:del|di|de) [A-Z][a-zà-ù]+| Centrale)?)\b(?=\s*(?:\d{1,2}[:.]\d{2}|›|->|→|-\s*[A-Z]))/g)].map((m) => m[1]);
@@ -70,9 +74,9 @@ function daTesto(t: string, anno: string): Estratta[] {
 }
 
 registraSimulazione('prenotazioni.leggi', (r) => {
-  const v = (r.dati as { viaggio?: { dal: string } } | undefined)?.viaggio;
+  const v = (r.dati as { viaggio?: { dal: string; al: string } } | undefined)?.viaggio;
   const anno = v?.dal.slice(0, 4) ?? '2026';
-  if (!r.conAllegato) return { prenotazioni: daTesto(r.testo.replace(/^[\s\S]*?<conferma>/, ''), anno) };
+  if (!r.conAllegato) return { prenotazioni: daTesto(r.testo.replace(/^[\s\S]*?<conferma>/, ''), anno, v?.dal, v?.al) };
   const img = r.contenuto.find((b) => b.type === 'image');
   const dim = img && img.type === 'image' && img.source.type === 'base64' ? dimensioni(img.source.data) : null;
   if (dim && dim.h > dim.w) {

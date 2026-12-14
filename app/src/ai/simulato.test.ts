@@ -68,6 +68,14 @@ describe('Claude simulato', () => {
     expect(r.prenotazioni[1].partenza).toMatchObject({ data: '2026-12-20', ora: '16:00' });
   });
 
+  it('prenotazioni da PDF dell\'alloggio: nome, via, orari giusti (non la data di emissione)', () => {
+    const t = '<conferma>\nKlauzál Corner Apartman\nEmessa il 2 novembre 2026\nNumero di prenotazione [CODICE_1]\nOspiti 2 adulti\nArrivo (check-in) martedì 15 dicembre 2026, dalle 15:00 alle 22:00\nPartenza (check-out) domenica 20 dicembre 2026, entro le 10:00\nIndirizzo Dob utca 61, 1. emelet 4, 1074 Budapest\nTotale pagato 420,20 €\n</conferma>';
+    const r = simulazione('prenotazioni.leggi')!({ ...richiesta({ viaggio: { dal: '2026-12-15', al: '2026-12-20' } }, t), compito: 'sistema' }) as { prenotazioni: { titolo: string; ospiti: number; prezzo: { importo: number }; alloggio: Record<string, string> }[] };
+    expect(r.prenotazioni[0]).toMatchObject({ titolo: 'Klauzál Corner Apartman', ospiti: 2, prezzo: { importo: 420.2 },
+      alloggio: { checkin_data: '2026-12-15', checkin_ora: '15:00', checkout_data: '2026-12-20', checkout_ora: '10:00' } });
+    expect(r.prenotazioni[0].alloggio.indirizzo).toMatch(/^Dob utca 61/);
+  });
+
   it('ricerca web simulata trova lo Zoo Café, un tipo diventa opzioni, un nome inventato niente', () => {
     const f = simulazione('ricerca.luogo')!;
     expect((f(richiesta({ testo: 'Zoo Café' })) as { risultati: { nome: string }[] }).risultati[0].nome).toBe('Zoo Café');

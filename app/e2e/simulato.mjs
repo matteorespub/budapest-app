@@ -1,0 +1,140 @@
+// Claude simulato: senza chiave l'app risponde con le risposte registrate, senza chiamare Anthropic e senza spendere.
+// Prova: interruttore in Impostazioni (due temi), lettura di carte d'imbarco, PDF e mail (e2e/documenti/),
+// Prepara da Raccogli a Proponi, etichetta "simulato", spesa zero, interruttore con una chiave.
+import { createRequire } from 'module';
+import http from 'http'; import fs from 'fs'; import path from 'path';
+const require = createRequire(import.meta.url);
+const { chromium, devices } = require('playwright');
+const DIST = path.resolve('dist'); const BASE = '/budapest-app/anteprima/'; const PORTA = 8134;
+const OUT = process.env.SCREEN || '/tmp/shots/base'; fs.mkdirSync(OUT, { recursive: true });
+const tipi = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const srv = http.createServer((q, r) => {
+  const u = decodeURIComponent(q.url.split('?')[0]);
+  if (!u.startsWith(BASE)) { r.writeHead(404); return r.end(); }
+  let f = path.join(DIST, u.slice(BASE.length)); if (u.endsWith('/')) f = path.join(f, 'index.html');
+  if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); }
+  r.writeHead(200, { 'content-type': tipi[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+}).listen(PORTA);
+const URL = `http://localhost:${PORTA}${BASE}`;
+const esiti = []; const ok = (nome, cond, info = '') => esiti.push({ nome, ok: !!cond, info });
+
+const b = await chromium.launch();
+const ctx = await b.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, timezoneId: 'Europe/Rome', locale: 'it-IT' });
+const chiamate = [];
+await ctx.route('https://api.anthropic.com/**', (route) => { chiamate.push(route.request().url()); return route.abort(); });
+await ctx.route('https://places.googleapis.com/**', (route) => { chiamate.push(route.request().url()); return route.abort(); });
+await ctx.route('https://api.open-meteo.com/**', (route) => {
+  const time = [], t = [], p = [], c = [];
+  for (const d of ['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20']) for (let h = 0; h < 24; h++) {
+    time.push(`${d}T${String(h).padStart(2, '0')}:00`); t.push(-1 + Math.sin(h / 4) * 4);
+    const piove = d === '2026-12-17' && h >= 13 && h <= 19; p.push(piove ? 85 : 5); c.push(piove ? 63 : 3);
+  }
+  return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ hourly: { time, temperature_2m: t, precipitation_probability: p, weather_code: c } }) });
+});
+const p = await ctx.newPage();
+await p.clock.install({ time: new Date('2026-12-14T15:00:00Z') });
+const errori = [];
+p.on('pageerror', (e) => errori.push('JS ' + e.message));
+p.on('console', (m) => { if (m.type() === 'error' && !/WebGL|GPU|tiles\.openfreemap|ERR_FAILED/.test(m.text())) errori.push('console ' + m.text()); });
+const foto = (n, full = true) => p.screenshot({ path: `${OUT}/${n}.png`, fullPage: full });
+const pausa = (ms = 250) => p.waitForTimeout(ms);
+const testo = () => p.textContent('body');
+const spese = () => p.evaluate(() => new Promise((ok) => { const r = indexedDB.open('viaggio'); r.onsuccess = () => { const q = r.result.transaction('spese').objectStore('spese').getAll(); q.onsuccess = () => ok(q.result); }; }));
+
+try {
+await p.goto(URL + '#/impostazioni', { waitUntil: 'networkidle' });
+await p.click('text=Chiaro'); await pausa();
+const sw = p.locator('input[role=switch][aria-label="Claude simulato"]');
+ok('senza chiave: Claude simulato acceso e bloccato', await sw.isChecked() && await sw.isDisabled());
+ok('lo spiega', (await testo()).includes('Senza la chiave di Claude le risposte sono sempre simulate'));
+ok('tetto del giorno 1 € predefinito', (await p.getAttribute('[aria-label="Tetto del giorno"] button:has-text("1 €")', 'aria-pressed')) === 'true');
+await sw.scrollIntoViewIfNeeded(); await foto('impostazioni-A', false);
+await p.click('text=Notte'); await pausa(); await sw.scrollIntoViewIfNeeded(); await foto('impostazioni-B', false);
+await p.click('text=Chiaro'); await pausa();
+
+// ---- creare il viaggio leggendo i documenti di prova ----
+await p.goto(URL + '#/crea/1'); await pausa(300);
+await p.fill('#citta', 'budapest'); await p.fill('#dal', '2026-12-15'); await p.fill('#al', '2026-12-20'); await pausa();
+await p.click('button:has-text("Avanti")'); await pausa(400);
+ok('passo 2 senza chiave: niente invito a inserirla', !(await testo()).includes('serve la chiave di Claude'));
+await p.click('[aria-label=Come] button:has-text("Foto")'); await pausa();
+const t0 = Date.now();
+await p.setInputFiles('input[type=file][accept="image/*"]', 'e2e/documenti/carta-imbarco-1.png');
+await p.waitForSelector('.t1:text-is("Da controllare")', { timeout: 15000 });
+const attesa = Date.now() - t0;
+ok('carta d\'imbarco letta (simulato) con attesa realistica', attesa >= 600, `${attesa} ms`);
+ok('volo FR 4517 da Bari', (await p.locator('input').evaluateAll((xs) => xs.map((x) => x.value))).some((v) => v === 'FR 4517'));
+ok('arrivo segnato da controllare', (await testo()).includes('orario di arrivo'));
+await foto('crea-carta-imbarco');
+await p.locator('button:has-text("Conferma")').first().click().catch(() => {}); await pausa(300);
+await p.click('[aria-label=Come] button:has-text("PDF")'); await pausa();
+await p.setInputFiles('input[type=file][accept="application/pdf"]', 'e2e/documenti/conferma-alloggio.pdf');
+const haValore = (v) => p.waitForFunction((v) => [...document.querySelectorAll('input')].some((x) => x.value === v), v, { timeout: 20000 });
+await haValore('Klauzál Corner Apartman').catch(() => {});
+const valori = await p.locator('input').evaluateAll((xs) => xs.map((x) => x.value));
+ok('PDF alloggio: nome e orari giusti', valori.includes('Klauzál Corner Apartman') && valori.includes('15:00') && valori.includes('10:00'), valori.filter(Boolean).slice(0, 12).join(' | '));
+await foto('crea-alloggio');
+await p.locator('button:has-text("Conferma")').first().click().catch(() => {}); await pausa(300);
+await p.click('[aria-label=Come] button:has-text("Foto")'); await pausa();
+await p.setInputFiles('input[type=file][accept="image/*"]', 'e2e/documenti/mail-treno.png');
+await haValore('Gioia del Colle').catch(() => {});
+ok('mail del treno: Gioia del Colle › Bari Centrale', (await p.locator('input').evaluateAll((xs) => xs.map((x) => x.value))).includes('Gioia del Colle'));
+await foto('crea-treno');
+
+// ---- Prepara con Claude simulato (viaggio inserito come alla fine della fetta 1) ----
+await p.evaluate(async () => {
+  localStorage.setItem('simulato-attesa', '150');
+  const db = await new Promise((ok, ko) => { const r = indexedDB.open('viaggio', 3); r.onsuccess = () => ok(r.result); r.onerror = ko; });
+  const put = (s, v, k) => new Promise((ok, ko) => { const tx = db.transaction(s, 'readwrite'); k ? tx.objectStore(s).put(v, k) : tx.objectStore(s).put(v); tx.oncomplete = ok; tx.onerror = ko; });
+  await put('viaggio', { id: 'v1', destinazione: 'budapest', dal: '2026-12-15', al: '2026-12-20', persone: 2, alloggio: { nome: 'Klauzál Corner Apartman', indirizzo: 'Dob utca 61, Budapest', lat: 47.4985, lng: 19.0640 }, trasferimento: { andata: 'bus100e', ritorno: 'taxi' }, stato: 'pronto', creato: '2026-12-14' }, 'corrente');
+  const volo = (id, titolo, n, da, a, dd, od, fd, oa, fa) => ({ id, tipo: 'volo', titolo, compagnia: 'Ryanair', numero: n, partenza: { luogo: da, codice: da === 'Bari' ? 'BRI' : 'BUD', data: dd, ora: od, fuso: fd }, arrivo: { luogo: a, codice: a === 'Bari' ? 'BRI' : 'BUD', data: dd, ora: oa, fuso: fa }, alloggio: null, ospiti: 2, codice: 'K7QX2M', prezzo: null, incerto: [], fonte: 'foto', confermata: true });
+  await put('prenotazioni', volo('p1', 'Volo Bari › Budapest', 'FR 4517', 'Bari', 'Budapest', '2026-12-15', '18:40', 'Europe/Rome', '20:20', 'Europe/Budapest'));
+  await put('prenotazioni', volo('p2', 'Volo Budapest › Bari', 'FR 4518', 'Budapest', 'Bari', '2026-12-20', '16:00', 'Europe/Budapest', '17:40', 'Europe/Rome'));
+});
+await p.goto(URL + '#/prepara/raccogli'); await p.reload({ waitUntil: 'networkidle' }); await pausa(500);
+await p.fill('#idea', 'terme'); await p.click('button:has-text("Aggiungi") >> nth=1'); await pausa(300);
+for (const n of ['Bastione dei Pescatori', 'Parlamento', 'Széchenyi', 'Gellért', 'Grande Sinagoga', 'Mercato Centrale', 'Szimpla']) {
+  await p.fill('#cercaluogo', n); await p.click('button:has-text("Aggiungi") >> nth=0');
+  await p.waitForSelector(`.luogo .t1:has-text("${n.split(' ')[0]}")`, { timeout: 8000 }).catch(() => {});
+}
+ok('sette luoghi dal catalogo simulato', (await testo()).includes('Il parco · 7'), (await testo()).match(/Il parco · \d+/)?.[0]);
+await p.fill('#cercaluogo', 'Xyzzy'); await p.click('button:has-text("Aggiungi") >> nth=0'); await pausa(600);
+ok('luogo inventato: non lo inventa', (await testo()).includes('Non sono sicuro di quale sia'));
+await p.click('text=Avanti: Chiarisci'); await pausa(300);
+await p.click('button:has-text("Leggi il parco")');
+await p.waitForSelector('.sim-tag', { timeout: 8000 });
+await p.waitForSelector('text=Rispondi a 5 domande', { timeout: 8000 });
+ok('Chiarisci simulato: doppione delle terme, pioggia di giovedì, lettura dell\'idea', (await testo()).includes('Avete 2 terme') && (await testo()).includes('giovedì 17 è prevista pioggia') && (await testo()).includes('tipo di esperienza'));
+ok('etichetta "simulato" nel contenitore del Consulente', (await p.locator('.ass .sim-tag').count()) > 0);
+await foto('chiarisci-simulato');
+await p.click('text=Rispondi a 5 domande'); await pausa(300);
+for (let i = 0; i < 5; i++) { await p.locator('button.opz').first().click(); await pausa(150); await p.click('.fondo a.btn.pri'); await pausa(250); }
+await p.click('button:has-text("Prepara la proposta")');
+await p.waitForSelector('.cover', { timeout: 15000 }); await pausa(400);
+ok('Proponi simulato: sei copertine', (await p.locator('.cover').count()) === 6);
+await foto('proponi-simulato');
+const s = await spese();
+ok('ogni risposta simulata registrata a costo zero', s.length >= 9 && s.every((x) => x.simulata && x.consumo.input === 0 && x.consumo.output === 0), `${s.length} voci`);
+ok('nessuna chiamata ad Anthropic o Google', chiamate.length === 0, chiamate.join(' '));
+
+// ---- con una chiave: l'interruttore si può usare ----
+await p.evaluate(async () => {
+  const db = await new Promise((ok) => { const r = indexedDB.open('viaggio', 3); r.onsuccess = () => ok(r.result); });
+  const imp = await new Promise((ok) => { const q = db.transaction('impostazioni').objectStore('impostazioni').get('principali'); q.onsuccess = () => ok(q.result); });
+  await new Promise((ok) => { const tx = db.transaction('impostazioni', 'readwrite'); tx.objectStore('impostazioni').put({ ...imp, chiave: 'sk-ant-api03-' + 'x'.repeat(30) + 'VALIDA', chiaveEsito: { esito: 'verificata', quando: '2026-12-14T10:00:00Z' } }, 'principali'); tx.oncomplete = ok; });
+});
+await p.goto(URL + '#/impostazioni'); await p.reload({ waitUntil: 'networkidle' }); await pausa(300);
+ok('con la chiave: spento e attivabile', !(await sw.isChecked()) && !(await sw.isDisabled()));
+await p.locator('label.interruttore').click(); await pausa(300);
+ok('acceso a mano', await sw.isChecked() && (await testo()).includes('Claude non viene chiamato'));
+await p.reload({ waitUntil: 'networkidle' }); await pausa(300);
+ok('la scelta resta dopo la ricarica', await sw.isChecked());
+await sw.scrollIntoViewIfNeeded(); await foto('impostazioni-con-chiave', false);
+await p.locator('label.interruttore').click(); await pausa(300);
+await p.goto(URL + '#/prepara/chiarisci'); await pausa(600);
+ok('spento: niente etichetta "simulato"', (await p.locator('.sim-tag').count()) === 0);
+} catch (e) { esiti.push({ nome: 'INTERROTTO: ' + e.message.split('\n')[0], ok: false }); await foto('ERRORE'); }
+console.log(esiti.map((e) => `${e.ok ? '✓' : '✗'} ${e.nome}${e.info ? ' (' + e.info + ')' : ''}`).join('\n'));
+console.log('errori:', JSON.stringify(errori));
+await b.close(); srv.close();
+process.exit(esiti.every((e) => e.ok) && errori.length === 0 ? 0 : 1);
