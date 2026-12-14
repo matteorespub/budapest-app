@@ -1,0 +1,144 @@
+/* Token della guida di stile (tavola 3). Nel codice si usano sempre i nomi, mai i valori. */
+:root, .A {
+  --bg:#F2F3F5; --card:#FFFFFF; --sf2:#ECEEF1; --tx:#0E1013; --mu:#62676F; --ln:#DCDFE4;
+  --ac:#FF4F1F; --acTx:#fff; --ok:#13895F; --warn:#B54708;
+  --sh:0 1px 2px rgba(16,24,40,.07),0 3px 10px rgba(16,24,40,.06);
+  --cons:#2F62F5; --consBg:#EAF0FF; --guida:#0E7C6B; --guidaBg:#E3F5F0;
+  --cerc:#7A3FD6; --cercBg:#F1EAFD; --sent:#C2255C; --sentBg:#FCE9F0;
+  --simTx:#fff;
+  color-scheme: light;
+}
+.B {
+  --bg:#0B0D11; --card:#1F242D; --sf2:#2B313B; --tx:#F3F1EC; --mu:#9AA0AA; --ln:#3A414E;
+  --ac:#FFB23F; --acTx:#1A1206; --ok:#5FD3A4; --warn:#FFB86B;
+  --sh:none;
+  --cons:#86B6FF; --consBg:#16233B; --guida:#4FD1B5; --guidaBg:#10292A;
+  --cerc:#C3A0FF; --cercBg:#231B36; --sent:#FF8FB1; --sentBg:#331824;
+  --simTx:#0B0D11;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html { background: var(--bg); transition: background .25s }
+body { font: 400 16px/1.45 'Geist Variable', Geist, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--tx); background: var(--bg);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent }
+button, input { font: inherit; color: inherit }
+a { color: inherit }
+button { background: none; border: 0; cursor: pointer }
+svg { display: block }
+.num { font-variant-numeric: tabular-nums }
+.mu { color: var(--mu) }
+h1, h2, h3 { letter-spacing: -.025em; line-height: 1.1; font-weight: 700 }
+:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; border-radius: 8px }
+
+.app { max-width: 440px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column }
+
+/* barra in alto */
+.barra { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+  display: flex; align-items: center; gap: 12px }
+.barra .tit { flex: 1; min-width: 0 }
+.barra h1 { font-size: 22px }
+.barra .sub { font-size: 13px; color: var(--mu); margin-top: 2px }
+.tondo { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; background: var(--card);
+  border: 1px solid var(--ln); box-shadow: var(--sh) }
+.tondo svg { width: 20px; height: 20px }
+
+main { flex: 1; padding: 6px 16px calc(96px + env(safe-area-inset-bottom)) }
+main.senza-schede { padding-bottom: calc(32px + env(safe-area-inset-bottom)) }
+
+/* schede in basso */
+.schede { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card); border-top: 1px solid var(--ln) }
+.schede nav { max-width: 440px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr);
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) }
+.schede a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 5px; border-radius: 12px;
+  color: var(--mu); text-decoration: none; font-size: 12px; font-weight: 600; min-height: 52px }
+.schede a svg { width: 23px; height: 23px }
+.schede a[aria-current='page'] { color: var(--tx) }
+.schede a[aria-current='page'] .seg { background: var(--sf2) }
+.schede .seg { padding: 3px 16px; border-radius: 99px; transition: background .2s }
+
+/* riquadri */
+.card { background: var(--card); border: 1px solid var(--ln); border-radius: 18px; box-shadow: var(--sh); padding: 16px }
+.card + .card, .card + .ass, .ass + .card, .blocco + .blocco { margin-top: 12px }
+.etq { font-size: 12px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--mu); margin: 26px 2px 10px }
+.t1 { font-weight: 600 }
+.t2 { font-size: 14px; color: var(--mu); margin-top: 2px }
+.riga { display: flex; align-items: center; gap: 12px }
+.riga > .cresce { flex: 1; min-width: 0 }
+.sep { height: 1px; background: var(--ln); margin: 14px 0 }
+
+/* stato grande della schermata */
+.stato { padding: 18px 2px 6px }
+.stato h2 { font-size: 30px; font-weight: 800; letter-spacing: -.035em }
+.stato p { color: var(--mu); margin-top: 8px; font-size: 16px }
+
+/* pulsanti */
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 50px; padding: 0 16px;
+  border-radius: 14px; font-weight: 700; font-size: 16px }
+.btn.pri { background: var(--ac); color: var(--acTx) }
+.btn.sec { background: var(--card); border: 1px solid var(--ln); color: var(--tx) }
+.btn:disabled { opacity: .5; cursor: default }
+.btn + .btn { margin-top: 10px }
+.pic { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 11px; font-weight: 600; font-size: 14px;
+  background: var(--card); border: 1px solid var(--ln) }
+
+/* selettore a segmenti */
+.segm { display: flex; background: var(--sf2); border-radius: 13px; padding: 3px; gap: 2px }
+.segm button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--mu) }
+.segm button[aria-pressed='true'] { background: var(--card); color: var(--tx); box-shadow: 0 1px 3px rgba(0,0,0,.14) }
+
+/* opzioni */
+.opz { display: flex; gap: 12px; align-items: flex-start; width: 100%; text-align: left; padding: 14px; border-radius: 14px;
+  border: 1px solid var(--ln); background: var(--card) }
+.opz + .opz { margin-top: 8px }
+.opz .pall { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ln); margin-top: 1px; display: grid; place-items: center }
+.opz[aria-checked='true'] { border-color: var(--tx) }
+.opz[aria-checked='true'] .pall { border-color: var(--tx) }
+.opz[aria-checked='true'] .pall::after { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--tx) }
+
+/* campi */
+.campo { display: block; width: 100%; min-height: 50px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--ln);
+  background: var(--card); font-size: 16px }
+.campo:focus { outline: 2px solid var(--tx); outline-offset: -1px }
+label.nome { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px }
+
+/* esiti */
+.esito { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 600; margin-top: 10px }
+.esito i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none }
+.esito.ok { color: var(--ok) } .esito.warn { color: var(--warn) } .esito.mu { color: var(--mu) }
+
+/* barra della spesa */
+.misura { height: 8px; border-radius: 99px; background: var(--sf2); overflow: hidden; margin-top: 10px }
+.misura i { display: block; height: 100%; background: var(--ok); border-radius: 99px }
+.misura.alto i { background: var(--warn) }
+
+/* contenitore dell'assistente: colorato, senza bordo, non è un riquadro della pagina */
+.ass { --c: var(--cons); --cb: var(--consBg); background: var(--cb); border-radius: 20px; padding: 14px 16px }
+.ass.guida { --c: var(--guida); --cb: var(--guidaBg); border-radius: 22px 22px 22px 6px }
+.ass.cercatore { --c: var(--cerc); --cb: var(--cercBg) }
+.ass.sentinella { --c: var(--sent); --cb: var(--sentBg); border-radius: 16px }
+.ass.consulente { border-radius: 22px; padding: 18px }
+.ass .chi { display: flex; align-items: center; gap: 10px }
+.sim { flex: none; width: 34px; height: 34px; border-radius: 11px; background: var(--c); color: var(--simTx); display: grid; place-items: center }
+.sim svg { width: 20px; height: 20px }
+.ass .nome { font-weight: 700; font-size: 15px; color: var(--c); line-height: 1.15 }
+.ass .ruolo { font-size: 12px; color: var(--mu); line-height: 1.2 }
+.ass .msg { margin-top: 10px; font-size: 15px; line-height: 1.45 }
+.ass.consulente .msg { font-size: 16px }
+.ass .az { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap }
+
+/* prezzo: fiorini con l'euro accanto */
+.prezzo { display: inline-flex; flex-direction: column; align-items: flex-end; line-height: 1.2 }
+.prezzo b { font-weight: 700 }
+.prezzo span { font-size: 12px; color: var(--mu) }
+
+/* barra di Cerca (anteprima, non attiva) */
+.cbar { display: flex; gap: 8px; align-items: center; background: var(--card); border: 1px solid var(--ln); border-radius: 16px;
+  padding: 7px 7px 7px 14px; box-shadow: var(--sh) }
+.cbar > span:first-child { flex: 1; color: var(--mu) }
+.cbar .ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--sf2) }
+.cbar .ic svg { width: 20px; height: 20px }
+
+.prossimo { display: flex; gap: 10px; align-items: center; font-size: 14px; padding: 12px 0; border-top: 1px solid var(--ln) }
+.prossimo:first-child { border-top: 0; padding-top: 0 }
+.prossimo .n { flex: none; min-width: 58px; font-size: 12px; font-weight: 700; color: var(--mu) }
+.piede { font-size: 12px; color: var(--mu); margin: 28px 2px 0; line-height: 1.5 }
