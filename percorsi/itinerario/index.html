@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viaggio · Percorso: costruire l'itinerario</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../prototipo/lib/maplibre-gl.css">
+<style>
+:root,.A{--bg:#FFFFFF;--sf:#F3F4F6;--sf2:#E8EAEE;--tx:#0E1013;--mu:#6A6F78;--ln:#E3E5E9;--ac:#FF4F1F;--acTx:#fff;--as:#2F62F5;--asBg:#EDF2FF;--ok:#13895F;--warn:#B54708;--warnBg:#FFF4E5;
+ --g1:#2F62F5;--g2:#E2572B;--g3:#16936B;--g4:#8A4FD6;--g5:#C98A00;--g6:#0F8FA6;--sh:0 -4px 24px rgba(16,24,40,.12)}
+.B{--bg:#0C0E12;--sf:#171A20;--sf2:#22262E;--tx:#F3F1EC;--mu:#9399A3;--ln:#262A32;--ac:#FFB23F;--acTx:#1A1206;--as:#86B6FF;--asBg:rgba(134,182,255,.12);--ok:#5FD3A4;--warn:#FFB23F;--warnBg:rgba(255,178,63,.12);
+ --g1:#86B6FF;--g2:#FF8A5C;--g3:#5FD3A4;--g4:#C3A0FF;--g5:#FFD166;--g6:#5CD0E6;--sh:0 -4px 24px rgba(0,0,0,.5)}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#cfd3d9}
+body{font:400 16px/1.45 "Geist",system-ui,sans-serif;color:var(--tx);background:var(--bg);max-width:440px;margin:0 auto;min-height:100vh;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+img{display:block;width:100%;object-fit:cover;background:var(--sf2)}
+h1,h2,h3,h4{letter-spacing:-.025em;line-height:1.1;font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+.mu{color:var(--mu)}
+.lbl{font-size:13px;font-weight:600;color:var(--mu)}
+#app{padding-bottom:90px;min-height:100vh}
+.top{position:sticky;top:0;z-index:10;background:var(--bg);display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid transparent}
+.top.bd{border-color:var(--ln)}
+.top h1{font-size:18px;flex:1}
+.ib{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:var(--sf);flex:none}
+.pg{padding:8px 16px}
+.big{font-size:30px;font-weight:800;letter-spacing:-.04em;margin:6px 0 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:14px;font-weight:600;font-size:16px;text-align:center}
+.btn.as{background:var(--as);color:var(--bg)}
+.btn.ac{background:var(--ac);color:var(--acTx)}
+.btn.tx{background:var(--tx);color:var(--bg)}
+.btn.ln{border:1.5px solid var(--ln)}
+.btn.gh{color:var(--mu)}
+.btn.full{width:100%}
+.btn.sm{min-height:38px;font-size:14px;padding:0 12px;border-radius:11px}
+.firma{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--as)}
+.firma i{width:20px;height:20px;border-radius:6px;background:var(--as);color:var(--bg);font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center}
+.card{background:var(--sf);border-radius:18px;padding:14px}
+.sec-t{display:flex;justify-content:space-between;align-items:baseline;margin:22px 0 10px}
+.sec-t h3{font-size:18px}
+.pz{font-size:12px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--sf2)}
+.pz.as{background:var(--asBg);color:var(--as)}
+.pz.warn{background:var(--warnBg);color:var(--warn)}
+.foot{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--ln);display:flex;gap:10px;z-index:20}
+.foot .btn{flex:1}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:70px;background:var(--tx);color:var(--bg);padding:12px 16px;border-radius:14px;font-size:14px;font-weight:600;z-index:60;max-width:400px;animation:t .25s}
+@keyframes t{from{opacity:0;transform:translate(-50%,-8px)}}
+.ph{display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff}
+
+/* panoramica giorni */
+.gg{display:grid;gap:10px}
+.gc{display:flex;gap:12px;align-items:stretch;background:var(--sf);border-radius:18px;padding:12px;width:100%}
+.gc.prop{background:var(--asBg)}
+.gc .n{width:40px;flex:none;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;line-height:1}
+.gc .n small{font-size:10px;font-weight:600;opacity:.85;margin-top:3px}
+.B .gc .n{color:#0C0E12}
+.gc .c{flex:1;min-width:0}
+.gc .t{font-weight:700;font-size:16px;letter-spacing:-.015em}
+.gc .d{font-size:13px;color:var(--mu);margin-top:1px}
+.thumbs{display:flex;gap:4px;margin-top:8px}
+.thumbs img,.thumbs .ph{width:34px;height:34px;border-radius:8px;font-size:12px}
+.vuoto{border:1.5px dashed var(--ln);background:transparent}
+.parco{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.parco::-webkit-scrollbar{display:none}
+.pc{flex:none;width:96px}
+.pc img,.pc .ph{width:96px;height:96px;border-radius:14px;font-size:24px}
+.pc div{font-size:12px;font-weight:600;margin-top:5px;line-height:1.25}
+
+/* domande */
+.q{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:22px 0 4px}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opt{border:1.5px solid var(--ln);border-radius:14px;padding:13px 14px;font-weight:600;display:flex;justify-content:space-between;align-items:center;width:100%}
+.opt small{font-weight:400;color:var(--mu);font-size:13px;display:block}
+.opt.on{border-color:var(--as);background:var(--asBg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{border:1.5px solid var(--ln);border-radius:99px;padding:9px 14px;font-size:14px;font-weight:600}
+.chip.on{border-color:var(--as);background:var(--asBg);color:var(--as)}
+.inp{margin-top:12px;width:100%;border:1.5px solid var(--ln);border-radius:14px;padding:13px 14px;font:inherit;background:var(--bg);color:var(--tx)}
+
+/* lavorazione */
+.strati{display:grid;gap:14px;margin-top:24px}
+.st{display:flex;gap:12px;align-items:flex-start;opacity:.35;transition:opacity .3s}
+.st.on{opacity:1}
+.st .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--ln);flex:none;display:flex;align-items:center;justify-content:center;color:var(--bg)}
+.st.on .ck{background:var(--as);border-color:var(--as)}
+.st b{display:block}
+.st span{font-size:14px;color:var(--mu)}
+
+/* giorno */
+.giorni{display:flex;gap:6px;padding:4px 16px 4px;overflow-x:auto;scrollbar-width:none}
+.giorni::-webkit-scrollbar{display:none}
+.giorni button{flex:none;width:52px;padding:8px 0;border-radius:14px;background:var(--sf);font-size:12px;font-weight:600;color:var(--mu);text-align:center}
+.giorni button b{display:block;font-size:18px;color:var(--tx)}
+.giorni button i{display:block;width:6px;height:6px;border-radius:50%;margin:4px auto 0}
+.giorni button.on{background:var(--tx);color:var(--bg)}
+.giorni button.on b{color:var(--bg)}
+.meteo{display:flex;gap:12px;align-items:center;background:var(--sf);border-radius:16px;padding:10px 14px;margin-top:12px}
+.meteo .temp{font-size:24px;font-weight:800;letter-spacing:-.04em}
+.minimap{margin-top:10px;height:140px;border-radius:16px;overflow:hidden;position:relative}
+.minimap .apri{position:absolute;right:10px;bottom:10px;z-index:2;font-size:13px;font-weight:600;background:var(--bg);color:var(--tx);border-radius:99px;padding:7px 12px}
+.fascia{font-size:12px;font-weight:700;color:var(--mu);margin:16px 0 8px;letter-spacing:.03em;display:flex;justify-content:space-between}
+.tp{display:flex;gap:12px;align-items:center;background:var(--sf);border-radius:16px;padding:10px;width:100%}
+.tp.prop{background:var(--asBg)}
+.tp img,.tp .ph{width:56px;height:56px;border-radius:12px;flex:none;font-size:20px}
+.tp .c{flex:1;min-width:0}
+.tp .o{font-size:13px;font-weight:700;color:var(--mu)}
+.tp .t{font-size:16px;font-weight:700;letter-spacing:-.015em}
+.tp .d{font-size:13px;color:var(--mu)}
+.tp .lk{color:var(--mu);flex:none}
+.tp.fix{background:transparent;border:1.5px solid var(--ln)}
+.tp.lib{background:transparent;border:1.5px dashed var(--ln)}
+.tp.lib .ph{background:var(--sf);color:var(--mu)}
+.sp{font-size:13px;color:var(--mu);padding:6px 0 6px 34px;position:relative}
+.sp::before{content:"";position:absolute;left:22px;top:6px;bottom:6px;width:2px;background:var(--ln)}
+.perche{margin-top:16px;padding:14px;border-radius:16px;background:var(--asBg);font-size:14px}
+.avvl{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--warn);margin-top:6px}
+
+/* foglio azioni (fisso, non trascinabile) */
+.vel{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:40;animation:t2 .2s}
+@keyframes t2{from{opacity:0}}
+.sheet{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 16px calc(16px + env(safe-area-inset-bottom));z-index:41;box-shadow:var(--sh);animation:su .22s;max-height:88vh;overflow:auto}
+@keyframes su{from{transform:translate(-50%,30px);opacity:0}}
+.sheet h3{font-size:20px;margin-bottom:4px}
+.az{display:grid;gap:6px;margin-top:14px}
+.az button{display:flex;gap:12px;align-items:center;padding:14px;border-radius:14px;background:var(--sf);font-weight:600;width:100%}
+.az button small{display:block;font-weight:400;color:var(--mu);font-size:13px}
+.dsel{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.dsel button{background:var(--sf);border-radius:14px;padding:12px;text-align:center;font-weight:700}
+.dsel button small{display:block;font-weight:500;font-size:12px;color:var(--mu)}
+.dsel button[disabled]{opacity:.4;cursor:not-allowed}
+
+/* cosa cambia */
+.diff{border:1px solid var(--ln);border-radius:18px;overflow:hidden;margin-top:14px}
+.dr{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:12px 14px;border-bottom:1px solid var(--ln);font-size:14px}
+.dr:last-child{border-bottom:0}
+.dr .g{font-weight:700;font-size:13px}
+.dr s{color:var(--mu)}
+.dr .nv{font-weight:600}
+.dr .w{font-size:13px;color:var(--warn)}
+.dr .okk{font-size:13px;color:var(--ok)}
+
+/* mappa intera */
+.mfull{position:fixed;inset:0;z-index:30;background:var(--bg);max-width:440px;margin:0 auto}
+.mfull #mf{position:absolute;inset:0}
+.mfull .bar{position:absolute;top:12px;left:12px;right:12px;z-index:2;display:flex;gap:8px;align-items:center}
+.mfull .bar .ib{background:var(--bg);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+.mfull .fil{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1}
+.mfull .fil button{flex:none;background:var(--bg);border-radius:99px;padding:8px 12px;font-size:13px;font-weight:700;box-shadow:0 1px 6px rgba(0,0,0,.2);display:flex;gap:6px;align-items:center}
+.mfull .fil button i{width:8px;height:8px;border-radius:50%}
+.mfull .fil button.on{background:var(--tx);color:var(--bg)}
+.mfull .pin{position:absolute;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;background:var(--bg);border-radius:18px;padding:10px;display:flex;gap:12px;align-items:center;box-shadow:0 4px 20px rgba(0,0,0,.25)}
+.mfull .pin img,.mfull .pin .ph{width:64px;height:64px;border-radius:12px;flex:none}
+.mk{width:28px;height:28px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 12px "Geist",sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.35);cursor:pointer}
+.mk.casa{border-radius:8px;background:#0E1013}
+.B .mk{color:#0C0E12}
+.B .mk.casa{background:#F3F1EC}
+.mini{width:44px;height:44px;border-radius:10px;overflow:hidden;flex:none;display:block}.mini img,.mini .ph{width:44px;height:44px}
+.nota{font-size:12px;color:var(--mu);margin-top:16px}
+</style>
+</head>
+<body class="A">
+<div id="app"></div>
+<script src="../../prototipo/lib/maplibre-gl.js"></script>
+<script>
+// ===================================================== dati di esempio
+const F = k => `../../stile/foto/${k}.jpg`;
+const DAYS=[{n:1,d:'mar',dt:15,meteo:['1°','nuvoloso'],pioggia:null},{n:2,d:'mer',dt:16,meteo:['3°','sereno'],pioggia:null},{n:3,d:'gio',dt:17,meteo:['2°','pioggia dalle 18'],pioggia:'sera'},
+ {n:4,d:'ven',dt:18,meteo:['1°','pioggia nel pomeriggio'],pioggia:'pom'},{n:5,d:'sab',dt:19,meteo:['0°','sereno'],pioggia:null},{n:6,d:'dom',dt:20,meteo:['2°','nuvoloso'],pioggia:null}];
+const FASCE={mat:[9*60,13*60],pom:[13*60,18*60],ser:[18*60,24*60]};
+const FN={mat:'MATTINA',pom:'POMERIGGIO',ser:'SERA'};
+const HOME={lat:47.4990,lng:19.0600};
+// luoghi del parco: chiuso = giorni (1=lun..7=dom), out = all'aperto
+const P={
+ parlamento:{ch:'16:00',n:'Parlamento',f:'parlamento',z:'Lipótváros',lat:47.5072,lng:19.0457,dur:90,out:false,pr:'visita guidata, da prenotare',book:true},
+ basilica:{ch:'17:30',n:'Basilica di Santo Stefano',f:'basilica',z:'Centro',lat:47.5009,lng:19.0539,dur:60,out:false,pr:'cupola panoramica'},
+ opera:{ch:'17:00',n:'Teatro dell\'Opera',f:'opera',z:'Andrássy út',lat:47.5026,lng:19.0582,dur:60,out:false,pr:'visita guidata'},
+ crociera:{n:'Crociera sul Danubio',f:'catene',z:'Danubio',lat:47.4975,lng:19.0488,dur:60,out:false,pr:'al coperto, 15 €',sera:true},
+ mercato:{ch:'18:00',chSab:'15:00',n:'Mercato centrale',f:'mercato',z:'Fővám tér',lat:47.4870,lng:19.0587,dur:90,out:false,pr:'chiude alle 15 il sabato, chiuso la domenica',chiuso:[7]},
+ gellert:{ch:'19:00',n:'Terme Gellért',f:'gellert',z:'Buda sud',lat:47.4836,lng:19.0508,dur:150,out:false,pr:'biglietto da comprare',book:true},
+ sinagoga:{ch:'16:00',chVen:'14:00',n:'Sinagoga di via Dohány',f:'sinagoga',z:'Quartiere VII',lat:47.4958,lng:19.0606,dur:90,out:false,pr:'chiusa il sabato, il venerdì chiude alle 14',chiuso:[6]},
+ szechenyi:{ch:'19:00',n:'Terme Széchenyi',f:'szechenyi',z:'Városliget',lat:47.5186,lng:19.0818,dur:180,out:false,pr:'vasche all\'aperto, calde anche col freddo'},
+ szimpla:{n:'Szimpla Kert',f:'szimpla',z:'Quartiere VII',lat:47.4970,lng:19.0633,dur:90,out:false,pr:'il ruin bar più famoso',sera:true},
+ castello:{ch:'17:00',n:'Castello di Buda',f:'castello',z:'Buda alta',lat:47.4961,lng:19.0396,dur:120,out:true,pr:'meglio con il sereno'},
+ bastione:{n:'Bastione dei Pescatori',f:'bastione',z:'Buda alta',lat:47.5022,lng:19.0349,dur:60,out:true,pr:'tramonto alle 15:54'},
+ natale:{n:'Mercatino di Vörösmarty tér',f:'natale',z:'Centro',lat:47.4966,lng:19.0507,dur:90,out:true,pr:'più bello con le luci accese',sera:true},
+ belle:{ch:'18:00',n:'Museo di Belle Arti',f:'belle',z:'Városliget',lat:47.5155,lng:19.0770,dur:120,out:false,pr:'chiuso il lunedì',chiuso:[1]},
+};
+const WD=n=>[2,3,4,5,6,7][n-1]; // giorno della settimana per giorno di viaggio
+// logistica creata in automatico dai voli e dall'alloggio
+const LOG={1:[{t:'06:10',n:'Treno per Bari Centrale',d:'1 h 40 · biglietto pronto',fix:1,ic:'tr'},{t:'08:20',n:'Treno per l\'aeroporto',d:'20 min',fix:1,ic:'tr'},{t:'10:50',n:'Volo Bari → Budapest',d:'arrivo 12:40',fix:1,ic:'ae'},{t:'13:20',n:'Bus 100E fino a Deák tér',d:'40 min · 2.200 Ft a testa · da confermare',fix:1,ic:'bu'},{t:'15:00',n:'Check-in in alloggio',d:'Quartiere VII',fix:1,ic:'ca'}],
+ 6:[{t:'10:00',n:'Check-out',d:'lasciate le chiavi',fix:1,ic:'ca'},{t:'11:00',n:'Bus 100E per l\'aeroporto',d:'40 min · da confermare',fix:1,ic:'bu'},{t:'13:45',n:'Volo Budapest → Bari',d:'arrivo 15:35',fix:1,ic:'ae'}]};
+// proposta dell'Organizzatore (risultato del metodo a strati)
+const PROPOSTA={
+ 1:{tit:'Arrivo e prima sera',per:'Giornata di viaggio: solo una passeggiata vicino all\'alloggio, con il mercatino illuminato.',it:[['natale','17:30']]},
+ 2:{tit:'Pest monumentale',per:'Tre luoghi a meno di 15 minuti a piedi l\'uno dall\'altro. La crociera stasera, unica sera serena prima di sabato.',it:[['parlamento','10:00'],['basilica','12:15'],['opera','15:30'],['crociera','19:00']]},
+ 3:{tit:'Mercato e terme',per:'Due luoghi ai capi dello stesso ponte. Le terme al chiuso nel pomeriggio: la sera piove.',it:[['mercato','10:00'],['gellert','15:00']]},
+ 4:{tit:'Quartiere ebraico e Városliget',per:'La Sinagoga va oggi perché sabato è chiusa. Pomeriggio piovoso: terme calde, poi una sera nei cortili.',it:[['sinagoga','10:00'],['szechenyi','14:00'],['szimpla','20:30']]},
+ 5:{tit:'Buda alta',per:'L\'unico pomeriggio sereno: il Castello e il Bastione al tramonto, che a dicembre è alle 15:54.',it:[['castello','11:00'],['bastione','15:00']]},
+ 6:{tit:'Partenza',per:'Mattina corta, solo il necessario per arrivare in aeroporto con calma.',it:[]},
+};
+const PASTI=[[1,'ser','19:30','Cena libera'],[2,'mat','13:15','Pranzo libero'],[2,'ser','20:15','Cena libera'],[3,'pom','12:30','Pranzo libero'],[3,'ser','19:30','Cena libera'],[4,'pom','12:15','Pranzo libero'],[4,'ser','19:00','Cena libera'],[5,'pom','13:15','Pranzo libero'],[5,'ser','19:00','Cena libera']];
+const TITOLI_LOG={1:'Arrivo',6:'Partenza'};
+
+// ===================================================== stato
+const S={pasti:[],mod:new Set(),note:[],scr:'inizio',ritmo:'medio',vinc:new Set(['cena']),plan:null,conf:new Set(),day:3,sheet:null,mapDay:0,parco:Object.keys(P)};
+const tm=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const fasciaDi=m=>m<FASCE.mat[1]?'mat':m<FASCE.pom[1]?'pom':'ser';
+function creaPiano(){const pl={};S.pasti=PASTI.map(p=>({g:p[0],t:tm(p[2]),n:p[3]}));S.mod=new Set();S.note=[];
+ for(const n of [1,2,3,4,5,6]){let it=(PROPOSTA[n].it||[]).map(([k,t])=>({k,t:tm(t)}));
+  if(S.ritmo==='tranquillo'&&it.length>2){it=it.slice(0,2)}
+  pl[n]=it}
+ if(S.vinc.has('sera')){pl[4]=pl[4].filter(x=>x.k!=='szimpla');S.note.push('Venerdì sera resta libera, come chiesto.')}
+ if(S.ritmo==='tranquillo')S.note.push('Ritmo tranquillo: al massimo due luoghi al giorno, il resto è rimasto nel parco.');
+ return pl}
+function nelPiano(){const s=new Set();if(S.plan)Object.values(S.plan).forEach(a=>a.forEach(x=>s.add(x.k)));return s}
+function item(n){const out=[];(LOG[n]||[]).forEach(x=>out.push({tipo:'log',t:tm(x.t),...x}));
+ if(S.plan){S.plan[n].forEach(x=>out.push({tipo:'luogo',...x,p:P[x.k]}));S.pasti.filter(m=>m.g===n).forEach(m=>out.push({tipo:'pasto',t:m.t,n:m.n,veloce:m.veloce}))}
+ return out.sort((a,b)=>a.t-b.t)}
+function camminata(a,b){const d=Math.hypot((a.lat-b.lat)*111,(a.lng-b.lng)*75);const min=Math.round(d*13);return min<=20?`${min} min a piedi`:`${Math.round(min/2.2)} min con i mezzi`}
+
+// ===================================================== "cosa cambia": calcolo deterministico
+const NOMI=['','lunedì','martedì','mercoledì','giovedì','venerdì','sabato','domenica'];
+function chiusura(p,g){const w=WD(g);if(w===6&&p.chSab)return tm(p.chSab);if(w===5&&p.chVen)return tm(p.chVen);return p.ch?tm(p.ch):24*60}
+function simula(k,da,a){
+ // da = giorno di partenza (null se arriva dal parco). Calcolo deterministico: il codice verifica, l'Organizzatore spiega.
+ const p=P[k];const out={ok:true,righe:[],avv:[]};
+ if(p.chiuso&&p.chiuso.includes(WD(a))){out.ok=false;out.avv.push(`${p.n} è chiuso di ${NOMI[WD(a)]}.`);return out}
+ const pl=JSON.parse(JSON.stringify(S.plan));const pa=JSON.parse(JSON.stringify(S.pasti));
+ let tPref=null;
+ if(da){const x=pl[da].find(y=>y.k===k);tPref=x.t;pl[da]=pl[da].filter(y=>y.k!==k);out.righe.push({g:da,txt:p.n,tolto:hm(x.t)})}
+ const fine=y=>y.t+P[y.k].dur;
+ const ch=chiusura(p,a);
+ const ordine=[...new Set([tPref!=null?fasciaDi(tPref):null,p.sera?'ser':null,'mat','pom','ser'].filter(Boolean))];
+ let nuovo=null,motivi=[];
+ for(const f of ordine){
+  let t=f==='mat'?600:f==='pom'?900:1170;
+  if(tPref!=null&&fasciaDi(tPref)===f)t=tPref;
+  // dopo ciò che c'è già nella fascia, più 20 minuti per spostarsi
+  pl[a].filter(y=>fasciaDi(y.t)===f).forEach(y=>{t=Math.max(t,Math.ceil((fine(y)+20)/15)*15)});
+  // e prima di ciò che viene dopo, se fisso
+  const dopo=pl[a].filter(y=>y.t>=t).sort((u,v)=>u.t-v.t)[0];
+  if(t+p.dur>ch){motivi.push(`${FN[f].toLowerCase()}: finirebbe dopo la chiusura delle ${hm(ch)}`);continue}
+  if(dopo&&t+p.dur+20>dopo.t&&(S.lock&&S.lock.has(dopo.k))){motivi.push(`${FN[f].toLowerCase()}: c'è ${P[dopo.k].n}, bloccato`);continue}
+  if(f!=='ser'&&t+p.dur>FASCE[f][1]+90){motivi.push(`${FN[f].toLowerCase()}: già piena`);continue}
+  nuovo={k,t};break}
+ if(!nuovo){out.ok=false;out.avv.push(`Il ${NOMI[WD(a)]} non c'è spazio per ${p.n}: ${motivi.join('; ')}.`);return out}
+ pl[a].push(nuovo);pl[a].sort((u,v)=>u.t-v.t);
+ out.righe.push({g:a,txt:p.n,add:hm(nuovo.t)});
+ for(let i=1;i<pl[a].length;i++){const prev=pl[a][i-1],cur=pl[a][i];const e=Math.ceil((fine(prev)+20)/15)*15;if(cur.t<e){const old=cur.t;cur.t=e;out.righe.push({g:a,txt:P[cur.k].n,da:hm(old),a:hm(cur.t)});if(cur.t+P[cur.k].dur>chiusura(P[cur.k],a))out.avv.push(`${P[cur.k].n} finirebbe dopo la chiusura.`)}}
+ // i pasti liberi slittano se si sovrappongono
+ // i pasti liberi cercano un'ora libera nella loro finestra (pranzo 12-14:30, cena 19-21:30)
+ pa.filter(m=>m.g===a).forEach(m=>{const old=m.t;const pr=/Pranzo/.test(m.n);const w0=pr?720:1140,w1=pr?870:1290;
+  const occ=t=>pl[a].some(y=>t+45>y.t-10&&t<fine(y)+10);
+  if(!occ(m.t))return;
+  let t=null;for(let c=w0;c<=w1;c+=15){if(!occ(c)){t=c;break}}
+  if(t===null){const ins=c=>pl[a].some(y=>c+15>y.t&&c<fine(y));let v=w0;for(let c=w0;c<=w1;c+=15){if(!ins(c)){v=c;break}}m.t=v;m.veloce=true;out.righe.push({g:a,txt:m.n,da:hm(old),a:hm(v),veloce:true});out.avv.push(`Non resta un'ora libera per ${pr?'il pranzo':'la cena'}: sarebbe qualcosa al volo.`)}
+  else{m.t=t;m.veloce=false;out.righe.push({g:a,txt:m.n,da:hm(old),a:hm(t)})}});
+ const dd=DAYS[a-1];const fn=fasciaDi(nuovo.t);if(p.out&&dd.pioggia&&fn===(dd.pioggia==='sera'?'ser':dd.pioggia))out.avv.push(`${dd.d} ${dd.dt}: ${dd.meteo[1]}, e ${p.n} è all'aperto.`);
+ if(p.book)out.avv.push(`${p.n} va prenotato: se avete già il biglietto, va cambiata la data.`);
+ out.piano=pl;out.pasti=pa;return out}
+
+// ===================================================== icone
+const I={
+ back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg>',
+ x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ map:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/><path d="M9 4v14M15 6v14"/></svg>',
+ moon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>',
+ lock:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>',
+ ck:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 12l5 5 9-10"/></svg>',
+ fork:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg>',
+ tr:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l1.5-4M15 21l-1.5-4"/></svg>',
+ ae:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 13l18-7-5 14-4-6z"/></svg>',
+ bu:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 21v-3M16 21v-3"/></svg>',
+ ca:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>',
+ move:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>',
+ out:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg>',
+ plus:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg>',
+};
+const foto=(k,cls='')=>P[k]&&HAS.has(P[k].f)?`<img src="${F(P[k].f)}" alt="" class="${cls}">`:`<div class="ph ${cls}" style="background:var(--g${(Object.keys(P).indexOf(k)%6)+1})">${(P[k]?P[k].n:'?')[0]}</div>`;
+const CR={parlamento:{a:'Godot13',l:'CC BY-SA 4.0'},natale:{a:'Karl Gruber',l:'CC BY-SA 3.0 at'},szechenyi:{a:'Robot8A',l:'CC BY-SA 4.0'},mercato:{a:'Erudy',l:'pubblico dominio'},bastione:{a:'Perituss',l:'CC0'},gellert:{a:'HartOve',l:'CC BY 4.0'},basilica:{a:'Jules Verne Times Two',l:'CC BY-SA 4.0'},castello:{a:'Jakub Hałun',l:'CC BY-SA 4.0'},sinagoga:{a:'Acediscovery',l:'CC BY 4.0'},belle:{a:'Marc Ryckaert',l:'CC BY 3.0'},szimpla:{a:'Yelkrokoyade',l:'CC BY-SA 3.0'},catene:{a:'Wilfredo Rodríguez',l:'CC0'},opera:{a:'Jeremy Oakley',l:'CC BY 2.0'}};
+let HAS=new Set(['parlamento','mercato','gellert','szechenyi','bastione','natale','basilica','castello','sinagoga','belle','szimpla','catene','opera']);
+
+// ===================================================== schermate
+const app=document.getElementById('app');
+function testa(title,left,right){return `<div class="top bd">${left||''}<h1>${title}</h1>${right||''}</div>`}
+const temaBtn=`<button class="ib" data-tema aria-label="Giorno o notte">${I.moon}</button>`;
+
+function scrInizio(){
+ const parco=S.parco;
+ return testa('Itinerario','',temaBtn)+`<div class="pg">
+ <span class="lbl">Prepara · Itinerario</span><div class="big">Ancora da organizzare</div>
+ <p class="mu" style="font-size:15px">Arrivo e partenza sono già pronti dai vostri voli. Restano quattro giorni da riempire con ${parco.length} luoghi del parco.</p>
+ <div class="sec-t"><h3>I giorni</h3></div>
+ <div class="gg">${DAYS.map(d=>{const l=LOG[d.n];return `<div class="gc ${l?'':'vuoto'}"><div class="n" style="background:var(--g${d.n})">${d.n}<small>${d.d}</small></div><div class="c"><div class="t">${l?TITOLI_LOG[d.n]:'Giorno libero'}</div><div class="d">${l?l.length+' tappe di viaggio, create in automatico':d.meteo.join(' · ')}</div></div></div>`}).join('')}</div>
+ <div class="sec-t"><h3>Nel parco</h3><span class="lbl">${parco.length} luoghi</span></div>
+ <div class="parco">${parco.map(k=>`<div class="pc">${foto(k)}<div>${P[k].n}</div></div>`).join('')}</div>
+ <p class="nota">Esempio con dati inventati: i luoghi sono veri, orari e meteo indicativi.</p>
+ <p class="nota" style="font-size:12px">Foto da Wikimedia Commons, licenze libere: ${Object.values(CR).map(c=>c.a+' ('+c.l+')').join(', ')}. Mappa: OpenFreeMap, dati © OpenStreetMap.</p>
+ </div><div class="foot"><button class="btn as full" data-go="domande"><span class="firma" style="color:inherit"><i style="background:var(--bg);color:var(--as)">O</i></span>Fatti proporre un piano</button></div>`}
+
+function scrDomande(){
+ const R=[['tranquillo','Tranquillo','2 cose al giorno, tante pause'],['medio','Medio','3 cose al giorno · dedotto dalle vostre scelte'],['pieno','Pieno','tutto quello che ci sta']];
+ const V=[['cena','Cena non prima delle 19'],['mattine','Mattine non troppo presto'],['sera','Una sera senza programmi'],['piedi','Pochi mezzi, più a piedi']];
+ return testa('Prima di proporre',`<button class="ib" data-go="inizio">${I.back}</button>`)+`<div class="pg">
+ <span class="firma"><i>O</i>Organizzatore</span>
+ <div class="q">Che ritmo volete?</div><p class="mu" style="font-size:14px">Ho già le date, i voli, l'alloggio, il meteo previsto e gli orari dei luoghi. Mi servono solo due cose.</p>
+ <div class="opts">${R.map(([k,t,s])=>`<button class="opt ${S.ritmo===k?'on':''}" data-ritmo="${k}"><span>${t}<small>${s}</small></span>${S.ritmo===k?`<span style="color:var(--as)">${I.ck}</span>`:''}</button>`).join('')}</div>
+ <div class="q">C'è qualcosa da rispettare?</div>
+ <div class="chips">${V.map(([k,t])=>`<button class="chip ${S.vinc.has(k)?'on':''}" data-vinc="${k}">${t}</button>`).join('')}</div>
+ <input class="inp" placeholder="Altro? Scrivilo come lo diresti…">
+ </div><div class="foot"><button class="btn as full" data-go="lavoro">Proponi il piano</button></div>`}
+
+function scrLavoro(){
+ const L=[['Vincoli fissi','voli, check-in, partenza'],['Orari dei luoghi','Sinagoga chiusa sabato, Mercato chiuso domenica'],['Zone e meteo','luoghi vicini insieme, al chiuso quando piove'],['Ordine e tempi','fasce, spostamenti, pasti liberi'],['Controllo finale','nulla fuori orario, nulla sovrapposto']];
+ return testa('Sto organizzando','',``)+`<div class="pg"><span class="firma"><i>O</i>Organizzatore</span>
+ <div class="q">Costruisco il piano a strati</div><p class="mu" style="font-size:14px">Le scelte le faccio io; il calcolo dei tempi e i controlli li fa il codice.</p>
+ <div class="strati">${L.map(([t,s],i)=>`<div class="st" data-st="${i}"><div class="ck">${I.ck}</div><div><b>${t}</b><span>${s}</span></div></div>`).join('')}</div></div>`}
+
+function scrProposta(){
+ const inPiano=nelPiano();const fuori=Object.keys(P).filter(k=>!inPiano.has(k));
+ const daPren=Object.keys(P).filter(k=>inPiano.has(k)&&P[k].book);
+ const tutti=S.conf.size===6;
+ return testa('Proposta di piano',`<button class="ib" data-go="inizio">${I.back}</button>`,`<button class="ib" data-mappa="0" aria-label="Mappa">${I.map}</button>`)+`<div class="pg">
+ ${tutti?`<span class="pz">Piano confermato</span>`:`<span class="firma"><i>O</i>Organizzatore · proposta</span>`}
+ <div class="big">${tutti?'Il vostro piano':'Sei giorni, ritmo '+S.ritmo}</div>
+ <p class="mu" style="font-size:15px">${tutti?'Potete cambiarlo quando volete: ogni modifica vi mostra prima cosa cambia.':'Resta una proposta finché non la confermate. Toccate un giorno per vederlo e cambiarlo.'}</p>
+ ${S.note.length&&!tutti?`<div class="perche" style="margin-top:12px">${S.note.join(' ')}</div>`:''}<div class="gg" style="margin-top:16px">${DAYS.map(d=>{const it=S.plan[d.n];const c=S.conf.has(d.n);const log=LOG[d.n];
+  return `<button class="gc ${c?'':'prop'}" data-giorno="${d.n}"><div class="n" style="background:var(--g${d.n})">${d.n}<small>${d.d}</small></div><div class="c"><div class="t">${PROPOSTA[d.n].tit}</div><div class="d">${d.meteo.join(' · ')}${log?' · logistica pronta':''}</div>
+  <div class="thumbs">${it.map(x=>foto(x.k)).join('')}${log&&!it.length?`<span class="pz">${log.length} tappe di viaggio</span>`:''}</div></div>${c?`<span style="color:var(--ok)">${I.ck}</span>`:''}</button>`}).join('')}</div>
+ ${daPren.length?`<div class="sec-t"><h3>Da prenotare</h3></div><div class="card">${daPren.map(k=>`<div style="display:flex;gap:10px;align-items:center;padding:4px 0"><span class="pz warn">da fare</span><b style="font-size:15px">${P[k].n}</b></div>`).join('')}</div>`:''}
+ ${fuori.length?`<div class="sec-t"><h3>Rimasti nel parco</h3></div>${fuori.map(k=>`<div class="tp" style="margin-bottom:8px">${foto(k)}<div class="c"><div class="t">${P[k].n}</div><div class="d">${k==='belle'?'Non c\'era posto senza correre. È il piano B se venerdì piove forte.':S.ritmo==='tranquillo'?'Escluso per tenere il ritmo tranquillo.':S.vinc.has('sera')&&k==='szimpla'?'Tolto per lasciare libera la sera di venerdì.':'Resta disponibile.'}</div></div></div>`).join('')}`:''}
+ </div><div class="foot">${tutti?`<button class="btn ln full" data-mappa="0">${I.map} Vedi sulla mappa</button>`:`<button class="btn ln" data-giorno="1">Rivedi i giorni</button><button class="btn tx" data-conftutto>Conferma tutto</button>`}</div>`}
+
+function scrGiorno(){
+ const d=DAYS[S.day-1];const it=item(d.n);const c=S.conf.has(d.n);
+ let h='',lastF='',prev=null;
+ it.forEach(x=>{const f=fasciaDi(x.t);if(f!==lastF){h+=`<div class="fascia"><span>${FN[f]}</span>${d.pioggia&&((d.pioggia==='sera'&&f==='ser')||(d.pioggia==='pom'&&f==='pom'))?'<span style="color:var(--as)">pioggia</span>':''}</div>`;lastF=f;prev=prev}
+  if(prev&&x.tipo==='luogo'&&prev.tipo==='luogo')h+=`<div class="sp">${camminata(prev.p,x.p)}</div>`;
+  if(x.tipo==='log')h+=`<div class="tp fix"><div class="ph" style="background:var(--sf);color:var(--mu)">${I[x.ic]}</div><div class="c"><div class="o num">${hm(x.t)}</div><div class="t">${x.n}</div><div class="d">${x.d}</div></div><span class="lk">${I.lock}</span></div>`;
+  else if(x.tipo==='pasto')h+=`<div class="tp lib"><div class="ph">${I.fork}</div><div class="c"><div class="o num">${hm(x.t)}</div><div class="t">${x.n}</div><div class="d">${x.veloce?'Poco tempo: qualcosa al volo':'Si sceglie con Cerca, anche sul posto'}</div></div></div>`;
+  else{const bl=S.lock&&S.lock.has(x.k);h+=`<button class="tp ${c?'':'prop'}" data-tappa="${x.k}">${foto(x.k)}<div class="c"><div class="o num">${hm(x.t)} · ${x.p.dur>=60?Math.floor(x.p.dur/60)+' h'+(x.p.dur%60?' '+x.p.dur%60:''):x.p.dur+' min'}</div><div class="t">${x.p.n}</div><div class="d">${x.p.pr}</div></div>${bl?`<span class="lk">${I.lock}</span>`:''}</button>`}
+  if(x.tipo==='luogo')prev=x;
+  h+='<div style="height:8px"></div>'});
+ return testa(`Giorno ${d.n} · ${d.d} ${d.dt}`,`<button class="ib" data-go="proposta">${I.back}</button>`,temaBtn)+`
+ <div class="giorni">${DAYS.map(g=>`<button class="${g.n===d.n?'on':''}" data-giorno="${g.n}">${g.d}<b class="num">${g.dt}</b><i style="background:var(--g${g.n})"></i></button>`).join('')}</div>
+ <div class="pg">
+ ${c?'':`<span class="firma"><i>O</i>Organizzatore · proposta</span>`}
+ <div class="big" style="font-size:26px">${PROPOSTA[d.n].tit}</div>
+ <div class="meteo"><div class="temp num">${d.meteo[0]}</div><div style="font-size:14px">${d.meteo[1]}</div></div>
+ ${S.plan[d.n].length?`<div class="minimap"><div id="mm" style="position:absolute;inset:0"></div><button class="apri" data-mappa="${d.n}">Apri la mappa</button></div>`:''}
+ ${h}
+ <button class="btn ln full" data-aggiungi style="margin-top:6px">${I.plus} Aggiungi dal parco</button>
+ ${S.mod.has(d.n)?`<div class="perche"><span class="firma"><i>O</i>Giorno modificato da voi</span><div style="margin-top:6px">I tempi sono ricalcolati e controllati con gli orari di apertura.</div></div>`:`<div class="perche"><span class="firma"><i>O</i>Perché così</span><div style="margin-top:6px">${PROPOSTA[d.n].per}</div></div>`}
+ </div><div class="foot">${c?`<button class="btn ln full" data-go="proposta">Torna ai giorni</button>`:`<button class="btn tx full" data-confgiorno="${d.n}">Conferma il giorno ${d.n}</button>`}</div>`}
+
+// ---- fogli
+function shTappa(k){const p=P[k];const bl=S.lock&&S.lock.has(k);
+ return `<h3>${p.n}</h3><div class="mu" style="font-size:14px">${p.z} · ${p.pr}</div>
+ <div class="az">
+ <button data-blocca="${k}">${I.lock}<span>${bl?'Sblocca':'Blocca'}<small>${bl?'potrà essere spostato nelle proposte':'resta qui anche se il piano cambia'}</small></span></button>
+ <button data-sposta="${k}">${I.move}<span>Sposta a un altro giorno<small>vedrete prima cosa cambia</small></span></button>
+ <button data-togli="${k}">${I.out}<span>Togli dal piano<small>torna nel parco</small></span></button>
+ </div><button class="btn gh full" data-chiudi style="margin-top:6px">Chiudi</button>`}
+function shSposta(k){const p=P[k];const da=S.day;
+ return `<h3>Sposta ${p.n}</h3><div class="mu" style="font-size:14px">Scegli il giorno. Per ognuno ti dico se è possibile.</div>
+ <div class="dsel">${DAYS.filter(d=>d.n!==da&&d.n!==1&&d.n!==6).map(d=>{const chiuso=p.chiuso&&p.chiuso.includes(WD(d.n));return `<button data-verso="${d.n}" ${chiuso?'disabled':''}>${d.d} ${d.dt}<small>${chiuso?'chiuso':d.meteo[1].split(' ')[0]}</small></button>`}).join('')}</div>
+ <button class="btn gh full" data-chiudi style="margin-top:10px">Annulla</button>`}
+function shCambia(k,a,da){const r=simula(k,da===undefined?S.day:da,a);S.sim=r;S.simK=k;S.simA=a;
+ if(!r.ok)return `<h3>Non si può</h3><p class="mu">${r.avv.join(' ')}</p><button class="btn ln full" data-sposta="${k}" style="margin-top:14px">Scegli un altro giorno</button>`;
+ const G=n=>`${DAYS[n-1].d} ${DAYS[n-1].dt}`;
+ return `<span class="firma"><i>O</i>Organizzatore</span><h3 style="margin-top:8px">Cosa cambia</h3><div class="mu" style="font-size:14px">${r.righe.length} modifiche al piano${r.avv.length?', '+r.avv.length+' da sapere':''}.</div>
+ <div class="diff">${r.righe.map(x=>`<div class="dr"><span class="g" style="color:var(--g${x.g})">${G(x.g)}</span><div>${x.tolto?`<s>${x.tolto} ${x.txt}</s><div class="okk">torna libero</div>`:x.add?`<div class="nv">${x.add} ${x.txt}</div><div class="okk">aggiunto</div>`:(x.veloce?`${x.da===x.a?'':`<s>${x.da} ${x.txt}</s>`}<div class="nv">${x.a} ${x.txt}</div><div class="w">diventa veloce</div>`:`<s>${x.da} ${x.txt}</s><div class="nv">${x.a} ${x.txt}</div>`)}</div></div>`).join('')}
+ ${r.avv.map(w=>`<div class="dr"><span class="g" style="color:var(--warn)">Nota</span><div class="w">${w}</div></div>`).join('')}</div>
+ <div style="display:flex;gap:10px;margin-top:14px"><button class="btn tx" style="flex:1" data-applica>Conferma</button><button class="btn ln" style="flex:1" data-chiudi>Annulla</button></div>`}
+function shAggiungi(){const inP=nelPiano();const fuori=Object.keys(P).filter(k=>!inP.has(k));
+ return `<h3>Aggiungi al giorno ${S.day}</h3><div class="mu" style="font-size:14px">Dal parco. Vi dico se ha senso oggi.</div>
+ <div class="az">${fuori.length?fuori.map(k=>{const p=P[k];const ch=p.chiuso&&p.chiuso.includes(WD(S.day));return `<button data-agg="${k}" ${ch?'disabled style="opacity:.45"':''}><span class="mini">${foto(k)}</span><span>${p.n}<small>${ch?'chiuso oggi':p.z+' · '+(p.dur/60).toString().replace('.',',')+' h'}</small></span></button>`}).join(''):'<p class="mu">Il parco è vuoto: tutti i luoghi sono nel piano.</p>'}</div>
+ <button class="btn gh full" data-chiudi style="margin-top:6px">Chiudi</button>`}
+
+// ===================================================== mappa
+let mapsAlive=[],baseStyle=null;
+const pal=()=>document.body.classList.contains('B')?{bg:'#12151A',wa:'#1F3340',bu:'#1B1F26',rd:'#232830',lb:'#7C838D',pk:'#14201B'}:{bg:'#F4F5F7',wa:'#BFD7EA',bu:'#E7E9ED',rd:'#FFFFFF',lb:'#7A808A',pk:'#E3EFE6'};
+function stile(){const c=pal();const s=JSON.parse(JSON.stringify(baseStyle));
+ for(const l of s.layers){const p=l.paint||(l.paint={});
+  if(l.id==='background')p['background-color']=c.bg;else if(l.id==='water'||l.id==='waterway')p[l.type==='fill'?'fill-color':'line-color']=c.wa;
+  else if(l.id==='park'||l.id==='landcover_wood')p['fill-color']=c.pk;else if(l.id==='landuse_residential')p['fill-color']=c.bg;
+  else if(l.id==='building'){p['fill-color']=c.bu;p['fill-outline-color']=c.bu}
+  else if(l.type==='line'&&/highway|road/.test(l.id)&&!/casing/.test(l.id))p['line-color']=c.rd;else if(l.type==='line'&&/casing/.test(l.id))p['line-color']=c.bu;
+  else if(l.type==='symbol'&&p['text-color']){p['text-color']=c.lb;p['text-halo-color']=c.bg}}return s}
+async function loadBase(){if(!baseStyle){baseStyle=await (await fetch('https://tiles.openfreemap.org/styles/positron')).json()}return baseStyle}
+function marker(m,ll,html,col,cls,cb){const e=document.createElement('div');e.className='mk '+(cls||'');e.innerHTML=html;if(col)e.style.background=col;if(cb)e.addEventListener('click',ev=>{ev.stopPropagation();cb()});new maplibregl.Marker({element:e}).setLngLat(ll).addTo(m);return e}
+async function minimappa(){const el=document.getElementById('mm');if(!el||!window.maplibregl)return;await loadBase();
+ const pts=S.plan[S.day].map(x=>P[x.k]);if(!pts.length)return;
+ const b=new maplibregl.LngLatBounds();pts.forEach(p=>b.extend([p.lng,p.lat]));
+ const m=new maplibregl.Map({container:el,style:stile(),interactive:false,attributionControl:false,bounds:b,fitBoundsOptions:{padding:32,maxZoom:15}});mapsAlive.push(m);
+ pts.forEach((p,i)=>marker(m,[p.lng,p.lat],i+1,`var(--g${S.day})`))}
+async function mappaIntera(){if(!window.maplibregl)return;await loadBase();
+ const wrap=document.createElement('div');wrap.className='mfull';
+ wrap.innerHTML=`<div id="mf"></div><div class="bar"><button class="ib" data-chiudimappa>${I.x}</button><div class="fil"><button data-mf="0" class="${S.mapDay===0?'on':''}">Tutti</button>${DAYS.map(d=>`<button data-mf="${d.n}" class="${S.mapDay===d.n?'on':''}"><i style="background:var(--g${d.n})"></i>${d.d} ${d.dt}</button>`).join('')}</div></div><div class="pin" id="pin" hidden></div>`;
+ document.body.append(wrap);
+ const m=new maplibregl.Map({container:'mf',style:stile(),center:[19.055,47.499],zoom:12.6,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false});m.touchZoomRotate.disableRotation();mapsAlive.push(m);
+ marker(m,[HOME.lng,HOME.lat],I.ca.replace(/stroke="currentColor"/,'stroke="currentColor"'),null,'casa');
+ const b=new maplibregl.LngLatBounds();b.extend([HOME.lng,HOME.lat]);
+ DAYS.forEach(d=>{if(S.mapDay&&S.mapDay!==d.n)return;(S.plan[d.n]||[]).forEach((x,i)=>{const p=P[x.k];b.extend([p.lng,p.lat]);
+  marker(m,[p.lng,p.lat],S.mapDay?i+1:d.n,`var(--g${d.n})`,'',()=>{const pin=document.getElementById('pin');pin.hidden=false;pin.innerHTML=`${foto(x.k)}<div style="flex:1"><div class="lbl">Giorno ${d.n} · ${hm(x.t)}</div><div style="font-weight:700;font-size:17px">${p.n}</div><div class="mu" style="font-size:13px">${p.z} · ${camminata(HOME,p)} dall'alloggio</div></div>`})})});
+ m.on('load',()=>m.fitBounds(b,{padding:{top:80,bottom:60,left:40,right:40},duration:0,maxZoom:15}));
+ wrap.addEventListener('click',e=>{const t=e.target.closest('[data-mf],[data-chiudimappa]');if(!t)return;
+  if(t.dataset.chiudimappa!==undefined){wrap.remove();m.remove();return}
+  S.mapDay=+t.dataset.mf;wrap.remove();m.remove();mappaIntera()})}
+
+// ===================================================== render
+function render(){mapsAlive.forEach(m=>{try{m.remove()}catch(e){}});mapsAlive=[];
+ const s={inizio:scrInizio,domande:scrDomande,lavoro:scrLavoro,proposta:scrProposta,giorno:scrGiorno}[S.scr]();
+ let sh='';if(S.sheet){const[t,a,b]=S.sheet;sh=`<div class="vel" data-chiudi></div><div class="sheet">${t==='tappa'?shTappa(a):t==='sposta'?shSposta(a):t==='cambia'?shCambia(a,b):t==='aggcambia'?shCambia(a,S.day,null):shAggiungi()}</div>`}
+ app.innerHTML=s+sh;
+ if(S.scr==='giorno')minimappa();
+ if(S.scr==='lavoro'){const st=[...app.querySelectorAll('.st')];st.forEach((e,i)=>setTimeout(()=>e.classList.add('on'),350+i*450));setTimeout(()=>{if(S.scr==='lavoro'){S.plan=creaPiano();S.scr='proposta';render();scrollTo(0,0)}},350+st.length*450+400)}
+}
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)}
+app.addEventListener('click',e=>{const b=e.target.closest('button,[data-chiudi]');if(!b)return;const d=b.dataset;
+ if(d.tema!==undefined){document.body.className=document.body.className==='A'?'B':'A';render();return}
+ if(d.go){S.scr=d.go;S.sheet=null;render();scrollTo(0,0);return}
+ if(d.ritmo){S.ritmo=d.ritmo;render();return}
+ if(d.vinc){S.vinc.has(d.vinc)?S.vinc.delete(d.vinc):S.vinc.add(d.vinc);render();return}
+ if(d.giorno){S.day=+d.giorno;S.scr='giorno';S.sheet=null;render();scrollTo(0,0);return}
+ if(d.conftutto!==undefined){DAYS.forEach(x=>S.conf.add(x.n));render();toast('Piano confermato. Da qui cambia solo se lo decidete voi.');return}
+ if(d.confgiorno){S.conf.add(+d.confgiorno);const nx=DAYS.find(x=>!S.conf.has(x.n));render();toast(nx?`Giorno ${d.confgiorno} confermato. Il prossimo da vedere è il ${nx.n}.`:'Tutti i giorni confermati.');return}
+ if(d.mappa!==undefined){S.mapDay=+d.mappa;mappaIntera();return}
+ if(d.tappa){S.sheet=['tappa',d.tappa];render();return}
+ if(d.chiudi!==undefined){S.sheet=null;render();return}
+ if(d.blocca){S.lock=S.lock||new Set();S.lock.has(d.blocca)?S.lock.delete(d.blocca):S.lock.add(d.blocca);S.sheet=null;render();toast(S.lock.has(d.blocca)?'Bloccato: resta qui':'Sbloccato');return}
+ if(d.sposta){if(S.lock&&S.lock.has(d.sposta)){toast('È bloccato: sbloccalo prima');return}S.sheet=['sposta',d.sposta];render();return}
+ if(d.verso){S.sheet=['cambia',S.sheet[1],+d.verso];render();return}
+ if(d.applica!==undefined){const a=S.simA,k=S.simK,add=S.sheet[0]==='aggcambia';S.plan=S.sim.piano;S.pasti=S.sim.pasti;S.mod.add(a);if(!add)S.mod.add(S.day);S.conf.delete(a);S.conf.delete(S.day);S.sheet=null;render();toast(add?`${P[k].n} aggiunto al giorno ${a}`:`${P[k].n} spostato a ${DAYS[a-1].d} ${DAYS[a-1].dt}`);return}
+ if(d.togli){S.plan[S.day]=S.plan[S.day].filter(x=>x.k!==d.togli);S.mod.add(S.day);S.conf.delete(S.day);S.sheet=null;render();toast(P[d.togli].n+' è tornato nel parco');return}
+ if(d.aggiungi!==undefined){S.sheet=['agg'];render();return}
+ if(d.agg){S.sheet=['aggcambia',d.agg];render();return}
+});
+render();
+</script>
+</body>
+</html>
