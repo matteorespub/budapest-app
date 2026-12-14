@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viaggio · Tavola di stile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../prototipo/lib/maplibre-gl.css">
+<style>
+:root{
+ --carta:#F6F3EE;--carta2:#EDE8E0;--inchiostro:#1C1B19;--grigio:#6B665E;--matita:#8C867C;--linea:#DDD6CB;
+ --danubio:#1F4E5A;--paprika:#C8412B;
+ --g1:#2F6B8A;--g2:#B5562B;--g3:#5E7D3A;--g4:#7A4E8C;--g5:#A8841F;--g6:#2E7F73;
+ --serif:"Fraunces",Georgia,serif;--sans:"Inter",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#d9d3c9}
+body{font:400 16px/1.5 var(--sans);color:var(--inchiostro);background:var(--carta);max-width:440px;margin:0 auto;min-height:100vh;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 0}
+.num{font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--serif);font-weight:600;letter-spacing:-.01em;line-height:1.1}
+.sc{font:600 11px/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase}
+.mute{color:var(--grigio)}
+.sec{padding:40px 22px 8px}
+.sec>.sc{color:var(--danubio);display:block;margin-bottom:6px}
+.sec>h2{font-size:30px;margin-bottom:6px}
+.sec>p.intro{color:var(--grigio);margin-bottom:22px;max-width:34em}
+hr.rule{border:0;border-top:1px solid var(--linea);margin:32px 22px 0}
+img{display:block;width:100%;object-fit:cover;background:var(--carta2);filter:sepia(.07) saturate(.96)}
+.credit{font-size:10px;color:#fff;opacity:.75;position:absolute;right:10px;bottom:8px;text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.credit.dark{color:var(--grigio);opacity:1;text-shadow:none;position:static;margin-top:4px;text-align:right}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px;border-radius:6px;font-weight:600;font-size:16px}
+.btn.azione{background:var(--paprika);color:#fff}
+.btn.sec2{border:1.5px solid var(--inchiostro)}
+.btn.testo{padding:0 6px;color:var(--grigio);text-decoration:underline;text-underline-offset:3px}
+
+/* intestazione della tavola */
+.testa{padding:28px 22px 10px;border-bottom:1px solid var(--linea)}
+.testa h1{font-size:22px}
+.testa p{color:var(--grigio);font-size:14px;margin-top:4px}
+
+/* cartolina */
+.cart{position:relative;height:560px;color:#fff;overflow:hidden}
+.cart img{position:absolute;inset:0;height:100%}
+.cart::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(10,20,25,.72) 100%)}
+.cart .su{position:absolute;left:22px;right:22px;bottom:26px;z-index:1}
+.cart h1{font-size:64px;font-weight:600;margin:4px 0 14px}
+.cart .cd{font-family:var(--serif);font-size:22px}
+.cart .cd b{font-size:34px;font-weight:600}
+.passo{padding:26px 22px 4px}
+.passo h3{font-size:24px;margin:4px 0 16px}
+.tl{position:relative}
+.tl .r{display:grid;grid-template-columns:56px 1fr;gap:0 14px;padding:0 0 18px;position:relative}
+.tl .r::before{content:"";position:absolute;left:69px;top:8px;bottom:-4px;width:1.5px;background:var(--linea)}
+.tl .r:last-child::before{display:none}
+.tl .h{font-weight:600;font-variant-numeric:tabular-nums;padding-top:1px}
+.tl .c{padding-left:18px;position:relative}
+.tl .c::before{content:"";position:absolute;left:-1px;top:7px;width:9px;height:9px;border-radius:50%;background:var(--inchiostro)}
+.tl .t{font-weight:600}
+.tl .d{color:var(--grigio);font-size:14px}
+
+/* caratteri */
+.spec{display:grid;gap:18px}
+.spec .a{font-family:var(--serif);font-size:44px;line-height:1}
+.spec .b{font-size:16px}
+.spec .tab{display:grid;grid-template-columns:auto 1fr auto;gap:4px 16px;font-variant-numeric:tabular-nums;border-top:1px solid var(--linea);padding-top:12px}
+.spec .tab span:nth-child(3n){text-align:right}
+
+/* colori */
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sw div{border-radius:6px;padding:12px;min-height:92px;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px}
+.sw b{font-weight:600;font-size:14px}
+.giorni{display:flex;gap:6px;margin-top:14px}
+.giorni div{flex:1;text-align:center;font-size:12px;color:var(--grigio)}
+.giorni i{display:flex;align-items:center;justify-content:center;width:34px;height:34px;margin:0 auto 4px;border-radius:50%;color:#fff;font:600 14px var(--sans);font-style:normal}
+
+/* matita e penna */
+.mp{display:grid;gap:14px}
+.tappa{padding:16px 16px 14px;border-radius:6px;background:#fff}
+.tappa.matita{background:transparent;border:1.5px dashed var(--matita)}
+.tappa.matita .t,.tappa.matita .h{color:#5d5850}
+.tappa .firma{color:var(--matita);margin-bottom:8px}
+.tappa .riga{display:grid;grid-template-columns:52px 1fr;gap:12px}
+.tappa .h{font-weight:600;font-variant-numeric:tabular-nums}
+.tappa .t{font-weight:600}
+.tappa .d{color:var(--grigio);font-size:14px}
+.tappa .az{display:flex;gap:8px;margin-top:12px;padding-left:64px}
+.tappa .az .btn{min-height:40px;font-size:15px;padding:0 14px}
+.legenda{font-size:13px;color:var(--grigio);margin-top:2px}
+
+/* rivista */
+.riv{margin:0 -22px}
+.riv .ap{position:relative}
+.riv .ap img{height:300px}
+.riv .testo{padding:20px 22px 0}
+.riv .testo h3{font-size:32px;margin-bottom:10px}
+.riv .lede{font-family:var(--serif);font-size:19px;line-height:1.45;font-weight:400}
+.zone{margin:20px 22px 0;border-top:1px solid var(--inchiostro)}
+.zone div{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--linea);font-size:15px}
+.zone b{font-family:var(--serif);font-weight:600;font-size:17px}
+.temi{display:flex;gap:12px;overflow-x:auto;padding:22px 22px 6px;scroll-snap-type:x mandatory;scroll-padding:0 22px;scrollbar-width:none}
+.temi::-webkit-scrollbar{display:none}
+.tema{flex:0 0 76%;scroll-snap-align:start}
+.tema .f{position:relative;border-radius:4px;overflow:hidden}
+.tema img{aspect-ratio:4/5}
+.tema h4{font-family:var(--serif);font-weight:600;font-size:21px;margin:12px 0 2px}
+.tema p{font-size:14px;color:var(--grigio)}
+.tema .sn{display:flex;gap:8px;margin-top:10px}
+.tema .sn button{flex:1;min-height:44px;border:1.5px solid var(--inchiostro);border-radius:6px;font-weight:600;font-size:15px}
+.tema .sn button.on{background:var(--inchiostro);color:var(--carta)}
+.tema.no{opacity:.45}
+
+/* scheda luogo */
+.luogo{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:start}
+.luogo .f{position:relative;border-radius:4px;overflow:hidden}
+.luogo img{aspect-ratio:4/5}
+.luogo h4{font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.15}
+.luogo .perche{font-size:15px;margin:6px 0 10px}
+.fatti{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--grigio);font-variant-numeric:tabular-nums}
+.fatti b{color:var(--inchiostro);font-weight:600}
+
+/* taccuino */
+.giornotesta{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1.5px solid var(--g3);padding-bottom:10px;margin-bottom:4px}
+.giornotesta h3{font-size:26px}
+.meteo{font-size:14px;color:var(--grigio);text-align:right}
+.fascia{margin-top:18px}
+.fascia>.sc{color:var(--grigio);display:block;margin-bottom:8px}
+.tp{display:grid;grid-template-columns:52px 1fr;gap:12px;padding:10px 0}
+.tp .h{font-weight:600;font-variant-numeric:tabular-nums}
+.tp .t{font-weight:600}
+.tp .d{font-size:14px;color:var(--grigio)}
+.tp.libero .t{font-weight:400;font-style:italic;color:var(--grigio)}
+.spost{display:grid;grid-template-columns:52px 1fr;gap:12px;font-size:13px;color:var(--grigio);padding:2px 0}
+.spost span:last-child{border-left:1.5px dotted var(--g3);padding:4px 0 4px 12px}
+.perche-g{margin-top:18px;padding-top:12px;border-top:1px solid var(--linea);font-size:14px;color:var(--grigio)}
+.perche-g .sc{color:var(--matita);display:block;margin-bottom:4px}
+
+/* mappa */
+.mappa{height:420px;margin:0 -22px;position:relative}
+.mk{width:30px;height:30px;border-radius:50%;border:2px solid #fff;color:#fff;font:600 13px var(--sans);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.mk.sel{width:64px;height:64px;padding:0;overflow:hidden;border-width:3px;border-radius:50%}
+.mk.sel img{height:100%}
+.mk.casa{background:var(--inchiostro);border-radius:6px;width:28px;height:28px}
+.mapnote{font-size:13px;color:var(--grigio);margin-top:10px}
+
+/* avviso */
+.avviso{border-left:3px solid var(--paprika);background:#fff;padding:16px 16px 14px 16px;border-radius:0 6px 6px 0}
+.avviso .firma{color:var(--matita);margin-bottom:6px}
+.avviso .t{font-weight:600;font-size:17px}
+.avviso .d{font-size:14px;color:var(--grigio);margin:4px 0 12px}
+.avviso .az{display:flex;gap:8px;flex-wrap:wrap}
+
+/* cerca */
+.barra{display:flex;align-items:center;gap:10px;background:#fff;border:1.5px solid var(--inchiostro);border-radius:28px;padding:6px 6px 6px 18px;min-height:56px}
+.barra span{flex:1;color:var(--grigio)}
+.barra .vai{flex:0 0 44px;width:44px;height:44px;border-radius:50%;background:var(--inchiostro);color:var(--carta);display:flex;align-items:center;justify-content:center}
+.crit{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.crit span{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--linea);background:#fff;border-radius:4px;padding:7px 10px;font-size:14px}
+.crit span i{font-style:normal;color:var(--grigio)}
+.risp{margin-top:18px;font-size:15px;border-top:1px solid var(--linea);padding-top:14px}
+.risp .sc{color:var(--matita);display:block;margin-bottom:6px}
+
+/* sera */
+.sera{background:#121518;color:#E9E4DA;margin:0 -22px;padding:26px 22px 28px}
+.sera .sc{color:#8FB3BC}
+.sera h3{font-size:34px;margin:6px 0 4px}
+.sera .d{color:#A39D92;font-size:15px}
+.sera .bar{height:4px;background:#2a3035;border-radius:2px;margin:18px 0 6px;overflow:hidden}
+.sera .bar i{display:block;height:100%;width:62%;background:#E9E4DA}
+.sera .rr{display:flex;justify-content:space-between;font-size:13px;color:#A39D92;font-variant-numeric:tabular-nums}
+.sera .btn{margin-top:20px;width:100%;background:var(--paprika);color:#fff}
+.sera .dopo{margin-top:22px;padding-top:14px;border-top:1px solid #2a3035}
+.sera .dopo .t{font-weight:600}
+.piede{padding:36px 22px 60px;font-size:12px;color:var(--grigio)}
+.piede li{margin:0 0 4px 16px}
+.piede a{color:var(--danubio)}
+@media (prefers-reduced-motion:no-preference){.tema{transition:opacity .2s}}
+</style>
+</head>
+<body>
+
+<div class="testa">
+ <h1>Tavola di stile</h1>
+ <p>Come apparirà l'app. Dati di esempio, nessun tasto porta altrove: qui si giudica solo l'aspetto.</p>
+</div>
+
+<!-- 1. Cartolina -->
+<section>
+ <div class="cart">
+  <img src="foto/parlamento.jpg" alt="Il Parlamento sul Danubio">
+  <div class="su">
+   <div class="sc">15 – 20 dicembre</div>
+   <h1>Budapest</h1>
+   <div class="cd">si parte tra <b class="num">2</b> giorni</div>
+  </div>
+  <span class="credit" data-cr="parlamento"></span>
+ </div>
+ <div class="passo">
+  <span class="sc mute">Il prossimo passo · martedì 15</span>
+  <h3>La partenza</h3>
+  <div class="tl">
+   <div class="r"><div class="h">06:10</div><div class="c"><div class="t">Treno per Bari Centrale</div><div class="d">1 h 40 · biglietto pronto</div></div></div>
+   <div class="r"><div class="h">08:20</div><div class="c"><div class="t">Treno per l'aeroporto</div><div class="d">20 min · ogni mezz'ora</div></div></div>
+   <div class="r"><div class="h">10:50</div><div class="c"><div class="t">Volo Bari → Budapest</div><div class="d">arrivo alle 12:40</div></div></div>
+   <div class="r"><div class="h">13:20</div><div class="c"><div class="t">Bus 100E fino a Deák tér</div><div class="d">40 min · 2.200 Ft a testa</div></div></div>
+  </div>
+ </div>
+</section>
+
+<hr class="rule">
+
+<!-- 2. Caratteri -->
+<section class="sec">
+ <span class="sc">Caratteri</span>
+ <h2>Due voci</h2>
+ <p class="intro">Un carattere con grazie per i titoli, che dà il tono da rivista. Uno senza grazie per tutto il resto, chiaro anche in strada.</p>
+ <div class="spec">
+  <div class="a">Terme Széchenyi</div>
+  <div class="b">Le vasche all'aperto restano calde anche con la neve. Il momento migliore è la mattina presto, prima dei gruppi.</div>
+  <div class="tab"><span>10:00</span><span>Mercato centrale</span><span>1 h 30</span><span>12:15</span><span>Pranzo</span><span>45 min</span><span>15:00</span><span>Terme Gellért</span><span>2 h 30</span></div>
+ </div>
+</section>
+
+<hr class="rule">
+
+<!-- 3. Colori -->
+<section class="sec">
+ <span class="sc">Colori</span>
+ <h2>Carta, inchiostro, Danubio</h2>
+ <p class="intro">Fondo caldo e testo scuro. Il blu della città per i dettagli. Il rosso paprika solo per l'azione principale e per ciò che è urgente.</p>
+ <div class="sw">
+  <div style="background:var(--carta);border:1px solid var(--linea)"><b>Carta</b>fondo</div>
+  <div style="background:var(--inchiostro);color:var(--carta)"><b>Inchiostro</b>testo, confermato</div>
+  <div style="background:var(--danubio);color:#fff"><b>Danubio</b>città, mappa</div>
+  <div style="background:var(--paprika);color:#fff"><b>Paprika</b>solo azione e urgenze</div>
+ </div>
+ <div class="giorni">
+  <div><i style="background:var(--g1)">1</i>mar</div><div><i style="background:var(--g2)">2</i>mer</div><div><i style="background:var(--g3)">3</i>gio</div>
+  <div><i style="background:var(--g4)">4</i>ven</div><div><i style="background:var(--g5)">5</i>sab</div><div><i style="background:var(--g6)">6</i>dom</div>
+ </div>
+ <p class="legenda" style="margin-top:10px">Un colore per giorno, sempre con il numero accanto: si distinguono anche senza colori.</p>
+</section>
+
+<hr class="rule">
+
+<!-- 4. Matita e penna -->
+<section class="sec">
+ <span class="sc">Matita e penna</span>
+ <h2>Proposto o deciso</h2>
+ <p class="intro">Quello che propone un assistente è a matita. Quello che avete confermato è a penna. Non servono altre etichette.</p>
+ <div class="mp">
+  <div class="tappa matita">
+   <div class="sc firma">Organizzatore · proposta</div>
+   <div class="riga"><div class="h">19:00</div><div><div class="t">Crociera serale sul Danubio</div><div class="d">1 h · 15 € · parte a 9 minuti dall'alloggio. La sera del 16 non piove.</div></div></div>
+   <div class="az"><button class="btn sec2" data-ok>Mettila nel piano</button><button class="btn testo">No</button></div>
+  </div>
+  <div class="tappa">
+   <div class="riga"><div class="h">15:00</div><div><div class="t">Terme Gellért</div><div class="d">2 h 30 · biglietto pronto</div></div></div>
+  </div>
+ </div>
+</section>
+
+<hr class="rule">
+
+<!-- 5. Rivista -->
+<section class="sec">
+ <span class="sc">Esplora · la rivista</span>
+ <h2>Raccontare la città</h2>
+ <p class="intro">L'Esploratore apre con un racconto breve, poi i temi. Ogni vostra reazione cambia ciò che viene dopo.</p>
+ <div class="riv">
+  <div class="ap"><img src="foto/natale.jpg" alt="Mercatino di Natale"><span class="credit" data-cr="natale"></span></div>
+  <div class="testo">
+   <span class="sc" style="color:var(--danubio)">Budapest in cinque minuti</span>
+   <h3 style="margin-top:6px">Due città e un fiume</h3>
+   <p class="lede">Buda sulle colline, tranquilla e antica; Pest in pianura, viva fino a tardi. A dicembre fa buio verso le quattro: le giornate si giocano al mattino, le sere tra terme, mercatini e cene al caldo.</p>
+  </div>
+  <div class="zone">
+   <div><b>Belváros</b><span>Il centro: vie dello shopping, il Danubio a due passi. Comodo, turistico.</span></div>
+   <div><b>Quartiere VII</b><span>Ex quartiere ebraico, locali e bar nei cortili. Centrale e vivo: comodo per dormire.</span></div>
+   <div><b>Castello</b><span>Buda alta: viste, chiese, vie in salita. Meglio di giorno.</span></div>
+  </div>
+  <div class="temi" id="temi">
+   <div class="tema"><div class="f"><img src="foto/szechenyi.jpg" alt=""><span class="credit" data-cr="szechenyi"></span></div><h4>Terme</h4><p>Acqua a 38 gradi all'aperto, anche a dicembre.</p><div class="sn"><button data-si>Ci interessa</button><button data-no>No</button></div></div>
+   <div class="tema"><div class="f"><img src="foto/mercato.jpg" alt=""><span class="credit" data-cr="mercato"></span></div><h4>Mercati e cibo</h4><p>Paprika, salumi e lángos al piano di sopra.</p><div class="sn"><button data-si>Ci interessa</button><button data-no>No</button></div></div>
+   <div class="tema"><div class="f"><img src="foto/bastione.jpg" alt="" style="object-position:28% 50%"><span class="credit" data-cr="bastione"></span></div><h4>Viste dall'alto</h4><p>Il Bastione al tramonto, alle 16.</p><div class="sn"><button data-si>Ci interessa</button><button data-no>No</button></div></div>
+  </div>
+ </div>
+</section>
+
+<hr class="rule">
+
+<!-- 6. Scheda luogo -->
+<section class="sec">
+ <span class="sc">Scheda luogo</span>
+ <h2>Una foto, un perché, tre fatti</h2>
+ <p class="intro">Ogni luogo si presenta sempre allo stesso modo, ovunque compaia.</p>
+ <div class="luogo">
+  <div class="f"><img src="foto/gellert.jpg" alt=""></div>
+  <div>
+   <h4>Terme Gellért</h4>
+   <p class="perche">Le più belle da vedere: vasche liberty sotto vetrate colorate.</p>
+   <div class="fatti"><span><b>12 min</b> a piedi</span><span><b>29 €</b> a testa</span><span>aperte <b>fino alle 20</b></span></div>
+  </div>
+ </div>
+ <p class="credit dark" data-cr="gellert"></p>
+</section>
+
+<hr class="rule">
+
+<!-- 7. Taccuino -->
+<section class="sec">
+ <span class="sc">Itinerario · il taccuino</span>
+ <h2>Un giorno alla volta</h2>
+ <p class="intro">Fasce, orari solo dove servono, spostamenti in mezzo, meteo in alto. Il perché del giorno in fondo.</p>
+ <div class="giornotesta"><div><span class="sc" style="color:var(--g3)">Giorno 3 · giovedì 17</span><h3>Mercato e terme</h3></div><div class="meteo num">2° · nuvoloso<br>pioggia dalle 18</div></div>
+ <div class="fascia"><span class="sc">Mattina</span>
+  <div class="tp"><div class="h">10:00</div><div><div class="t">Mercato centrale</div><div class="d">1 h 30 · cibo tipico e souvenir</div></div></div>
+ </div>
+ <div class="spost"><span></span><span>8 min a piedi</span></div>
+ <div class="fascia"><span class="sc">Pomeriggio</span>
+  <div class="tp libero"><div class="h">12:30</div><div><div class="t">Pranzo, da decidere sul posto</div></div></div>
+  <div class="spost"><span></span><span>a piedi sul ponte della Libertà · 12 min</span></div>
+  <div class="tp"><div class="h">15:00</div><div><div class="t">Terme Gellért</div><div class="d">2 h 30 · al chiuso</div></div></div>
+ </div>
+ <div class="fascia"><span class="sc">Sera</span>
+  <div class="tp libero"><div class="h">19:30</div><div><div class="t">Cena libera</div></div></div>
+ </div>
+ <div class="perche-g"><span class="sc">Organizzatore · perché così</span>Due luoghi ai capi dello stesso ponte, si passa a piedi. Le terme, al chiuso, nel pomeriggio: la sera è prevista pioggia.</div>
+</section>
+
+<hr class="rule">
+
+<!-- 8. Mappa -->
+<section class="sec">
+ <span class="sc">Mappa</span>
+ <h2>Gli stessi colori</h2>
+ <p class="intro">Base chiara, il Danubio nel blu della città, il percorso del giorno nel suo colore. Il luogo scelto mostra la foto.</p>
+ <div class="mappa" id="mappa"></div>
+ <p class="mapnote">Le scritte sulla mappa usano il carattere del servizio mappe, non quello dell'app.</p>
+</section>
+
+<hr class="rule">
+
+<!-- 9. Avviso -->
+<section class="sec">
+ <span class="sc">Avviso</span>
+ <h2>Sempre con un'azione</h2>
+ <p class="intro">La Sentinella non si limita a segnalare: dice cosa fare.</p>
+ <div class="avviso">
+  <div class="sc firma">Sentinella · oggi 08:00</div>
+  <div class="t">Venerdì sera piove</div>
+  <div class="d">Il Bastione al tramonto è all'aperto. Sabato è sereno.</div>
+  <div class="az"><button class="btn sec2" style="min-height:42px;font-size:15px">Sposta a sabato</button><button class="btn testo">Lascia così</button></div>
+ </div>
+</section>
+
+<hr class="rule">
+
+<!-- 10. Cerca -->
+<section class="sec">
+ <span class="sc">Cerca · lo strumento</span>
+ <h2>Si chiede come si parla</h2>
+ <p class="intro">Una barra sola: per trovare posti o per fare una domanda. I criteri capiti restano visibili e si tolgono con un tocco.</p>
+ <div class="barra"><span>qualcosa di caldo e veloce, siamo stanchi</span><span class="vai" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div>
+ <div class="crit"><span>aperto adesso <i>×</i></span><span>entro 10 min <i>×</i></span><span>fino a 15 € <i>×</i></span><span>niente ungherese, ieri già fatto <i>×</i></span></div>
+ <div class="risp"><span class="sc">Cercatore</span>Ho trovato 23 posti aperti. Vi mostro prima i 6 dove si mangia in meno di mezz'ora.</div>
+</section>
+
+<hr class="rule">
+
+<!-- 11. Sera -->
+<section class="sec">
+ <span class="sc">Dopo il tramonto</span>
+ <h2>La versione sera</h2>
+ <p class="intro">Quando a Budapest fa buio l'app si scurisce da sola: meno luce negli occhi, più leggibile in strada.</p>
+ <div class="sera">
+  <span class="sc">Adesso · giovedì 17 · 17:40</span>
+  <h3>Terme Gellért</h3>
+  <div class="d">Uscita prevista alle 17:30. Siete un po' oltre.</div>
+  <div class="bar"><i></i></div>
+  <div class="rr"><span>15:00</span><span>cena libera dalle 19:30</span></div>
+  <button class="btn">Cerca dove cenare</button>
+  <div class="dopo"><span class="sc">Poi</span><div class="t" style="margin-top:4px">Rientro in alloggio · 22 min in tram</div></div>
+ </div>
+</section>
+
+<footer class="piede">
+ <b>Foto</b> da Wikimedia Commons, con licenze libere:
+ <ul id="crediti" style="margin-top:6px"></ul>
+ <p style="margin-top:10px">Mappa: OpenFreeMap, dati © OpenStreetMap.</p>
+</footer>
+
+<script src="../prototipo/lib/maplibre-gl.js"></script>
+<script>
+const CR = {"parlamento": {"a": "Godot13", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:HUN-2015-Budapest-Hungarian_Parliament_%28Budapest%29_2015-02.jpg"}, "natale": {"a": "Karl Gruber", "l": "CC BY-SA 3.0 at", "p": "https://commons.wikimedia.org/wiki/File:Weihnachtsmarkt_vor_der_St._Stephans_Basilika%2C_2013_Budapest_6389.jpg"}, "szechenyi": {"a": "Robot8A", "l": "CC BY-SA 4.0", "p": "https://commons.wikimedia.org/wiki/File:Sz%C3%A9chenyi_thermal_bath%2C_pool%2C_Budapest_12_55_44_917000.jpg"}, "mercato": {"a": "Erudy", "l": "Public domain", "p": "https://commons.wikimedia.org/wiki/File:Light_streaming_into_the_interior_of_Budapest_Great_Market_Hall%2C_Winter_2010.jpg"}, "bastione": {"a": "Perituss", "l": "CC0", "p": "https://commons.wikimedia.org/wiki/File:Fisherman%27s_Bastion_2014.jpg"}, "gellert": {"a": "HartOve", "l": "CC BY 4.0", "p": "https://commons.wikimedia.org/wiki/File:Gellert_baths_lobby_2024.jpg"}};
+document.querySelectorAll('[data-cr]').forEach(e=>{const c=CR[e.dataset.cr];if(c)e.textContent='Foto: '+c.a});
+const ul=document.getElementById('crediti');
+Object.entries(CR).forEach(([k,c])=>{const li=document.createElement('li');li.innerHTML=`${c.a}, <a href="${c.p}" target="_blank" rel="noopener">${c.l}</a>`;ul.append(li)});
+
+// temi: ci interessa / no
+document.getElementById('temi').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=b.closest('.tema');
+ t.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');t.classList.toggle('no',b.hasAttribute('data-no'))});
+// matita -> penna
+document.querySelector('[data-ok]').addEventListener('click',e=>{const t=e.target.closest('.tappa');t.classList.remove('matita');t.querySelector('.firma').remove();t.querySelector('.az').remove()});
+
+// mappa
+const C={carta:'#F6F3EE',carta2:'#ECE7DF',acqua:'#9FBFC6',edifici:'#E6E0D6',strade:'#FFFFFF',parchi:'#E3E6D8',g3:'#5E7D3A'};
+async function stile(){
+ const s=await (await fetch('https://tiles.openfreemap.org/styles/positron')).json();
+ for(const l of s.layers){const p=l.paint||(l.paint={});
+  if(l.id==='background')p['background-color']=C.carta;
+  else if(l.id==='water')p['fill-color']=C.acqua;
+  else if(l.id==='waterway')p['line-color']=C.acqua;
+  else if(l.id==='park'||l.id==='landcover_wood')p['fill-color']=C.parchi;
+  else if(l.id==='landuse_residential')p['fill-color']=C.carta2;
+  else if(l.id==='building'){p['fill-color']=C.edifici;p['fill-outline-color']='#DDD5C8'}
+  else if(l.id.startsWith('water_name'))p['text-color']='#1F4E5A';
+  else if(l.type==='symbol'&&p['text-color'])p['text-color']='#5f5a52';
+ }
+ return s}
+(async()=>{
+ const el=document.getElementById('mappa');
+ if(!window.maplibregl){el.textContent='Mappa non disponibile';return}
+ const m=new maplibregl.Map({container:el,style:await stile(),center:[19.058,47.489],zoom:14.2,attributionControl:{compact:true},dragRotate:false,pitchWithRotate:false,cooperativeGestures:true});
+ m.touchZoomRotate.disableRotation();
+ const P=[[19.0587,47.4870,'Mercato centrale'],[19.0508,47.4836,'Terme Gellért']];
+ const casa=[19.0600,47.4990];
+ const mk=(ll,html,cls)=>{const e=document.createElement('div');e.className='mk '+cls;e.innerHTML=html;new maplibregl.Marker({element:e}).setLngLat(ll).addTo(m);return e};
+ m.on('load',()=>{
+  m.addSource('r',{type:'geojson',data:{type:'Feature',geometry:{type:'LineString',coordinates:[casa,[19.0563,47.4978],[19.0603,47.4935],[19.0612,47.4895],[19.0597,47.4878],P[0].slice(0,2),[19.0556,47.4856],[19.0521,47.4838],P[1].slice(0,2)]}}});
+  m.addLayer({id:'r',type:'line',source:'r',paint:{'line-color':C.g3,'line-width':4,'line-dasharray':[1.5,1.2]},layout:{'line-cap':'round','line-join':'round'}});
+  mk(casa,'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><path d="M4 11l8-7 8 7v9H4z"/></svg>','casa');
+  const a=mk(P[0].slice(0,2),'1','');a.style.background=C.g3;
+  mk(P[1].slice(0,2),'<img src="foto/gellert.jpg" alt="">','sel').style.borderColor=C.g3;
+  m.fitBounds([[19.049,47.482],[19.067,47.5],],{padding:40,duration:0});
+ });
+})();
+</script>
+</body>
+</html>
