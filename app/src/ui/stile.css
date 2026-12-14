@@ -21,7 +21,7 @@
 html { background: var(--bg); transition: background .25s }
 body { font: 400 16px/1.45 'Geist Variable', Geist, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; color: var(--tx); background: var(--bg);
   -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent }
-button, input { font: inherit; color: inherit }
+button, input, textarea, select { font: inherit; color: inherit }
 a { color: inherit }
 button { background: none; border: 0; cursor: pointer }
 svg { display: block }
@@ -217,3 +217,109 @@ label.btn { cursor: pointer }
 .nascosto { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0 0 0 0) }
 label.btn:focus-within { outline: 2px solid var(--tx); outline-offset: 2px }
 label.btn { position: relative }
+
+/* ---- fetta 2: Prepara ---- */
+:root, .A { --g1:#2F62F5; --g2:#E2572B; --g3:#16936B; --g4:#8A4FD6; --g5:#C98A00; --g6:#0F8FA6 }
+.B { --g1:#86B6FF; --g2:#FF8A5C; --g3:#5FD3A4; --g4:#C3A0FF; --g5:#FFD166; --g6:#5CD0E6 }
+.tappe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 0; background: var(--sf2); border-radius: 14px; padding: 4px }
+.tappe a { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 48px; justify-content: center; border-radius: 11px; font-size: 12px; font-weight: 600; color: var(--mu); text-decoration: none }
+.tappe a .n { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; border: 1.5px solid currentColor }
+.tappe a.fatta .n { background: var(--cons); border-color: var(--cons); color: #fff }
+.B .tappe a.fatta .n { color: #0B0D11 }
+.tappe a[aria-current='step'] { background: var(--card); color: var(--tx); box-shadow: 0 1px 3px rgba(0,0,0,.12) }
+.mappa { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--ln); background: var(--sf2) }
+.mappa-err { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--mu) }
+.mappa .maplibregl-ctrl-attrib { font-size: 10px }
+.mk { width: 26px; height: 26px; border-radius: 50%; background: var(--cons); color: #fff; font: 700 12px/26px 'Geist Variable', sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); padding: 0 }
+.B .mk { border-color: #0B0D11; color: #0B0D11 }
+.mk.casa { width: 32px; height: 32px; border-radius: 10px; background: var(--tx); color: var(--bg); display: grid; place-items: center }
+.mappa-link { display: block; position: relative; margin-top: 14px; text-decoration: none }
+.mappa-link .apri { position: absolute; right: 10px; bottom: 10px; background: var(--card); border: 1px solid var(--ln); border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 600; box-shadow: var(--sh) }
+.mfull { position: fixed; inset: 0; z-index: 30; background: var(--bg) }
+.mfull .mappa { position: absolute; inset: 0; border-radius: 0; border: 0; height: 100% !important }
+.mfull-barra { position: absolute; z-index: 2; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; display: flex; gap: 10px; align-items: center }
+.mfull-barra .tondo { text-decoration: none; font-size: 18px }
+.mfull-tit { background: var(--card); border: 1px solid var(--ln); border-radius: 14px; padding: 6px 12px; box-shadow: var(--sh); display: flex; flex-direction: column; line-height: 1.2 }
+.mfull-tit span { font-size: 12px; color: var(--mu) }
+.leg2 { position: absolute; z-index: 2; left: 12px; bottom: calc(env(safe-area-inset-bottom) + 14px); background: var(--card); border: 1px solid var(--ln); border-radius: 12px; padding: 8px 12px; display: flex; gap: 14px; font-size: 12px; font-weight: 600; flex-wrap: wrap; max-width: calc(100% - 24px) }
+.leg2 i { display: inline-block; width: 22px; margin-right: 6px; vertical-align: middle }
+.trovato { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--ln) }
+.luogo { padding: 12px }
+.luogo .testa { width: 100%; text-align: left; align-items: flex-start }
+.mini { flex: none; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; background: var(--sf2) }
+.mini.vuota { display: grid; place-items: center; font-weight: 800; font-size: 20px; color: var(--cons); background: var(--consBg) }
+.fonte { font-size: 12px; color: var(--warn); margin-top: 3px; font-weight: 600 }
+.fonte.ok { color: var(--ok) }
+.dettagli { border-top: 1px solid var(--ln); margin-top: 12px; padding-top: 12px }
+.chip[aria-pressed='true'] { background: var(--tx); color: var(--bg) }
+.chip.fermo { min-height: 32px; font-weight: 500; font-size: 13px }
+.chip:disabled { opacity: .4 }
+.scartati { margin-top: 12px; font-size: 14px; color: var(--mu) }
+.scartati summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600 }
+.idea { padding: 6px 0; border-bottom: 1px solid var(--ln) }
+.meteo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 14px; background: var(--card); border: 1px solid var(--ln); border-radius: 16px; padding: 10px 6px 8px; box-shadow: var(--sh) }
+.meteo > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px }
+.meteo .gg { color: var(--mu); font-weight: 600 }
+.meteo b { font-size: 20px; line-height: 1.2 }
+.fonte-meteo { grid-column: 1 / -1; font-size: 11px; color: var(--mu); text-align: center; margin-top: 4px }
+.lavoro { margin-top: 14px; display: grid; gap: 10px; font-size: 15px }
+.lavoro div { display: flex; gap: 10px; color: var(--mu) }
+.lavoro div span { width: 18px; text-align: center; font-weight: 700 }
+.lavoro .fatto { color: var(--tx) } .lavoro .fatto span { color: var(--ok) }
+.lavoro .ora { color: var(--tx); font-weight: 600 }
+.gruppo .chips { margin-top: 6px }
+.domanda { font-size: 26px; margin-top: 16px; letter-spacing: -.03em }
+.perche { font-size: 14px; color: var(--mu); margin: 8px 0 16px; line-height: 1.45 }
+.opz.multi .pall { border-radius: 6px }
+.opz.multi[aria-checked='true'] .pall::after { border-radius: 2px }
+.capito { text-decoration: none; align-items: center }
+.note { padding-left: 18px; display: grid; gap: 6px }
+.note li.grave { color: var(--warn); font-weight: 600 }
+.covers { display: grid; gap: 12px; margin-top: 14px }
+.cover { position: relative; display: block; height: 156px; border-radius: 20px; overflow: hidden; color: #fff; text-decoration: none; background: #24384f }
+.cover img, .cover-fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.cover-fondo { background: radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--gc) 75%, #fff) 0%, transparent 60%), linear-gradient(160deg, color-mix(in srgb, var(--gc) 80%, #000) 0%, #141a22 100%) }
+.cover .sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,14,.05) 20%, rgba(8,10,14,.78) 100%) }
+.cover .band { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--gc) }
+.cover .tx { position: absolute; left: 20px; right: 16px; bottom: 14px }
+.cover .dd { display: flex; align-items: baseline; gap: 10px }
+.cover .dd b { font-size: 34px; font-weight: 800; letter-spacing: -.05em; line-height: .9 }
+.cover .dd span { font-size: 13px; font-weight: 600; opacity: .9; text-transform: uppercase; letter-spacing: .06em }
+.cover .tt { font-size: 20px; font-weight: 700; letter-spacing: -.025em; margin-top: 4px }
+.cover .sub { font-size: 13px; opacity: .85; margin-top: 2px }
+.cover .mt { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end }
+.cover .mt span { background: rgba(10,12,16,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 99px }
+.cover .mt span.att { background: #B54708 }
+.cambia .cr { display: flex; gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--ln); font-size: 15px }
+.cambia .cr:first-of-type { border-top: 0 }
+.cambia .g { flex: none; width: 50px; font-size: 12px; font-weight: 700; color: var(--mu); text-transform: uppercase }
+.cambia .via { color: var(--warn); font-weight: 600; font-size: 13px }
+.cambia .add { color: var(--ok); font-weight: 700 }
+.cambia s { color: var(--mu) }
+.giorno-testa { padding: calc(env(safe-area-inset-top) + 12px) 0 4px }
+.giorno-testa .tondo { text-decoration: none; font-size: 22px; flex: none }
+.giorni-nav { display: flex; gap: 6px; overflow-x: auto; margin: 12px -16px 0; padding: 0 16px 4px; scrollbar-width: none }
+.giorni-nav a { flex: none; min-height: 44px; padding: 0 12px; display: flex; align-items: center; border-radius: 99px; font-size: 13px; font-weight: 600; text-decoration: none; background: var(--card); border: 1px solid var(--ln); color: var(--mu) }
+.giorni-nav a[aria-current='page'] { background: var(--gc); border-color: var(--gc); color: #fff }
+.B .giorni-nav a[aria-current='page'] { color: #0B0D11 }
+.piano-giorno { margin-top: 14px; padding: 8px 14px 14px }
+.rp { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; position: relative }
+.rp .ora { flex: none; width: 44px; font-size: 14px; font-weight: 700; padding-top: 1px }
+.rp .pt { flex: none; width: 24px; display: grid; place-items: center; color: var(--mu) }
+.rp .pt svg { width: 18px; height: 18px; color: var(--tx) }
+.rp .pt.n { height: 24px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700 }
+.B .rp .pt.n { color: #0B0D11 }
+.rp .pt.linea { align-self: stretch; border-left: 3px dotted; width: 0; margin: 0 10.5px; min-height: 22px }
+.rp.spost { padding: 2px 0 }
+.rp.spost .t2 { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center }
+.linea-tag { display: inline-block; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 5px }
+.fonte-sp { font-size: 11px; color: var(--mu); border: 1px solid var(--ln); border-radius: 99px; padding: 0 6px }
+.rp .corpo { text-align: left; min-height: 44px }
+.rp.voce.aperta .corpo .t1 { text-decoration: underline }
+.rp .avviso { padding-top: 4px; font-size: 13px }
+.azioni { background: var(--sf2); border-radius: 14px; padding: 12px; margin: 2px 0 8px 54px }
+.azioni .chip { background: var(--card); border: 1px solid var(--ln) }
+.azioni .riga { flex-wrap: wrap }
+
+/* sopra le schede in basso, il fondo con i pulsanti non deve finire sotto */
+main:not(.senza-schede) .fondo { bottom: calc(66px + env(safe-area-inset-bottom)) }

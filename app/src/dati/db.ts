@@ -12,6 +12,8 @@ export interface Impostazioni {
   livello: Livello;
   chiave?: string; // classe "mai": non va all'AI come dato, non va nel repository
   chiaveEsito?: { esito: EsitoChiave; quando: string };
+  chiaveGoogle?: string; // classe "mai": serve per luoghi e percorsi, non va all'AI
+  chiaveGoogleEsito?: { esito: EsitoChiave; quando: string };
   tettoMeseDollari: number;
   cambio: Cambio;
 }
@@ -24,7 +26,7 @@ export const PREDEFINITE: Impostazioni = {
 };
 
 const NOME = 'viaggio';
-const VERSIONE = 2;
+const VERSIONE = 3;
 
 let db: Promise<IDBPDatabase> | null = null;
 function apri() {
@@ -40,6 +42,15 @@ function apri() {
         d.createObjectStore('viaggio');
         d.createObjectStore('prenotazioni', { keyPath: 'id' });
         d.createObjectStore('tratte', { keyPath: 'id' });
+      }
+      // versione 3 (fetta 2): parco dei luoghi, idee, piano, storico delle modifiche, memoria dei servizi, foto
+      if (vecchia < 3) {
+        d.createObjectStore('luoghi', { keyPath: 'id' });
+        d.createObjectStore('idee', { keyPath: 'id' });
+        d.createObjectStore('piano');
+        d.createObjectStore('modifiche', { autoIncrement: true });
+        d.createObjectStore('memoria');
+        d.createObjectStore('foto');
       }
     },
     // un'altra scheda aperta con la versione vecchia blocca l'aggiornamento: lo diciamo invece di restare bianchi
@@ -106,9 +117,57 @@ export async function salvaTratta(t: Tratta): Promise<void> {
 export async function togliTratta(id: string): Promise<void> {
   await (await apri()).delete('tratte', id);
 }
-/** Cancella il viaggio con prenotazioni e tratte (le impostazioni restano). */
+/** Cancella il viaggio con tutto ciò che gli appartiene (le impostazioni restano). */
 export async function eliminaViaggio(): Promise<void> {
   const d = await apri();
-  const tx = d.transaction(['viaggio', 'prenotazioni', 'tratte'], 'readwrite');
-  await Promise.all([tx.objectStore('viaggio').clear(), tx.objectStore('prenotazioni').clear(), tx.objectStore('tratte').clear(), tx.done]);
+  const negozi = ['viaggio', 'prenotazioni', 'tratte', 'luoghi', 'idee', 'piano', 'modifiche', 'memoria', 'foto'] as const;
+  const tx = d.transaction([...negozi], 'readwrite');
+  await Promise.all([...negozi.map((n) => tx.objectStore(n).clear()), tx.done]);
+}
+
+// ---- Prepara (fetta 2) ----
+import type { Luogo, Idea, Piano } from '../motore/piano';
+
+export interface Modifica { quando: string; testo: string; da: 'voi' | 'consulente' }
+
+export async function leggiLuoghi(): Promise<Luogo[]> {
+  return (await (await apri()).getAll('luoghi')) as Luogo[];
+}
+export async function salvaLuogo(l: Luogo): Promise<void> {
+  await (await apri()).put('luoghi', l);
+}
+export async function leggiIdee(): Promise<Idea[]> {
+  return (await (await apri()).getAll('idee')) as Idea[];
+}
+export async function salvaIdea(i: Idea): Promise<void> {
+  await (await apri()).put('idee', i);
+}
+export async function togliIdea(id: string): Promise<void> {
+  await (await apri()).delete('idee', id);
+}
+export async function leggiPiano(): Promise<Piano | null> {
+  return ((await (await apri()).get('piano', 'corrente')) as Piano | undefined) ?? null;
+}
+/** Il piano si salva solo insieme alla riga dello storico: ogni modifica ha la sua ora e il suo perché. */
+export async function salvaPiano(p: Piano, m: Omit<Modifica, 'quando'>): Promise<void> {
+  const d = await apri();
+  const tx = d.transaction(['piano', 'modifiche'], 'readwrite');
+  const quando = new Date().toISOString();
+  await Promise.all([tx.objectStore('piano').put({ ...p, aggiornato: quando }, 'corrente'), tx.objectStore('modifiche').add({ ...m, quando }), tx.done]);
+}
+export async function leggiModifiche(): Promise<Modifica[]> {
+  return (await (await apri()).getAll('modifiche')) as Modifica[];
+}
+/** Memoria dei servizi (percorsi, meteo, ricerche): valore e momento in cui è stato preso. */
+export async function ricorda<T>(chiave: string): Promise<{ valore: T; quando: string } | null> {
+  return ((await (await apri()).get('memoria', chiave)) as { valore: T; quando: string } | undefined) ?? null;
+}
+export async function memorizza<T>(chiave: string, valore: T): Promise<void> {
+  await (await apri()).put('memoria', { valore, quando: new Date().toISOString() }, chiave);
+}
+export async function leggiFoto(id: string): Promise<Blob | null> {
+  return ((await (await apri()).get('foto', id)) as Blob | undefined) ?? null;
+}
+export async function salvaFoto(id: string, b: Blob): Promise<void> {
+  await (await apri()).put('foto', b, id);
 }

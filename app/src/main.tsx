@@ -3,7 +3,8 @@ import { useEffect, useState } from 'preact/hooks';
 import '@fontsource-variable/geist';
 import './ui/stile.css';
 import { Icone } from './ui/icone';
-import { Prepara, Cerca, Strumenti } from './schermate/aree';
+import { Cerca, Strumenti } from './schermate/aree';
+import { Prepara } from './schermate/prepara';
 import { Adesso, Benvenuto } from './schermate/adesso';
 import { Crea, PASSI } from './schermate/crea';
 import { Impostazioni as SchermataImpostazioni, type Installa } from './schermate/impostazioni';
@@ -36,6 +37,7 @@ function App() {
   const [daDove, setDaDove] = useState<Rotta>('adesso');
   const [rotta, setRotta] = useState<Rotta>(rottaDaHash());
   const [passo, setPasso] = useState(passoDaHash());
+  const [hash, setHash] = useState(location.hash);
   const [dati, setDati] = useState<Omit<Dati, 'ricarica'> | null>(null);
   const ricarica = async () => {
     const [viaggio, prenotazioni, tratte] = await Promise.all([leggiViaggio(), leggiPrenotazioni(), leggiTratte()]);
@@ -61,9 +63,9 @@ function App() {
   }, []);
   useEffect(() => { if (rotta !== 'impostazioni') setDaDove(rotta); }, [rotta]);
   const [hashCompleto, setHashCompleto] = useState(location.hash);
-  useEffect(() => { if (rotta !== 'impostazioni') setHashCompleto(location.hash || '#/adesso'); }, [rotta, passo]);
+  useEffect(() => { if (rotta !== 'impostazioni') setHashCompleto(location.hash || '#/adesso'); }, [rotta, passo, hash]);
   useEffect(() => {
-    const f = () => { setRotta(rottaDaHash()); setPasso(passoDaHash()); scrollTo(0, 0); };
+    const f = () => { setRotta(rottaDaHash()); setPasso(passoDaHash()); setHash(location.hash); scrollTo(0, 0); };
     addEventListener('hashchange', f);
     const t = setInterval(() => battito((n) => n + 1), 60_000); // il tema automatico si ricontrolla ogni minuto
     const ev = (e: Event) => { e.preventDefault(); setInstalla((i) => ({ ...i, evento: e as unknown as Installa['evento'] })); };
@@ -90,12 +92,14 @@ function App() {
   const area = AREE.find((a) => a.id === rotta);
   if (rotta === 'adesso' && !dati.viaggio) return <Benvenuto />;
   const cartolina = rotta === 'adesso' && !!dati.viaggio;
+  const giornoPrep = rotta === 'prepara' && hash.includes('/giorno/'); // il giorno ha la sua testata
+  const mappaPiena = giornoPrep && hash.endsWith('/mappa');
   const titolo = rotta === 'crea' ? (dati.viaggio ? 'Il viaggio' : 'Nuovo viaggio') : area ? area.nome : 'Impostazioni';
   const sub = rotta === 'crea' ? 'Si salva a ogni passo' : area ? area.sub : 'Chiave, livello, spesa, tema';
 
   return (
     <div class="app" style="position:relative">
-      {!cartolina && <header class="barra">
+      {!cartolina && !giornoPrep && <header class="barra">
         {(rotta === 'impostazioni' || rotta === 'crea') && (
           <button class="tondo" aria-label={rotta === 'crea' ? 'Chiudi' : 'Indietro'} onClick={() => { location.hash = rotta === 'crea' ? '#/adesso' : hashCompleto.startsWith('#/impostazioni') ? `#/${daDove}` : hashCompleto; }}><Icone.indietro /></button>
         )}
@@ -112,12 +116,12 @@ function App() {
         {guasto && <div class="esito warn" role="alert" style="margin:4px 2px 8px;position:relative;z-index:6"><i />{guasto}</div>}
         {rotta === 'adesso' && dati.viaggio && <Adesso dati={tutto} />}
         {rotta === 'crea' && <Crea passo={passo} dati={tutto} imp={imp} />}
-        {rotta === 'prepara' && <Prepara />}
+        {rotta === 'prepara' && <Prepara dati={tutto} imp={imp} percorso={hash} />}
         {rotta === 'cerca' && <Cerca />}
         {rotta === 'strumenti' && <Strumenti key={imp.cambio.ftPerEuro} imp={imp} onCambio={(n) => salva((i) => ({ ...i, cambio: { ftPerEuro: n, data: new Date().toISOString().slice(0, 10), fonte: 'inserito a mano' } }))} />}
         {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} dati={tutto} />}
       </main>
-      {rotta !== 'impostazioni' && rotta !== 'crea' && (
+      {rotta !== 'impostazioni' && rotta !== 'crea' && !mappaPiena && (
         <div class="schede">
           <nav aria-label="Sezioni">
             {AREE.map((a) => {

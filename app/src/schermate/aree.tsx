@@ -4,31 +4,6 @@ import { Icone } from '../ui/icone';
 import { euro, fiorini, inEuro, inFiorini, leggiNumero } from '../motore/valuta';
 import type { Impostazioni } from '../dati/db';
 
-export function Prepara() {
-  return (
-    <>
-      <div class="stato">
-        <h2>Le idee diventano un piano.</h2>
-        <p>Un giorno alla volta, con tutti gli spostamenti.</p>
-      </div>
-      <div class="etq">Chi vi aiuta</div>
-      <Assistente tipo="consulente" ruolo="organizza il viaggio con voi">
-        Raccoglierò con voi luoghi e idee, anche vaghe. Vi farò poche domande, spiegando il perché, e vi proporrò un giorno alla volta.
-        Il piano cambia solo quando lo decidete voi.
-      </Assistente>
-      <div class="etq">Quattro tappe · fetta 2</div>
-      <div class="card">
-        {[
-          ['Raccogli', 'luoghi verificati sulla mappa e idee'],
-          ['Chiarisci', 'sintesi, dubbi, cinque domande'],
-          ['Proponi', 'un giorno per copertina'],
-          ['Rivedi', 'catena completa, modifiche libere'],
-        ].map(([n, t], i) => <div class="prossimo"><span class="n">{i + 1}. {n}</span><span class="mu">{t}</span></div>)}
-      </div>
-    </>
-  );
-}
-
 export function Cerca() {
   return (
     <>

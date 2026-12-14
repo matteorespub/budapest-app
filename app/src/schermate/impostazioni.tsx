@@ -8,6 +8,53 @@ import { leggiSpese, type Impostazioni, type EsitoChiave } from '../dati/db';
 import { formaValida, verificaChiave } from '../ai/chiave';
 import type { Salva, Dati } from '../main';
 import { eliminaViaggio } from '../dati/db';
+import { verificaChiaveGoogle } from '../servizi/google';
+
+/** Chiave di Google per luoghi veri (Places) e percorsi veri (Routes). Facoltativa: senza, l'app usa stime e lo dice. */
+function ChiaveGoogle(p: { imp: Impostazioni; salva: Salva }) {
+  const { imp, salva } = p;
+  const [bozza, setBozza] = useState('');
+  const [inCorso, setInCorso] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  async function verifica(chiave: string) {
+    setInCorso(true); setMsg(null);
+    try {
+      const r = await verificaChiaveGoogle(chiave);
+      const quando = new Date().toISOString();
+      if (r.esito === 'non-valida' && imp.chiaveGoogle !== chiave) { setMsg(`${r.messaggio ?? 'Google non accetta questa chiave.'} Non l'ho salvata.`); return; }
+      salva((i) => ({ ...i, chiaveGoogle: chiave, chiaveGoogleEsito: { esito: r.esito, quando } }));
+      setBozza('');
+      setMsg(r.esito === 'verificata' ? 'Luoghi e percorsi funzionano.' : r.messaggio ?? null);
+    } finally { setInCorso(false); }
+  }
+  const e = imp.chiaveGoogleEsito;
+  return (
+    <>
+      <div class="etq">Google · luoghi e percorsi</div>
+      <div class="card">
+        {imp.chiaveGoogle ? (
+          <>
+            <div class="t1">Chiave di Google</div><div class="t2 num">…{imp.chiaveGoogle.slice(-4)}</div>
+            {e && <div class={`esito ${e.esito === 'verificata' ? 'ok' : 'warn'}`} role="status"><i />{e.esito === 'verificata' ? 'Chiave verificata' : e.esito === 'senza-rete' ? 'Non ancora verificata: nessuna rete' : 'Funziona solo in parte'}</div>}
+            {msg && <p class="nota">{msg}</p>}
+            <div class="az" style="display:flex;gap:8px;margin-top:14px">
+              <button class="pic" disabled={inCorso} onClick={() => verifica(imp.chiaveGoogle!)}>{inCorso ? 'Verifico…' : 'Verifica di nuovo'}</button>
+              <button class="pic" onClick={() => salva(({ chiaveGoogle: _c, chiaveGoogleEsito: _e, ...resto }) => resto)}>Togli la chiave</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <label class="nome" for="chiaveg">Chiave di Google (facoltativa)</label>
+            <input id="chiaveg" class="campo" type="password" autoComplete="off" spellcheck={false} placeholder="AIza…" value={bozza} onInput={(ev) => setBozza((ev.target as HTMLInputElement).value)} />
+            <p class="t2" style="margin-top:8px">Serve per posizioni, orari e foto veri dei luoghi e per i percorsi a piedi e con i mezzi. Senza, l'app usa stime e le segna come tali. Resta su questo telefono e non va mai all'AI.</p>
+            {msg && <div class="esito warn" role="alert"><i />{msg}</div>}
+            <button class="btn pri" style="margin-top:14px" disabled={bozza.trim().length < 30 || inCorso} onClick={() => verifica(bozza.trim())}>{inCorso ? 'Verifico…' : 'Salva e verifica'}</button>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
 
 const TESTO_ESITO: Record<EsitoChiave, [string, string]> = {
   verificata: ['ok', 'Chiave verificata'],
@@ -73,6 +120,8 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
           </>
         )}
       </div>
+
+      <ChiaveGoogle imp={imp} salva={salva} />
 
       <div class="etq">Livello dell'AI</div>
       <div role="radiogroup" aria-label="Livello dell'AI">
@@ -141,7 +190,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
       <div class="etq">App sul telefono</div>
       <div class="card"><InstallaRiga i={p.installa} /></div>
 
-      <p class="piede">In arrivo: telefoni collegati e diario d'uso (fetta 5), preferenze imparate (fetta 2).<br />Viaggio · fetta 1, anteprima.</p>
+      <p class="piede">In arrivo: telefoni collegati e diario d'uso (fetta 5), preferenze imparate (fetta 2).<br />Viaggio · fetta 2, anteprima.</p>
     </>
   );
 }

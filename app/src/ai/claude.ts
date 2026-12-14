@@ -16,6 +16,8 @@ export async function client(chiave: string): Promise<Anthropic> {
 export async function chiediJSON<T>(o: {
   chiave: string; livello: Livello; compito: Compito; sistema: string;
   contenuto: Anthropic.ContentBlockParam[]; schema: Record<string, unknown>; maxToken?: number;
+  /** risposte lunghe (il Consulente): si riceve a flusso, così la richiesta non scade */
+  flusso?: boolean;
 }): Promise<T> {
   if (!navigator.onLine) throw new ErroreAI('rete', 'Nessuna rete.');
   const { modello, sforzo } = sceltaPer(o.compito, o.livello);
@@ -23,11 +25,12 @@ export async function chiediJSON<T>(o: {
   const c = await client(o.chiave);
   let r: Anthropic.Message;
   try {
-    r = await c.messages.create({
+    const corpo = {
       model: modello, max_tokens: o.maxToken ?? 8000, system: o.sistema,
-      messages: [{ role: 'user', content: o.contenuto }],
-      output_config: { effort: sforzo, format: { type: 'json_schema', schema: o.schema } },
-    });
+      messages: [{ role: 'user' as const, content: o.contenuto }],
+      output_config: { effort: sforzo, format: { type: 'json_schema' as const, schema: o.schema } },
+    };
+    r = o.flusso ? await c.messages.stream(corpo, { timeout: 600_000 }).finalMessage() : await c.messages.create(corpo);
   } catch (e) {
     if (e instanceof sdk.AuthenticationError || e instanceof sdk.PermissionDeniedError) throw new ErroreAI('chiave', 'Claude non accetta la chiave.');
     if (e instanceof sdk.APIConnectionError) throw new ErroreAI('rete', 'Claude non è raggiungibile.');
