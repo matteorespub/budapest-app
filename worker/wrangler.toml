@@ -1,0 +1,22 @@
+# Configurazione del servizio in rete del Viaggio (Cloudflare Workers, piano gratuito).
+name = "viaggio-servizio"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# La Sentinella gira ogni 30 minuti (all'ora esatta e alla mezz'ora, ora di Greenwich).
+# Il riepilogo del mattino parte nel giro delle 7:30 ora della città: a Budapest
+# sono le 6:30 UTC d'inverno e le 5:30 UTC d'estate, entrambe comprese in "*/30".
+[triggers]
+crons = ["*/30 * * * *"]
+
+# Archivio: Cloudflare D1 (SQLite). L'identificativo vero lo scrive il workflow di GitHub
+# al momento della pubblicazione; in locale non serve.
+[[d1_databases]]
+binding = "DB"
+database_name = "viaggio-servizio"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+[vars]
+VAPID_SOGGETTO = "https://matteorespub.github.io/budapest-app/"
