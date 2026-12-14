@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viaggio · Tavola di stile 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../prototipo/lib/maplibre-gl.css">
+<style>
+:root,.A{
+ --bg:#FFFFFF;--sf:#F3F4F6;--sf2:#E8EAEE;--tx:#0E1013;--mu:#6A6F78;--ln:#E3E5E9;
+ --ac:#FF4F1F;--acTx:#fff;--as:#2F62F5;--asBg:#EDF2FF;--ok:#13895F;
+ --g1:#2F62F5;--g2:#E2572B;--g3:#16936B;--g4:#8A4FD6;--g5:#C98A00;--g6:#0F8FA6;
+ --sh:0 1px 2px rgba(16,24,40,.06),0 4px 16px rgba(16,24,40,.06);
+}
+.B{
+ --bg:#0C0E12;--sf:#171A20;--sf2:#22262E;--tx:#F3F1EC;--mu:#9399A3;--ln:#262A32;
+ --ac:#FFB23F;--acTx:#1A1206;--as:#86B6FF;--asBg:rgba(134,182,255,.12);--ok:#5FD3A4;
+ --g1:#86B6FF;--g2:#FF8A5C;--g3:#5FD3A4;--g4:#C3A0FF;--g5:#FFD166;--g6:#5CD0E6;
+ --sh:none;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#cfd3d9}
+body{font:400 16px/1.45 "Geist",system-ui,sans-serif;color:var(--tx);background:var(--bg);max-width:440px;margin:0 auto;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+.num{font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+img{display:block;width:100%;object-fit:cover;background:var(--sf2)}
+.mu{color:var(--mu)}
+.lbl{font-size:13px;font-weight:600;color:var(--mu)}
+h1,h2,h3,h4{letter-spacing:-.025em;line-height:1.08;font-weight:700}
+
+/* barra di scelta della direzione */
+.scelta{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:12px}
+.scelta .t{font-size:13px;color:var(--mu);flex:1;line-height:1.3}
+.seg{display:flex;background:var(--sf);border-radius:12px;padding:3px}
+.seg button{padding:9px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--mu)}
+.seg button.on{background:var(--bg);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.B .seg button.on{background:var(--sf2)}
+
+/* etichetta di schermata */
+.scr{padding:44px 16px 14px}
+.scr .n{font-size:13px;font-weight:700;color:var(--ac)}
+.scr h2{font-size:24px;margin-top:2px}
+.scr p{font-size:14px;color:var(--mu);margin-top:4px}
+.tel{margin:0 10px;border-radius:28px;overflow:hidden;background:var(--bg);border:1px solid var(--ln);position:relative}
+
+/* HOME */
+.hero{position:relative;height:470px;color:#fff}
+.hero img{position:absolute;inset:0;height:100%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25) 0%,rgba(0,0,0,0) 30%,rgba(0,0,0,.65) 100%)}
+.hero .top{position:absolute;top:16px;left:18px;right:18px;z-index:1;display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+.hero .bot{position:absolute;left:18px;right:18px;bottom:44px;z-index:1}
+.hero h1{font-size:58px;font-weight:800;letter-spacing:-.045em}
+.hero .cd{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-weight:500}
+.hero .cd b{font-size:40px;font-weight:800;letter-spacing:-.04em}
+.cr{position:absolute;right:12px;bottom:30px;font-size:10px;opacity:.7;z-index:1;color:#fff}
+.foglio{position:relative;margin-top:-24px;background:var(--bg);border-radius:24px 24px 0 0;padding:20px 16px 20px;z-index:2}
+.passo{background:var(--sf);border-radius:20px;padding:18px}
+.passo .hd{display:flex;justify-content:space-between;align-items:center}
+.passo .ora{font-size:44px;font-weight:800;letter-spacing:-.04em;margin-top:6px}
+.passo .cosa{font-size:20px;font-weight:700;letter-spacing:-.02em}
+.passo .dett{color:var(--mu);font-size:14px;margin-top:2px}
+.dots{display:flex;gap:5px;margin:16px 0 12px}
+.dots i{flex:1;height:4px;border-radius:2px;background:var(--sf2)}
+.dots i.on{background:var(--tx)}
+.pross{display:grid;gap:8px;font-size:14px}
+.pross div{display:flex;gap:12px}
+.pross b{width:44px;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--bg)}
+.B .pill{background:var(--sf2)}
+.strum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.strum div{background:var(--sf);border-radius:16px;padding:12px 10px;font-size:12px;font-weight:600;color:var(--mu)}
+.strum b{display:block;font-size:18px;color:var(--tx);letter-spacing:-.02em}
+.avv{margin-top:12px;display:flex;gap:12px;align-items:center;background:var(--sf);border-radius:16px;padding:14px}
+.avv .ic{width:36px;height:36px;border-radius:12px;background:var(--ac);color:var(--acTx);display:flex;align-items:center;justify-content:center;flex:none}
+.avv .t{font-weight:600;font-size:15px}
+.avv .d{font-size:13px;color:var(--mu)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--ln);padding:10px 0 14px;font-size:11px;font-weight:600;color:var(--mu);text-align:center}
+.tabs div.on{color:var(--tx)}
+.tabs svg{display:block;margin:0 auto 3px}
+
+/* ESPLORA */
+.esh{padding:20px 16px 8px}
+.esh h3{font-size:30px;font-weight:800;letter-spacing:-.04em}
+.cerca{margin-top:12px;display:flex;align-items:center;gap:10px;background:var(--sf);border-radius:14px;padding:13px 14px;color:var(--mu);font-size:15px}
+.temi{display:flex;gap:14px;overflow-x:auto;padding:14px 16px 6px;scrollbar-width:none}
+.temi::-webkit-scrollbar,.carr::-webkit-scrollbar{display:none}
+.tema{flex:none;width:68px;text-align:center;font-size:12px;font-weight:600}
+.tema .c{width:64px;height:64px;border-radius:50%;padding:3px;border:2px solid var(--ln);margin:0 auto 5px}
+.tema.on .c{border-color:var(--as)}
+.tema.no{opacity:.4}
+.tema img{border-radius:50%;height:100%}
+.copert{position:relative;margin:12px 16px 0;border-radius:20px;overflow:hidden;color:#fff;height:250px}
+.copert img{position:absolute;inset:0;height:100%}
+.copert::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.75))}
+.copert .tx{position:absolute;left:16px;right:16px;bottom:16px;z-index:1}
+.copert .k{font-size:12px;font-weight:700;opacity:.85}
+.copert h4{font-size:26px;font-weight:800;letter-spacing:-.035em;margin-top:2px}
+.copert p{font-size:14px;opacity:.85;margin-top:4px}
+.sezt{display:flex;justify-content:space-between;align-items:baseline;padding:22px 16px 10px}
+.sezt h4{font-size:20px}
+.carr{display:flex;gap:12px;overflow-x:auto;padding:0 16px 6px;scroll-snap-type:x mandatory;scroll-padding:0 16px;scrollbar-width:none}
+.card{flex:0 0 72%;scroll-snap-align:start}
+.card .f{position:relative;border-radius:18px;overflow:hidden;aspect-ratio:4/5}
+.card .f img{height:100%}
+.card .adatto{position:absolute;left:10px;top:10px;font-size:12px;font-weight:700;padding:6px 10px;border-radius:99px;background:rgba(255,255,255,.92);color:#0E1013}
+.card .salva{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.92);color:#0E1013;display:flex;align-items:center;justify-content:center}
+.card .salva.on{background:var(--as);color:#fff}
+.card h5{font-size:18px;font-weight:700;letter-spacing:-.02em;margin-top:10px}
+.card .perche{font-size:14px;color:var(--mu);margin-top:2px}
+.card .fatti{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.card .fatti span{font-size:12px;font-weight:600;background:var(--sf);border-radius:8px;padding:5px 8px}
+.firma{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;color:var(--as)}
+.firma i{width:20px;height:20px;border-radius:6px;background:var(--as);color:var(--bg);font-style:normal;font-size:11px;display:flex;align-items:center;justify-content:center}
+
+/* GIORNO */
+.giorni{display:flex;gap:6px;padding:16px 16px 4px;overflow-x:auto;scrollbar-width:none}
+.giorni button{flex:none;width:52px;padding:8px 0;border-radius:14px;background:var(--sf);font-size:12px;font-weight:600;color:var(--mu);text-align:center}
+.giorni button b{display:block;font-size:18px;color:var(--tx);letter-spacing:-.02em}
+.giorni button i{display:block;width:6px;height:6px;border-radius:50%;margin:4px auto 0}
+.giorni button.on{background:var(--tx);color:var(--bg)}
+.giorni button.on b{color:var(--bg)}
+.gt{padding:14px 16px 0;display:flex;justify-content:space-between;align-items:flex-end}
+.gt h3{font-size:28px;font-weight:800;letter-spacing:-.04em}
+.meteo{margin:12px 16px 0;background:var(--sf);border-radius:16px;padding:12px 14px;display:flex;gap:14px;align-items:center}
+.meteo .temp{font-size:28px;font-weight:800;letter-spacing:-.04em}
+.meteo .ore{flex:1;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;align-items:end;height:38px}
+.meteo .ore i{display:block;border-radius:3px;background:color-mix(in srgb,var(--mu) 35%,transparent)}
+.meteo .ore i.p{background:var(--as)}
+.meteo .ol{display:grid;grid-template-columns:repeat(6,1fr);font-size:10px;color:var(--mu);text-align:center;margin-top:3px}
+.minimap{margin:12px 16px 0;height:150px;border-radius:16px;overflow:hidden;position:relative}
+.minimap .apri{position:absolute;right:10px;bottom:10px;z-index:2;font-size:13px;font-weight:600;background:var(--bg);color:var(--tx);border-radius:99px;padding:7px 12px;box-shadow:var(--sh)}
+.mk{width:26px;height:26px;border-radius:50%;border:2px solid #fff;color:#fff;font:700 12px "Geist",sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.lista{padding:14px 16px 10px}
+.fascia{font-size:12px;font-weight:700;color:var(--mu);margin:14px 0 8px;letter-spacing:.02em}
+.tp{display:flex;gap:12px;align-items:center;background:var(--sf);border-radius:16px;padding:10px}
+.tp img{width:56px;height:56px;border-radius:12px;flex:none}
+.tp .o{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--mu)}
+.tp .t{font-size:16px;font-weight:700;letter-spacing:-.015em}
+.tp .d{font-size:13px;color:var(--mu)}
+.tp.lib{background:transparent;border:1.5px solid var(--ln)}
+.tp.lib .ph{width:56px;height:56px;border-radius:12px;background:var(--sf);display:flex;align-items:center;justify-content:center;color:var(--mu);flex:none}
+.sp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);padding:7px 0 7px 30px}
+.sp::before{content:"";width:2px;height:18px;background:var(--ln);margin-right:4px}
+.prop{background:var(--asBg);border-radius:16px;padding:12px;margin-top:8px;transition:all .25s}
+.prop .tp{background:transparent;padding:8px 0 0}
+.prop .cambia{font-size:13px;margin:10px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--as) 25%,transparent)}
+.prop .cambia b{font-weight:600}
+.prop .az{display:flex;gap:8px;margin-top:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:600;font-size:15px}
+.btn.as{background:var(--as);color:var(--bg)}
+.btn.ac{background:var(--ac);color:var(--acTx)}
+.btn.gh{color:var(--mu)}
+.btn.ln{border:1.5px solid var(--ln)}
+.btn.full{width:100%}
+.slit{animation:lampo 1.2s}
+@keyframes lampo{0%,60%{background:var(--asBg)}100%{background:var(--sf)}}
+
+/* AVVISO + COSA CAMBIA */
+.av2{margin:16px;background:var(--sf);border-radius:20px;padding:16px}
+.av2 .t{font-size:20px;font-weight:700;letter-spacing:-.02em;margin-top:8px}
+.av2 .d{font-size:14px;color:var(--mu);margin:4px 0 14px}
+.diff{margin:0 16px 16px;border:1px solid var(--ln);border-radius:20px;overflow:hidden}
+.diff .h{padding:14px 16px;border-bottom:1px solid var(--ln)}
+.diff .h h4{font-size:18px}
+.dr{display:grid;grid-template-columns:62px 1fr;gap:10px;padding:12px 16px;border-bottom:1px solid var(--ln);font-size:14px}
+.dr .g{font-weight:700;font-size:13px}
+.dr s{color:var(--mu)}
+.dr .nv{font-weight:600}
+.dr .tag{font-size:12px;font-weight:600;color:var(--ok)}
+.diff .f{display:flex;gap:8px;padding:12px 16px}
+.diff .f .btn{flex:1}
+.piede{padding:40px 16px 60px;font-size:12px;color:var(--mu)}
+.piede a{color:inherit}
+</style>
+</head>
+<body class="A">
+
+<div class="scelta">
+ <div class="t">Tavola di stile 2<br>Due direzioni, stesse schermate</div>
+ <div class="seg" role="tablist"><button class="on" data-dir="A">A · Chiara</button><button data-dir="B">B · Notte</button></div>
+</div>
+
+<!-- 1 HOME -->
+<div class="scr"><div class="n">1</div><h2>Home prima della partenza</h2><p>Cartolina, conto alla rovescia, il prossimo passo. Un avviso, gli strumenti.</p></div>
+<div class="tel">
+ <div class="hero">
+  <img src="../foto/parlamento.jpg" alt="">
+  <div class="top"><span>15 – 20 dicembre</span><span>2 viaggiatori</span></div>
+  <div class="bot"><h1>Budapest</h1><div class="cd">si parte tra <b class="num">2</b> giorni</div></div>
+  <span class="cr" data-cr="parlamento"></span>
+ </div>
+ <div class="foglio">
+  <div class="passo">
+   <div class="hd"><span class="lbl">Il prossimo passo · mar 15</span><span class="pill">1 di 4</span></div>
+   <div class="ora num">06:10</div>
+   <div class="cosa">Treno per Bari Centrale</div>
+   <div class="dett">1 h 40 · biglietto pronto</div>
+   <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+   <div class="pross mu"><div><b>08:20</b>Treno per l'aeroporto</div><div><b>10:50</b>Volo per Budapest</div><div><b>13:20</b>Bus 100E fino a Deák tér</div></div>
+  </div>
+  <div class="avv"><div class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="9"/></svg></div><div><div class="t">Terme Gellért: biglietto da comprare</div><div class="d">Giorno 3 · conviene online, costa meno</div></div></div>
+  <div class="strum"><div><b>4</b>Documenti</div><div><b class="num">2°</b>Meteo</div><div><b>390</b>Ft per €</div><div><b>112</b>Sicurezza</div></div>
+ </div>
+ <div class="tabs">
+  <div class="on"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</div>
+  <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z"/></svg>Prepara</div>
+  <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Cerca</div>
+  <div><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Strumenti</div>
+ </div>
+</div>
+
+<!-- 2 ESPLORA -->
+<div class="scr"><div class="n">2</div><h2>Esplora</h2><p>Temi che si accendono o si spengono con un tocco, un racconto della città, proposte con il motivo per cui fanno per voi.</p></div>
+<div class="tel">
+ <div class="esh"><span class="lbl">Prepara · Esplora</span><h3>Budapest, per voi</h3>
+  <div class="cerca"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Un'idea, un nome, un link…</div></div>
+ <div class="temi" id="temi">
+  <button class="tema on"><div class="c"><img src="../foto/szechenyi.jpg" alt=""></div>Terme</button>
+  <button class="tema on"><div class="c"><img src="../foto/mercato.jpg" alt=""></div>Cibo</button>
+  <button class="tema"><div class="c"><img src="../foto/bastione.jpg" alt=""></div>Viste</button>
+  <button class="tema"><div class="c"><img src="../foto/natale.jpg" alt=""></div>Natale</button>
+  <button class="tema"><div class="c"><img src="../foto/parlamento.jpg" alt=""></div>Storia</button>
+ </div>
+ <div class="copert"><img src="../foto/natale.jpg" alt=""><div class="tx"><div class="k">Budapest in cinque minuti · da leggere</div><h4>Due città, un fiume, e il buio alle quattro</h4><p>Come organizzare le giornate a dicembre.</p></div></div>
+ <div class="sezt"><h4>Fanno per voi</h4><span class="firma"><i>E</i>Esploratore</span></div>
+ <div class="carr">
+  <div class="card"><div class="f"><img src="../foto/szechenyi.jpg" alt=""><span class="adatto">Molto adatto</span><button class="salva" aria-label="Salva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></button></div>
+   <h5>Terme Széchenyi</h5><p class="perche">Vi piacciono le terme e il freddo vi spaventa poco: vasche a 38° all'aperto.</p>
+   <div class="fatti"><span>mattina presto</span><span>3 h</span><span>da 32 €</span></div></div>
+  <div class="card"><div class="f"><img src="../foto/mercato.jpg" alt=""><span class="adatto">Adatto</span><button class="salva" aria-label="Salva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></button></div>
+   <h5>Mercato centrale</h5><p class="perche">Cibo tipico e souvenir sotto lo stesso tetto. Chiude presto il sabato.</p>
+   <div class="fatti"><span>mattina</span><span>1 h 30</span><span>gratis</span></div></div>
+  <div class="card"><div class="f"><img src="../foto/bastione.jpg" alt="" style="object-position:30% 50%"><span class="adatto">Da valutare</span><button class="salva" aria-label="Salva"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 5v14M5 12h14"/></svg></button></div>
+   <h5>Bastione dei Pescatori</h5><p class="perche">La vista più famosa. A dicembre il tramonto è alle 16: va messo nel pomeriggio.</p>
+   <div class="fatti"><span>15:30</span><span>1 h</span><span>gratis</span></div></div>
+ </div>
+ <div style="height:18px"></div>
+</div>
+
+<!-- 3 GIORNO -->
+<div class="scr"><div class="n">3</div><h2>Un giorno dell'itinerario</h2><p>Meteo ora per ora, mappa ferma in anteprima, tappe con foto. La proposta compare dove andrebbe, con ciò che cambia già scritto.</p></div>
+<div class="tel">
+ <div class="giorni" id="giorni"></div>
+ <div class="gt"><div><span class="lbl">Giorno 3 · giovedì 17</span><h3>Mercato e terme</h3></div></div>
+ <div class="meteo"><div class="temp num">2°</div><div style="flex:1"><div class="ore"><i style="height:30%"></i><i style="height:35%"></i><i style="height:40%"></i><i style="height:38%"></i><i class="p" style="height:70%"></i><i class="p" style="height:85%"></i></div><div class="ol num"><span>10</span><span>12</span><span>14</span><span>16</span><span>18</span><span>20</span></div></div><div style="font-size:13px;width:78px" class="mu">Pioggia dalle 18</div></div>
+ <div class="minimap"><div id="mm" style="position:absolute;inset:0"></div><span class="apri">Apri la mappa</span></div>
+ <div class="lista">
+  <div class="fascia">MATTINA</div>
+  <div class="tp"><img src="../foto/mercato.jpg" alt=""><div><div class="o">10:00 · 1 h 30</div><div class="t">Mercato centrale</div><div class="d">Cibo tipico e souvenir</div></div></div>
+  <div class="sp">8 min a piedi</div>
+  <div class="fascia">POMERIGGIO</div>
+  <div class="tp lib"><div class="ph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg></div><div><div class="o">12:30</div><div class="t">Pranzo libero</div><div class="d">Si sceglie sul posto</div></div></div>
+  <div class="sp">12 min a piedi sul ponte della Libertà</div>
+  <div class="tp"><img src="../foto/gellert.jpg" alt=""><div><div class="o">15:00 · 2 h 30</div><div class="t">Terme Gellért</div><div class="d">Al chiuso · biglietto da comprare</div></div></div>
+  <div class="fascia">SERA</div>
+  <div class="prop" id="prop">
+   <div class="firma"><i>O</i>Organizzatore propone</div>
+   <div class="tp"><img src="../foto/parlamento.jpg" alt=""><div><div class="o">18:00 · 1 h</div><div class="t">Crociera sul Danubio</div><div class="d">Al coperto, ideale con la pioggia · 15 €</div></div></div>
+   <div class="cambia"><b>Cosa cambia:</b> la cena passa dalle 19:30 alle 20:00.</div>
+   <div class="az"><button class="btn as" data-acc>Aggiungi</button><button class="btn gh" data-rif>No, grazie</button></div>
+  </div>
+  <div class="tp lib" id="cena" style="margin-top:8px"><div class="ph"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 3v18M4 3v5a3 3 0 006 0V3M17 3c-2 0-3 2-3 5s1 4 3 4v9"/></svg></div><div><div class="o" id="cenaO">19:30</div><div class="t">Cena libera</div><div class="d">Vicino al ponte, poi rientro</div></div></div>
+ </div>
+</div>
+
+<!-- 4 AVVISO -->
+<div class="scr"><div class="n">4</div><h2>Un avviso e cosa cambia</h2><p>Prima di toccare il piano, l'app mostra tutte le conseguenze. Si conferma solo dopo.</p></div>
+<div class="tel">
+ <div class="av2">
+  <div class="firma"><i>S</i>Sentinella · oggi 08:00</div>
+  <div class="t">Venerdì sera piove</div>
+  <div class="d">Il Bastione al tramonto è all'aperto. Sabato pomeriggio è sereno.</div>
+  <button class="btn ac full" data-vedi>Vedi cosa cambia se lo sposto</button>
+ </div>
+ <div class="diff" id="diff">
+  <div class="h"><span class="lbl">Proposta di spostamento</span><h4>3 cambiamenti, 0 prenotazioni toccate</h4></div>
+  <div class="dr"><span class="g" style="color:var(--g4)">Ven 18</span><div><s>16:00 Bastione dei Pescatori</s><div class="nv">16:00 Museo delle Belle Arti, al chiuso</div><span class="tag">dal parco, era già tra le vostre idee</span></div></div>
+  <div class="dr"><span class="g" style="color:var(--g5)">Sab 19</span><div><div class="nv">15:30 Bastione dei Pescatori</div><span class="mu" style="font-size:13px">tramonto alle 15:54, cielo sereno</span></div></div>
+  <div class="dr"><span class="g" style="color:var(--g5)">Sab 19</span><div><s>15:00 Mercatino di Vörösmarty tér</s><div class="nv">17:30 Mercatino di Vörösmarty tér</div><span class="mu" style="font-size:13px">con le luci accese è meglio</span></div></div>
+  <div class="f"><button class="btn ac" data-conf>Conferma</button><button class="btn ln">Annulla</button></div>
+ </div>
+ <div style="height:4px"></div>
+</div>
+
+<footer class="piede">
+ Foto da Wikimedia Commons, licenze libere: <span id="crediti"></span>. Mappa: OpenFreeMap, dati © OpenStreetMap. Dati del viaggio di esempio.
+</footer>
+
+<script src="../../prototipo/lib/maplibre-gl.js"></script>
+<script>
+const CR={"parlamento":{"a":"Godot13","l":"CC BY-SA 4.0"},"natale":{"a":"Karl Gruber","l":"CC BY-SA 3.0 at"},"szechenyi":{"a":"Robot8A","l":"CC BY-SA 4.0"},"mercato":{"a":"Erudy","l":"Public domain"},"bastione":{"a":"Perituss","l":"CC0"},"gellert":{"a":"HartOve","l":"CC BY 4.0"}};
+document.getElementById('crediti').textContent=Object.values(CR).map(c=>c.a+' ('+c.l+')').join(', ');
+document.querySelectorAll('[data-cr]').forEach(e=>e.textContent='Foto: '+CR[e.dataset.cr].a);
+
+const G=[['mar',15],['mer',16],['gio',17],['ven',18],['sab',19],['dom',20]];
+document.getElementById('giorni').innerHTML=G.map(([d,n],i)=>`<button class="${i===2?'on':''}">${d}<b class="num">${n}</b><i style="background:var(--g${i+1})"></i></button>`).join('');
+
+// direzione A/B
+const setDir=d=>{document.body.className=d;document.querySelectorAll('[data-dir]').forEach(b=>b.classList.toggle('on',b.dataset.dir===d));history.replaceState(null,'','#'+d);restyle()};
+document.querySelector('.seg').addEventListener('click',e=>{const b=e.target.closest('[data-dir]');if(b)setDir(b.dataset.dir)});
+
+// temi
+document.getElementById('temi').addEventListener('click',e=>{const t=e.target.closest('.tema');if(!t)return;
+ if(t.classList.contains('on')){t.classList.remove('on');t.classList.add('no')}else if(t.classList.contains('no')){t.classList.remove('no')}else t.classList.add('on')});
+// salva
+document.querySelectorAll('.salva').forEach(b=>b.addEventListener('click',()=>b.classList.toggle('on')));
+// proposta
+document.querySelector('[data-acc]').addEventListener('click',()=>{const p=document.getElementById('prop');
+ p.querySelector('.firma').remove();p.querySelector('.cambia').remove();p.querySelector('.az').remove();
+ const tp=p.querySelector('.tp');tp.style.padding='10px';tp.classList.add('slit');p.replaceWith(tp);
+ const c=document.getElementById('cena');document.getElementById('cenaO').textContent='20:00';c.classList.add('slit')});
+document.querySelector('[data-rif]').addEventListener('click',()=>document.getElementById('prop').remove());
+document.querySelector('[data-conf]').addEventListener('click',e=>{const d=document.getElementById('diff');d.querySelector('.f').innerHTML='<div class="mu" style="padding:4px 0;font-size:14px">Fatto. Il piano è aggiornato.</div>';d.querySelectorAll('s').forEach(s=>s.remove())});
+document.querySelector('[data-vedi]').addEventListener('click',()=>document.getElementById('diff').scrollIntoView({behavior:'smooth',block:'start'}));
+
+// mappa in anteprima, ferma
+let map,base;
+const pal=()=>document.body.classList.contains('B')?{bg:'#12151A',wa:'#1F3340',bu:'#1B1F26',rd:'#232830',lb:'#7C838D',pk:'#14201B'}:{bg:'#F4F5F7',wa:'#BFD7EA',bu:'#E7E9ED',rd:'#FFFFFF',lb:'#7A808A',pk:'#E3EFE6'};
+function applica(s){const c=pal();s=JSON.parse(JSON.stringify(s));
+ for(const l of s.layers){const p=l.paint||(l.paint={});
+  if(l.id==='background')p['background-color']=c.bg;
+  else if(l.id==='water'||l.id==='waterway'){p[l.type==='fill'?'fill-color':'line-color']=c.wa}
+  else if(l.id==='park'||l.id==='landcover_wood')p['fill-color']=c.pk;
+  else if(l.id==='landuse_residential')p['fill-color']=c.bg;
+  else if(l.id==='building'){p['fill-color']=c.bu;p['fill-outline-color']=c.bu}
+  else if(l.type==='line'&&/highway|road/.test(l.id)&&!/casing/.test(l.id))p['line-color']=c.rd;
+  else if(l.type==='line'&&/casing/.test(l.id))p['line-color']=c.bu;
+  else if(l.type==='symbol'&&p['text-color']){p['text-color']=c.lb;p['text-halo-color']=c.bg}
+ }return s}
+function restyle(){if(map&&base)map.setStyle(applica(base))}
+(async()=>{if(!window.maplibregl)return;
+ base=await (await fetch('https://tiles.openfreemap.org/styles/positron')).json();
+ map=new maplibregl.Map({container:'mm',style:applica(base),interactive:false,attributionControl:false,bounds:[[19.0475,47.4818],[19.0640,47.4895]],fitBoundsOptions:{padding:24}});
+ const mk=(ll,n)=>{const e=document.createElement('div');e.className='mk';e.textContent=n;e.style.background='var(--g3)';new maplibregl.Marker({element:e}).setLngLat(ll).addTo(map)};
+ mk([19.0587,47.4870],1);mk([19.0508,47.4836],2);
+})();
+if(location.hash==='#B')setDir('B');
+</script>
+</body>
+</html>
