@@ -14,8 +14,8 @@ export function pulisciChiave(testo: string): string {
 export function problemaForma(testo: string): string | null {
   const k = pulisciChiave(testo);
   if (!k) return null;
-  if (!k.startsWith('sk-ant-')) return 'Una chiave di Claude inizia con sk-ant-: controllate di aver copiato la chiave e non il suo nome.';
-  if (k.length < 40) return 'Sembra incompleta: una chiave è lunga circa 100 caratteri. Copiatela intera.';
+  if (!k.startsWith('sk-ant-')) return 'Di solito una chiave di Claude inizia con sk-ant-: controllate di aver copiato la chiave e non il suo nome. Potete comunque provare.';
+  if (k.length < 40) return 'Sembra corta: una chiave è lunga circa 100 caratteri. Potete comunque provare.';
   return null;
 }
 

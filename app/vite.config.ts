@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 // base './': l'app funziona in qualsiasi cartella di GitHub Pages (anteprime comprese).
 export default defineConfig({
+  define: { __VERSIONE__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   base: './',
   plugins: [
     preact(),

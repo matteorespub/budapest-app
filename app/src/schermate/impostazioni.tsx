@@ -115,10 +115,10 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
             <input id="chiave" class="campo" type="password" autoComplete="off" spellcheck={false} placeholder="sk-ant-…"
               value={bozza} onInput={(e) => setBozza((e.target as HTMLInputElement).value)} onChange={(e) => setBozza((e.target as HTMLInputElement).value)} onPaste={(e) => { const t = e.clipboardData?.getData('text'); if (t) { e.preventDefault(); setBozza(t); } }} />
             <p class="t2" style="margin-top:8px">La create nella console di Anthropic, alla voce API keys. Resta su questo telefono: non va mai all'AI come dato e non finisce nel repository.</p>
-            {bozza && !bozzaOk && <div class="esito mu"><i />{problemaForma(bozza) ?? 'Una chiave inizia con sk-ant- ed è lunga: copiatela intera.'}</div>}
+            {bozza && !bozzaOk && !rifiuto && <div class="esito mu"><i />{problemaForma(bozza) ?? 'Non sembra la forma solita di una chiave: provate comunque, la verifica dirà se va.'}</div>}
             {rifiuto && <div class={`esito ${TESTO_ESITO[rifiuto][0]}`} role="alert"><i />{TESTO_ESITO[rifiuto][1]} Non l'ho salvata.</div>}
             {rifiuto && dettaglio && <p class="nota">{dettaglio}</p>}
-            <button class="btn pri" style="margin-top:14px" disabled={!bozzaOk || inCorso} onClick={() => verifica(bozza.trim())}>
+            <button class="btn pri" style="margin-top:14px" disabled={!bozza.trim() || inCorso} onClick={() => verifica(bozza.trim())}>
               {inCorso ? 'Verifico…' : 'Salva e verifica'}
             </button>
           </>
@@ -194,7 +194,7 @@ export function Impostazioni(p: { imp: Impostazioni; salva: Salva; installa: Ins
       <div class="etq">App sul telefono</div>
       <div class="card"><InstallaRiga i={p.installa} /></div>
 
-      <p class="piede">In arrivo: telefoni collegati e diario d'uso (fetta 5), preferenze imparate (fetta 2).<br />Viaggio · fetta 2, anteprima.</p>
+      <p class="piede">In arrivo: telefoni collegati e diario d'uso (fetta 5), preferenze imparate (fetta 2).<br />Viaggio · fetta 2, anteprima · versione {__VERSIONE__} UTC.</p>
     </>
   );
 }
