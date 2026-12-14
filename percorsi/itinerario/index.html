@@ -217,7 +217,7 @@ function creaPiano(){const pl={};S.pasti=PASTI.map(p=>({g:p[0],t:tm(p[2]),n:p[3]
  if(S.ritmo==='tranquillo')S.note.push('Ritmo tranquillo: al massimo due luoghi al giorno, il resto è rimasto nel parco.');
  return pl}
 function nelPiano(){const s=new Set();if(S.plan)Object.values(S.plan).forEach(a=>a.forEach(x=>s.add(x.k)));return s}
-function item(n){const out=[];(LOG[n]||[]).forEach(x=>out.push({tipo:'log',t:tm(x.t),...x}));
+function item(n){const out=[];(LOG[n]||[]).forEach(x=>out.push({...x,tipo:'log',t:tm(x.t)}));
  if(S.plan){S.plan[n].forEach(x=>out.push({tipo:'luogo',...x,p:P[x.k]}));S.pasti.filter(m=>m.g===n).forEach(m=>out.push({tipo:'pasto',t:m.t,n:m.n,veloce:m.veloce}))}
  return out.sort((a,b)=>a.t-b.t)}
 function camminata(a,b){const d=Math.hypot((a.lat-b.lat)*111,(a.lng-b.lng)*75);const min=Math.round(d*13);return min<=20?`${min} min a piedi`:`${Math.round(min/2.2)} min con i mezzi`}
