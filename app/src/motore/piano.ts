@@ -29,9 +29,15 @@ export interface Luogo extends Punto {
   foto?: { id: string; autore?: string };
   stato: 'parco' | 'scartato';
   aggiunto: string;
+  /** già prenotato: giorno e ora fissi, letti dal codice ("prenotato giovedì alle 15") */
+  fisso?: { data: string; ora: number };
+  /** trovato con la ricerca web del Consulente: da dove viene il dato */
+  fonteWeb?: { titolo: string; url: string; data: string };
+  /** proposto dal Consulente (es. un locale per la sera), non scelto da voi */
+  proposto?: boolean;
 }
 
-export interface Idea { id: string; testo: string; aggiunta: string }
+export interface Idea { id: string; testo: string; aggiunta: string; /** come la legge il Consulente */ nota?: string }
 
 export interface Voce {
   id: string;
@@ -39,6 +45,7 @@ export interface Voce {
   testo?: string;
   durata: number;
   bloccata?: number; // orario fisso in minuti
+  sera?: boolean; // va dopo cena (locali, spettacoli, passeggiate serali)
 }
 
 export interface Giorno { data: string; titolo: string; tema?: string; voci: Voce[] }
@@ -192,7 +199,8 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     // i pasti cadono tra una cosa e l'altra, dove vi trovate
     const durataStimata = cur + 15 + v.durata;
     if (!pranzo && cur >= 11 * 60 + 15 && (cur >= 12 * 60 + 15 || durataStimata > 13 * 60 + 45) && v.bloccata === undefined) { pasto('pranzo'); pranzo = true; }
-    if (!cena && cur >= 18 * 60 + 45 && v.bloccata === undefined) { pasto('cena'); cena = true; }
+    // una voce serale viene dopo cena: la sera vera comincia quando si è mangiato
+    if (!cena && (cur >= 18 * 60 + 45 || v.sera) && v.bloccata === undefined) { pasto('cena'); cena = true; }
 
     const partenza = cur;
     const viaggio = vai(dove, nome, partenza);
@@ -242,7 +250,7 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     rientro = r5(cur + ritorno);
     righe.push({ t: 'casa', ora: rientro, testo: 'Rientro in alloggio' });
     if (fine !== undefined && rientro > fine) avvisi.push({ testo: `Rientrereste alle ${hm(rientro)}, ma dovete lasciare l'alloggio alle ${hm(fine)}.`, grave: true });
-    else if (rientro > 23 * 60 + 30) avvisi.push({ testo: `Rientro tardi, alle ${hm(rientro)}.`, grave: false });
+    else if (rientro > (voci.some((v) => v.sera) ? 25 * 60 : 23 * 60 + 30)) avvisi.push({ testo: `Rientro tardi, alle ${hm(rientro)}.`, grave: false });
   }
   return { righe, avvisi, rientro, minutiPiedi, minutiMezzi, orari };
 }

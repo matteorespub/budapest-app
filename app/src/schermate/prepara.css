@@ -1,0 +1,259 @@
+/* Prepara: nasce dal CSS del prototipo approvato (percorsi/prepara), con i token della tavola 3.
+   Tutto sta sotto .pp, e i nomi che esistono già in stile.css sono rinominati (pb, cov, covs, idp, capt, prc, mn, pnota, met2, mf, lg2). */
+.pp { --sf: var(--card); --as: var(--cons); --asBg: var(--consBg); --okBg: rgba(19,137,95,.1); --warnBg: #FFF4E5; --acTx: #fff;
+  --shf: 0 -4px 24px rgba(16,24,40,.12); --piede: calc(65px + env(safe-area-inset-bottom)); margin: -6px -16px 0 }
+.B .pp { --okBg: rgba(95,211,164,.12); --warnBg: rgba(255,178,63,.12); --shf: 0 -4px 24px rgba(0,0,0,.5) }
+.pp button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-align: left }
+.pp img { display: block; width: 100%; object-fit: cover; background: var(--sf2) }
+.pp .mu { color: var(--mu) }
+.pp .lbl { font-size: 13px; font-weight: 600; color: var(--mu) }
+.pp .top { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--ln); padding-top: env(safe-area-inset-top) }
+.pp .top .r { display: flex; align-items: center; gap: 10px; padding: 10px 16px 8px }
+.pp .top h1 { font-size: 18px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pp .ib { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--sf); flex: none; color: var(--tx); text-decoration: none }
+.pp .ib svg { width: 20px; height: 20px }
+.pp .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 0 16px 6px }
+.pp .steps a, .pp .steps span { font-size: 12px; font-weight: 600; color: var(--mu); text-decoration: none; min-height: 30px; display: block }
+.pp .steps i { display: block; height: 4px; border-radius: 9px; background: var(--sf2); margin-bottom: 6px }
+.pp .steps .done i { background: var(--as); opacity: .45 }
+.pp .steps .on { color: var(--tx) }
+.pp .steps .on i { background: var(--as); opacity: 1 }
+.pp .pg { padding: 14px 16px 0 }
+.pp .big { font-size: 28px; font-weight: 800; letter-spacing: -.04em; margin: 8px 0 6px; line-height: 1.08 }
+.pp .pb { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 14px; font-weight: 600; font-size: 16px; text-align: center; text-decoration: none }
+.pp .pb.as { background: var(--as); color: var(--bg) }
+.pp .pb.ac { background: var(--ac); color: var(--acTx) }
+.pp .pb.tx { background: var(--tx); color: var(--bg) }
+.pp .pb.ln { border: 1.5px solid var(--ln); color: var(--tx) }
+.pp .pb.gh { color: var(--mu) }
+.pp .pb.full { width: 100% }
+.pp .pb.sm { min-height: 44px; font-size: 14px; padding: 0 12px; border-radius: 11px }
+.pp .pb[disabled], .pp .pb[aria-disabled='true'] { opacity: .35; cursor: not-allowed; pointer-events: none }
+.pp .firma { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--as) }
+.pp .firma i { width: 20px; height: 20px; border-radius: 6px; background: var(--as); color: var(--bg); display: flex; align-items: center; justify-content: center }
+.pp .firma i svg { width: 14px; height: 14px }
+.pp .firma .sim-tag { margin-left: 2px }
+.pp .sec-t { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; gap: 10px }
+.pp .sec-t h3 { font-size: 18px }
+.pp .pz { display: inline-block; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 99px; background: var(--sf2) }
+.pp .pz.ok { background: var(--okBg); color: var(--ok) }
+.pp .ph { display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff }
+.B .pp .ph { color: #0B0D11 }
+.pp .pnota { font-size: 12px; color: var(--mu); margin-top: 14px }
+.pp .pnota a { color: inherit }
+.pp .spacer { height: 150px }
+.pp .err { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--warnBg); color: var(--warn); font-size: 14px; font-weight: 500 }
+.pp-toast { position: fixed; left: 50%; transform: translateX(-50%); top: 84px; background: var(--tx); color: var(--bg); padding: 12px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 60; max-width: 400px; width: calc(100% - 32px); animation: pp-t .25s }
+@keyframes pp-t { from { opacity: 0; transform: translate(-50%, -8px) } }
+
+/* consulente */
+.pp .say { background: var(--asBg); border-radius: 4px 18px 18px 18px; padding: 14px; font-size: 15px }
+.pp .say p + p { margin-top: 8px }
+.pp .say .firma { margin-bottom: 8px }
+.pp .me { background: var(--sf); border-radius: 18px 4px 18px 18px; padding: 12px 14px; font-size: 15px; margin-left: 40px }
+.pp .foot { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--piede); width: 100%; max-width: 440px; background: var(--bg); padding: 10px 16px; border-top: 1px solid var(--ln); z-index: 20; display: grid; gap: 8px }
+.pp .foot .row { display: flex; gap: 10px } .pp .foot .row .pb { flex: 1 }
+.pp .comp { display: flex; gap: 8px; align-items: center; background: var(--sf); border-radius: 14px; padding: 4px 4px 4px 12px; border: 1px solid var(--ln) }
+.pp .comp .ci { width: 24px; height: 24px; border-radius: 7px; background: var(--as); color: var(--bg); display: flex; align-items: center; justify-content: center; flex: none }
+.pp .comp .ci svg { width: 15px; height: 15px }
+.pp .comp input { flex: 1; border: 0; background: transparent; font: inherit; font-size: 16px; color: var(--tx); padding: 8px 0; outline: none; min-width: 0 }
+.pp .comp input::placeholder { color: var(--mu) }
+.pp .comp button { width: 40px; height: 40px; border-radius: 11px; background: var(--tx); color: var(--bg); display: flex; align-items: center; justify-content: center; flex: none }
+.pp .comp button[disabled] { cursor: default }
+.pp .pensa { font-size: 13px; color: var(--as); font-weight: 600; display: flex; gap: 8px; align-items: center }
+.pp .pensa::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--as); animation: pp-p 1s infinite alternate }
+@keyframes pp-p { from { opacity: .25 } }
+
+/* viaggio e parco */
+.pp .trip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px }
+.pp .trip div { background: var(--sf); border-radius: 14px; padding: 10px 12px; min-width: 0 }
+.pp .trip b { display: block; font-size: 15px; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.pp .trip span { font-size: 12px; color: var(--mu) }
+.pp .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px }
+.pp .tile { position: relative; text-align: left; min-width: 0 }
+.pp .tile img, .pp .tile .ph { aspect-ratio: 1; border-radius: 14px; font-size: 26px; width: 100% }
+.pp .tile .nm { font-size: 13px; font-weight: 600; margin-top: 6px; line-height: 1.2 }
+.pp .tile .st { font-size: 11px; color: var(--ok); font-weight: 600; margin-top: 2px; display: flex; gap: 4px; align-items: center }
+.pp .tile .st.wait { color: var(--mu) }
+.pp .tile .st.fix { color: var(--as) }
+.pp .tile.nuovo img, .pp .tile.nuovo .ph { outline: 2.5px solid var(--as); outline-offset: 2px }
+.pp .idee { display: grid; gap: 8px }
+.pp .idp { display: flex; gap: 12px; align-items: center; border: 1.5px dashed var(--ln); border-radius: 14px; padding: 12px 14px; font-weight: 600; font-size: 15px; width: 100% }
+.pp .idp small { display: block; font-weight: 400; color: var(--mu); font-size: 13px }
+.pp .idp .q { width: 28px; height: 28px; border-radius: 9px; background: var(--sf); color: var(--mu); display: flex; align-items: center; justify-content: center; flex: none; font-weight: 800 }
+
+/* chiarisci */
+.pp .tipi { display: grid; gap: 10px; margin-top: 12px }
+.pp .tipo { display: grid; grid-template-columns: 136px 1fr 22px; gap: 10px; align-items: center; font-size: 14px }
+.pp .tipo .bar { height: 10px; border-radius: 9px; background: var(--sf2); overflow: hidden }
+.pp .tipo .bar i { display: block; height: 100%; background: var(--tx); border-radius: 9px }
+.pp .tipo .bar i.dop { background: var(--warn) }
+.pp .trov { display: grid; gap: 8px; margin-top: 12px }
+.pp .tr { display: flex; gap: 12px; align-items: flex-start; background: var(--sf); border-radius: 14px; padding: 12px 14px; font-size: 14px }
+.pp .tr .k { font-size: 11px; font-weight: 700; letter-spacing: .04em; padding: 3px 7px; border-radius: 7px; flex: none; margin-top: 1px; text-transform: uppercase }
+.pp .tr .k.doppione, .pp .tr .k.prenotare { background: var(--warnBg); color: var(--warn) }
+.pp .tr .k.buco, .pp .tr .k.idee, .pp .tr .k.fisso { background: var(--asBg); color: var(--as) }
+.pp .tr .k.vincolo, .pp .tr .k.zone { background: var(--sf2); color: var(--tx) }
+.pp .tr .k.meteo { background: var(--okBg); color: var(--ok) }
+.pp .tr b { display: block; font-size: 15px }
+.pp .crit { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px }
+.pp .cr { display: inline-flex; gap: 8px; align-items: center; border: 1.5px solid var(--ln); border-radius: 99px; padding: 7px 8px 7px 13px; font-size: 14px; font-weight: 600 }
+.pp .cr small { display: block; font-weight: 400; color: var(--mu); font-size: 12px }
+.pp .cr button { width: 28px; height: 28px; border-radius: 50%; background: var(--sf); display: flex; align-items: center; justify-content: center; color: var(--mu) }
+.pp .prog { display: flex; gap: 4px; margin: 4px 0 2px } .pp .prog i { flex: 1; height: 3px; border-radius: 9px; background: var(--sf2) } .pp .prog i.on { background: var(--as) }
+.pp .qq { font-size: 24px; font-weight: 800; letter-spacing: -.035em; line-height: 1.12; margin: 14px 0 10px }
+.pp .opts { display: grid; gap: 8px; margin-top: 14px }
+.pp .opt { border: 1.5px solid var(--ln); border-radius: 14px; padding: 13px 14px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 10px; min-height: 52px }
+.pp .opt small { font-weight: 400; color: var(--mu); font-size: 13px; display: block }
+.pp .opt.on { border-color: var(--as); background: var(--asBg) }
+.pp .opt .ck { color: var(--as); flex: none }
+.pp .inp { margin-top: 10px; width: 100%; border: 1.5px solid var(--ln); border-radius: 14px; padding: 13px 14px; font: inherit; font-size: 16px; background: var(--bg); color: var(--tx) }
+.pp .capt { display: grid; margin-top: 12px; border: 1px solid var(--ln); border-radius: 18px; overflow: hidden }
+.pp .capt a { display: grid; grid-template-columns: 110px 1fr 14px; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--ln); font-size: 14px; text-decoration: none; color: inherit; align-items: center; min-height: 48px }
+.pp .capt a:last-child { border: 0 }
+.pp .capt span { color: var(--mu) }
+.pp .capt b { font-weight: 600 }
+.pp .capt b em { font-weight: 400; font-style: normal; display: block }
+.pp .cambiato { margin-top: 14px; padding: 14px; border-radius: 16px; border: 1.5px solid var(--as); font-size: 14px }
+
+/* lavoro */
+.pp .strati { display: grid; gap: 14px; margin-top: 24px }
+.pp .stl { display: flex; gap: 12px; align-items: flex-start; opacity: .3; transition: opacity .3s }
+.pp .stl.on { opacity: 1 }
+.pp .stl .ck { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--ln); flex: none; display: flex; align-items: center; justify-content: center; color: var(--bg) }
+.pp .stl.on .ck { background: var(--as); border-color: var(--as) }
+.pp .stl b { display: block } .pp .stl span { font-size: 14px; color: var(--mu) }
+
+/* copertine dei giorni */
+.pp .covs { display: grid; gap: 12px; margin-top: 16px }
+.pp .cov { position: relative; display: block; width: 100%; height: 150px; border-radius: 20px; overflow: hidden; background: var(--sf2); color: #fff; text-decoration: none }
+.pp .cov > img { position: absolute; inset: 0; height: 100% }
+.pp .cov .sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,14,.05) 20%, rgba(8,10,14,.78) 100%) }
+.pp .cov .band { position: absolute; left: 0; top: 0; bottom: 0; width: 6px }
+.pp .cov .tx { position: absolute; left: 20px; right: 16px; bottom: 14px }
+.pp .cov .dd { display: flex; align-items: baseline; gap: 10px }
+.pp .cov .dd b { font-size: 34px; font-weight: 800; letter-spacing: -.05em; line-height: .9 }
+.pp .cov .dd span { font-size: 13px; font-weight: 600; opacity: .9; text-transform: uppercase; letter-spacing: .06em }
+.pp .cov .tt { font-size: 20px; font-weight: 700; letter-spacing: -.025em; margin-top: 4px; line-height: 1.15 }
+.pp .cov .sub { font-size: 13px; opacity: .9; margin-top: 2px }
+.pp .cov .mt { position: absolute; right: 12px; top: 12px; display: flex; gap: 6px }
+.pp .cov .mt span { background: rgba(10,12,16,.55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 12px; font-weight: 600; padding: 5px 9px; border-radius: 99px; color: #fff }
+.pp .cov .mt .ok { background: #13895F }
+.pp .cov .mt .prop { background: rgba(47,98,245,.85) }
+.pp .cov .mt .att { background: #B54708 }
+.pp .cov.hero .tt { font-size: 26px }
+.pp .cov.hero .dd b { font-size: 44px }
+.pp .cov .ph { position: absolute; inset: 0; font-size: 60px; opacity: .6 }
+
+/* striscia giorni */
+.pp .strip { display: flex; gap: 8px; padding: 12px 16px 4px; overflow-x: auto; scrollbar-width: none }
+.pp .strip::-webkit-scrollbar { display: none }
+.pp .strip a { flex: none; width: 58px; text-align: center; font-size: 11px; font-weight: 600; color: var(--mu); text-decoration: none }
+.pp .strip .th { position: relative; width: 58px; height: 58px; border-radius: 14px; overflow: hidden; border: 2.5px solid transparent; background: var(--sf2) }
+.pp .strip .th img, .pp .strip .th .ph { width: 100%; height: 100%; font-size: 18px }
+.pp .strip .th b { position: absolute; left: 0; right: 0; bottom: 0; color: #fff; font-size: 15px; font-weight: 800; padding: 1px 0 2px; text-align: center }
+.B .pp .strip .th b { color: #0B0D11 }
+.pp .strip a[aria-current] { color: var(--tx) }
+.pp .strip a[aria-current] .th { border-color: var(--tx) }
+.pp .strip .lb { margin-top: 4px }
+
+/* giorno */
+.pp .minimap { display: block; width: 100%; margin-top: 14px; height: 150px; border-radius: 18px; overflow: hidden; position: relative; background: var(--sf2) }
+.pp .minimap .mappa { border-radius: 0 !important; border: 0 !important }
+.pp .minimap .apri { position: absolute; right: 10px; bottom: 10px; z-index: 2; font-size: 13px; font-weight: 600; background: var(--bg); color: var(--tx); border-radius: 99px; padding: 7px 12px; display: flex; gap: 6px; align-items: center; box-shadow: 0 1px 6px rgba(0,0,0,.15) }
+.pp .minimap .lay { position: absolute; inset: 0; z-index: 1 }
+.pp .fascia { font-size: 12px; font-weight: 700; color: var(--mu); margin: 20px 0 8px; letter-spacing: .04em; display: flex; justify-content: space-between }
+.pp .tl { display: grid }
+.pp .tp { display: flex; gap: 12px; align-items: center; background: var(--sf); border-radius: 16px; padding: 10px; width: 100%; margin-bottom: 8px }
+.pp .tp.prop { background: var(--asBg) }
+.pp .tp > img, .pp .tp > .ph { width: 58px; height: 58px; border-radius: 12px; flex: none; font-size: 20px }
+.pp .tp .c { flex: 1; min-width: 0 }
+.pp .tp .o { font-size: 13px; font-weight: 700; color: var(--mu) }
+.pp .tp .t { font-size: 16px; font-weight: 700; letter-spacing: -.015em }
+.pp .tp .d { font-size: 13px; color: var(--mu) }
+.pp .tp .lk { color: var(--mu); flex: none }
+.pp .tp.fix { background: transparent; border: 1.5px solid var(--ln) }
+.pp .tp.fix > .ph, .pp .tp.casa > .ph, .pp .tp.lib > .ph { background: var(--sf); color: var(--mu); width: 40px; height: 40px; border-radius: 11px }
+.pp .tp.casa { background: transparent; padding: 6px 10px; margin: 0 }
+.pp .tp.casa .t { font-size: 15px }
+.pp .tp.lib { background: transparent; border: 1.5px dashed var(--ln) }
+.pp .tp.gap { background: transparent; border: 0; padding: 4px 10px; margin: 0 }
+.pp .tp.gap .t { font-size: 14px; font-weight: 600; color: var(--mu) }
+.pp .tp.mia > .ph { background: var(--sf2); color: var(--tx) }
+.pp .tp .warnl { font-size: 12px; color: var(--warn); font-weight: 600; margin-top: 2px }
+.pp .leg { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--mu); padding: 7px 0 7px 26px; position: relative; min-height: 36px; flex-wrap: wrap }
+.pp .leg::before { content: ""; position: absolute; left: 19px; top: 0; bottom: 0; border-left: 2px dotted var(--ln) }
+.pp .leg.mz::before { border-left: 3px solid var(--ln) }
+.pp .leg .ic { width: 22px; height: 22px; border-radius: 7px; background: var(--bg); display: flex; align-items: center; justify-content: center; color: var(--mu); position: relative; margin-left: -14px }
+.pp .leg .ic svg { width: 14px; height: 14px }
+.pp .linea { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 800 }
+.pp .leg b { color: var(--tx); font-weight: 600 }
+.pp .leg .st { font-size: 11px; border: 1px solid var(--ln); border-radius: 6px; padding: 0 5px }
+.pp .prc { margin-top: 18px; padding: 14px; border-radius: 16px; background: var(--asBg); font-size: 14px }
+.pp .sugg { margin-top: 14px; padding: 14px; border-radius: 16px; border: 1.5px solid var(--as); font-size: 14px }
+.pp .sugg .row { display: flex; gap: 8px; margin-top: 10px }
+.pp .avv { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--warnBg); color: var(--warn); font-size: 14px; font-weight: 500 }
+.pp .toolbar { display: flex; gap: 8px; margin-top: 18px }
+.pp .toolbar .pb { flex: 1; min-height: 44px; font-size: 15px }
+.pp .ord { display: flex; flex-direction: column; gap: 2px; flex: none }
+.pp .ord button { width: 40px; height: 30px; border-radius: 8px; background: var(--sf); display: flex; align-items: center; justify-content: center }
+.pp .ord button[disabled] { opacity: .3 }
+
+/* fogli */
+.pp .vel { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; animation: pp-v .2s }
+@keyframes pp-v { from { opacity: 0 } }
+.pp .sheet { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 440px; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); z-index: 41; box-shadow: var(--shf); animation: pp-su .22s; max-height: 88vh; overflow: auto }
+@keyframes pp-su { from { transform: translate(-50%, 30px); opacity: 0 } }
+.pp .sheet h3 { font-size: 21px; margin-bottom: 4px }
+.pp .sheet .hero { margin: -20px -16px 14px; height: 190px; position: relative }
+.pp .sheet .hero img, .pp .sheet .hero .ph { height: 190px; border-radius: 24px 24px 0 0; font-size: 60px }
+.pp .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px }
+.pp .facts div { background: var(--sf); border-radius: 12px; padding: 9px 11px; font-size: 13px }
+.pp .facts b { display: block; font-size: 14px }
+.pp .az { display: grid; gap: 6px; margin-top: 14px }
+.pp .az button, .pp .az label { display: flex; gap: 12px; align-items: center; padding: 13px 14px; border-radius: 14px; background: var(--sf); font-weight: 600; width: 100%; min-height: 52px }
+.pp .az button svg { width: 20px; height: 20px; flex: none }
+.pp .az small { display: block; font-weight: 400; color: var(--mu); font-size: 13px }
+.pp .az button[disabled] { opacity: .4 }
+.pp .az .sel { outline: 2px solid var(--as); background: var(--asBg) }
+.pp .dsel { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px }
+.pp .dsel button { background: var(--sf); border-radius: 14px; padding: 12px 4px; text-align: center; font-weight: 700; font-size: 15px }
+.pp .dsel button small { display: block; font-weight: 500; font-size: 11px; color: var(--mu) }
+.pp .dsel button[disabled] { opacity: .4; cursor: not-allowed }
+.pp .durs { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap }
+.pp .durs button { border: 1.5px solid var(--ln); border-radius: 99px; padding: 0 14px; min-height: 44px; font-weight: 600; font-size: 14px }
+.pp .durs button.on { border-color: var(--as); background: var(--asBg); color: var(--as) }
+.pp .diff { border: 1px solid var(--ln); border-radius: 18px; overflow: hidden; margin-top: 14px }
+.pp .dr { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--ln); font-size: 14px }
+.pp .dr:last-child { border-bottom: 0 }
+.pp .dr .g { font-weight: 700; font-size: 13px }
+.pp .dr s { color: var(--mu) }
+.pp .dr .nv { font-weight: 600 }
+.pp .dr .w { font-size: 13px; color: var(--warn) }
+.pp .dr .okk { font-size: 13px; color: var(--ok) }
+.pp .conv { display: grid; gap: 10px; margin-top: 6px }
+.pp .ris { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: start; padding: 12px; border-radius: 16px; background: var(--sf); width: 100%; border: 2px solid transparent }
+.pp .ris.on { border-color: var(--as); background: var(--asBg) }
+.pp .ris > img, .pp .ris > .ph { width: 64px; height: 64px; border-radius: 12px; font-size: 22px }
+.pp .ris b { display: block; font-size: 16px }
+.pp .ris .d { font-size: 13px; color: var(--mu) }
+.pp .ris .fn { font-size: 12px; color: var(--mu); margin-top: 4px }
+.pp .ris .fn a { color: var(--as) }
+.pp .ris .df { font-size: 13px; margin-top: 4px }
+
+/* mappa intera */
+.pp .mf { position: fixed; inset: 0; z-index: 30; background: var(--bg); max-width: 440px; margin: 0 auto }
+.pp .mf .mappa { position: absolute !important; inset: 0; height: 100% !important; border-radius: 0 !important; border: 0 !important }
+.pp .mf .bar { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 2; display: flex; gap: 8px; align-items: center }
+.pp .mf .bar .ib { background: var(--bg); box-shadow: 0 1px 6px rgba(0,0,0,.2) }
+.pp .mf .fil { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1 }
+.pp .mf .fil::-webkit-scrollbar { display: none }
+.pp .mf .fil a { flex: none; background: var(--bg); border-radius: 99px; padding: 0 12px; min-height: 40px; font-size: 13px; font-weight: 700; box-shadow: 0 1px 6px rgba(0,0,0,.2); display: flex; gap: 6px; align-items: center; text-decoration: none; color: var(--tx) }
+.pp .mf .fil a i { width: 8px; height: 8px; border-radius: 50% }
+.pp .mf .fil a[aria-current] { background: var(--tx); color: var(--bg) }
+.pp .mf .lg2 { position: absolute; left: 12px; top: calc(64px + env(safe-area-inset-top)); z-index: 2; background: var(--bg); border-radius: 12px; padding: 7px 10px; font-size: 12px; font-weight: 600; box-shadow: 0 1px 6px rgba(0,0,0,.2); display: flex; gap: 12px; align-items: center }
+.pp .mf .lg2 i { display: inline-block; width: 18px; vertical-align: middle; margin-right: 4px }
+.pp .mf .pin { position: absolute; left: 12px; right: 12px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2; background: var(--bg); border-radius: 18px; padding: 10px; display: flex; gap: 12px; align-items: center; box-shadow: 0 4px 20px rgba(0,0,0,.25) }
+.pp .mf .pin > img, .pp .mf .pin > .ph { width: 64px; height: 64px; border-radius: 12px; flex: none }
+.pp .mn { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; flex: none; display: block }
+.pp .mn img, .pp .mn .ph { width: 44px; height: 44px; font-size: 16px }

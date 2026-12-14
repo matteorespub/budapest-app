@@ -23,7 +23,7 @@ const sigla = ['dom', 'lun', 'mar', 'mer', 'gio', 'ven', 'sab'];
 function rigaLuogo(l: Luogo): string {
   const o = l.orari === null ? 'orari sconosciuti' : l.orari.length === 0 ? 'orari: mai aperto' :
     'orari: ' + [0, 1, 2, 3, 4, 5, 6].map((g) => { const x = l.orari!.filter((y) => y.giorno === g); return `${sigla[g]} ${x.length ? x.map((y) => `${hm(y.apre)}-${hm(y.chiude)}`).join(',') : 'chiuso'}`; }).join('; ');
-  return [l.id, pulito(l.nome), l.tipo, l.zona ?? '', `${l.durata} min`, l.allAperto ? 'all\'aperto' : 'al chiuso', l.prenotare ? 'da prenotare' : '', o, l.nota ? pulito(l.nota) : ''].filter(Boolean).join(' | ');
+  return [l.id, pulito(l.nome), l.tipo, l.zona ?? '', `${l.durata} min`, l.allAperto ? 'all\'aperto' : 'al chiuso', l.fisso ? `GIÀ PRENOTATO ${l.fisso.data} alle ${hm(l.fisso.ora)}` : l.prenotare ? 'da prenotare' : '', o, l.nota ? pulito(l.nota) : ''].filter(Boolean).join(' | ');
 }
 function rigaGiorno(g: GiornoContesto): string {
   const m = g.meteo ? ` · meteo ${g.meteo.min}…${g.meteo.max} °C, ${g.meteo.sintesi}${g.meteo.pioggia.length ? `, pioggia probabile ${g.meteo.pioggia[0]}-${g.meteo.pioggia.at(-1)! + 1}` : ''}` : ' · meteo non ancora disponibile';
@@ -39,11 +39,12 @@ function quadroTesto(q: Quadro): string {
   ].join('\n');
 }
 
-const VOCE = { type: 'object', additionalProperties: false, required: ['luogo_id', 'testo', 'durata', 'ora_fissa'], properties: {
+const VOCE = { type: 'object', additionalProperties: false, required: ['luogo_id', 'testo', 'durata', 'ora_fissa', 'sera'], properties: {
   luogo_id: { type: N, description: 'id di un luogo del parco, oppure null per una voce libera' },
   testo: { type: N, description: 'solo per le voci libere: cosa si fa (es. "Passeggiata sul lungodanubio")' },
   durata: { type: 'integer', description: 'minuti' },
-  ora_fissa: { type: N, description: 'HH:MM solo se serve un orario preciso (prenotazione, spettacolo), altrimenti null' } } };
+  ora_fissa: { type: N, description: 'HH:MM solo se serve un orario preciso (prenotazione, spettacolo), altrimenti null' },
+  sera: { type: 'boolean', description: 'true se va dopo cena (locale, spettacolo, passeggiata serale)' } } };
 const GIORNO = { type: 'object', additionalProperties: false, required: ['data', 'titolo', 'tema', 'voci'], properties: {
   data: { type: 'string' }, titolo: { type: 'string', description: 'titolo breve e concreto del giorno' }, tema: { type: 'string', description: 'una riga sul carattere del giorno' },
   voci: { type: 'array', items: VOCE } } };
@@ -78,46 +79,78 @@ export async function schedaLuogo(o: { chiave: string; livello: Livello; citta: 
       : `Città: ${o.citta}. Luogo scritto dall'utente: "${pulito(o.nome)}". Indicate il nome ufficiale e le coordinate del punto d'ingresso, se siete sicuri. Se il nome è ambiguo o non lo conoscete, trovato = false.` }] });
 }
 
+// ---------- 1b. capire cosa avete scritto (una sola casella) ----------
+
+export interface Trovato {
+  nome: string; lat: number; lng: number; tipo: TipoLuogo; zona: string | null; durata: number; all_aperto: boolean; prenotare: boolean;
+  nota: string; differenza: string | null;
+  orari: { giorno: number; apre: string; chiude: string }[] | null;
+  fonte: { titolo: string; url: string; data: string } | null;
+}
+export interface Lettura { genere: 'luogo' | 'tipo' | 'idea' | 'nessuno'; risposta: string; risultati: Trovato[] }
+const SCHEMA_LETTURA = { type: 'object', additionalProperties: false, required: ['genere', 'risposta', 'risultati'], properties: {
+  genere: { type: 'string', enum: ['luogo', 'tipo', 'idea', 'nessuno'], description: 'luogo = un posto preciso; tipo = un genere di posto (es. "terme"); idea = un desiderio vago; nessuno = non trovato' },
+  risposta: { type: 'string', description: 'una o due frasi per loro: cosa avete capito e cosa propone' },
+  risultati: { type: 'array', description: 'luogo: 1-3 candidati se il nome è ambiguo; tipo: 2-4 opzioni diverse tra loro; idea e nessuno: vuoto', items: { type: 'object', additionalProperties: false,
+    required: ['nome', 'lat', 'lng', 'tipo', 'zona', 'durata', 'all_aperto', 'prenotare', 'nota', 'differenza', 'orari', 'fonte'], properties: {
+      nome: { type: 'string' }, lat: { type: 'number' }, lng: { type: 'number' }, tipo: { type: 'string', enum: TIPI }, zona: { type: N },
+      durata: { type: 'integer', description: 'minuti di visita consigliati' }, all_aperto: { type: 'boolean' }, prenotare: { type: 'boolean' },
+      nota: { type: 'string', description: 'una riga: cos\'è' }, differenza: { type: N, description: 'per i tipi: in cosa si distingue dalle altre opzioni' },
+      orari: { type: ['array', 'null'], description: 'solo se trovati con la ricerca; giorno 0 = domenica', items: { type: 'object', additionalProperties: false, required: ['giorno', 'apre', 'chiude'], properties: { giorno: { type: 'integer' }, apre: { type: 'string' }, chiude: { type: 'string' } } } },
+      fonte: { type: ['object', 'null'], additionalProperties: false, required: ['titolo', 'url', 'data'], properties: { titolo: { type: 'string' }, url: { type: 'string' }, data: { type: 'string', description: 'AAAA-MM-GG della pagina o del controllo' } } } } } } } };
+
+/** Capisce se il testo è un luogo, un tipo di posto o un'idea; per luoghi poco noti e tipi cerca sul web (al massimo 3 ricerche). */
+export async function capisci(o: { chiave: string; livello: Livello; citta: string; testo: string; parco: string[]; prenotato?: string }): Promise<Lettura> {
+  const r = await chiediJSON<Lettura>({ chiave: o.chiave, livello: o.livello, compito: 'consulente', schema: SCHEMA_LETTURA, maxToken: 4000, ricercaWeb: { maxUsi: 3 },
+    simulazione: { chiave: 'consulente.capisci', dati: { testo: o.testo, parco: o.parco } },
+    sistema: `${REGOLE}\nVi scrivono nella casella di Raccogli: può essere un luogo preciso, un tipo di posto o un'idea vaga. Se è un luogo poco noto o ambiguo cercatelo sul web e date 1-3 candidati con la fonte. Se è un tipo, proponete 2-4 opzioni diverse tra loro, con la differenza. Non inventate posizioni: se non trovate, genere "nessuno".`,
+    contenuto: [{ type: 'text', text: `Città: ${o.citta}. Già nel parco: ${o.parco.map(pulito).join(', ') || '(niente)'}.\nHanno scritto: "${pulito(o.testo)}"${o.prenotato ? `\n(L'app ha letto che è già prenotato ${o.prenotato}: non serve che lo diciate.)` : ''}` }] });
+  // il codice tiene solo risultati con una posizione sensata
+  r.risultati = r.risultati.filter((x) => Number.isFinite(x.lat) && Number.isFinite(x.lng)).slice(0, 4);
+  return r;
+}
+
+/** Orari "HH:MM" della ricerca in minuti; null se mancano o non tornano. */
+export function orariDaTrovato(t: Trovato): Luogo['orari'] {
+  if (!t.orari?.length) return null;
+  const m = (s: string) => (/^\d{1,2}:\d{2}$/.test(s) ? Number(s.split(':')[0]) * 60 + Number(s.split(':')[1]) : NaN);
+  const o = t.orari.map((x) => ({ giorno: x.giorno, apre: m(x.apre), chiude: m(x.chiude) <= m(x.apre) ? m(x.chiude) + 24 * 60 : m(x.chiude) }));
+  return o.every((x) => x.giorno >= 0 && x.giorno <= 6 && Number.isFinite(x.apre) && Number.isFinite(x.chiude)) ? o : null;
+}
+
 // ---------- 2. chiarire ----------
 
 export interface Opzione { id: string; testo: string; sotto: string | null }
 export interface Domanda { id: string; testo: string; perche: string; multipla: boolean; opzioni: Opzione[] }
 export interface Chiarimento {
   sintesi: string;
-  gruppi: { titolo: string; luoghi: string[] }[];
-  doppioni: { luoghi: string[]; nota: string }[];
-  lacune: string[];
   idee: { id: string; lettura: string }[];
+  criteri: { titolo: string; sotto: string }[];
   domande: Domanda[];
 }
-const SCHEMA_CHIARISCI = { type: 'object', additionalProperties: false, required: ['sintesi', 'gruppi', 'doppioni', 'lacune', 'idee', 'domande'], properties: {
-  sintesi: { type: 'string', description: '2-3 frasi: cosa emerge dal parco e dalle idee' },
-  gruppi: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['titolo', 'luoghi'], properties: { titolo: { type: 'string' }, luoghi: { type: 'array', items: { type: 'string' } } } } },
-  doppioni: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['luoghi', 'nota'], properties: { luoghi: { type: 'array', items: { type: 'string' } }, nota: { type: 'string' } } } },
-  lacune: { type: 'array', items: { type: 'string' }, description: 'cose che mancano o vincoli da tenere a mente (meteo, chiusure, prenotazioni)' },
+const SCHEMA_CHIARISCI = { type: 'object', additionalProperties: false, required: ['sintesi', 'idee', 'criteri', 'domande'], properties: {
+  sintesi: { type: 'string', description: '1-2 frasi: cosa emerge dal parco e dalle idee' },
   idee: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'lettura'], properties: { id: { type: 'string' }, lettura: { type: 'string', description: 'come intendete l\'idea e cosa serve chiarire' } } } },
+  criteri: { type: 'array', description: '3-5 criteri che leggete nelle loro scelte (es. "Architettura e vedute"), con sotto i luoghi o il motivo', items: { type: 'object', additionalProperties: false, required: ['titolo', 'sotto'], properties: { titolo: { type: 'string' }, sotto: { type: 'string' } } } },
   domande: { type: 'array', description: 'esattamente cinque', items: { type: 'object', additionalProperties: false, required: ['id', 'testo', 'perche', 'multipla', 'opzioni'], properties: {
-    id: { type: 'string' }, testo: { type: 'string' }, perche: { type: 'string', description: 'perché la chiedete, in una riga' },
+    id: { type: 'string' }, testo: { type: 'string' }, perche: { type: 'string', description: 'perché la chiedete, in una riga, con i numeri del loro parco' },
     multipla: { type: 'boolean', description: 'true se ha senso scegliere più risposte' },
     opzioni: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'testo', 'sotto'], properties: { id: { type: 'string' }, testo: { type: 'string' }, sotto: { type: N } } } } } } } } };
 
-export async function chiarisci(o: { chiave: string; livello: Livello; quadro: Quadro }): Promise<Chiarimento> {
-  const r = await chiediJSON<Chiarimento>({ chiave: o.chiave, livello: o.livello, compito: 'consulente', schema: SCHEMA_CHIARISCI, flusso: true, maxToken: 12000,
+export async function chiarisci(o: { chiave: string; livello: Livello; quadro: Quadro; osservazioni: string }): Promise<Chiarimento> {
+  const r = await chiediJSON<Chiarimento>({ chiave: o.chiave, livello: o.livello, compito: 'consulente', schema: SCHEMA_CHIARISCI, flusso: true, maxToken: 8000,
     simulazione: { chiave: 'consulente.chiarisci', dati: o.quadro },
     sistema: REGOLE,
     contenuto: [{ type: 'text', text: `${quadroTesto(o.quadro)}
 
-Leggete il parco come farebbe un agente di viaggio esperto prima di costruire l'itinerario:
-- una sintesi di cosa emerge;
-- i luoghi raggruppati per tema o zona (usate gli id);
-- i doppioni per tipo (es. due terme, troppe chiese) con un consiglio;
-- le lacune e i vincoli (giorni di chiusura, meteo, prenotazioni, cose tipiche che mancano);
+Cosa ha già calcolato l'app sul parco (doppioni, chiusure, meteo, zone):
+${o.osservazioni}
+
+Prima di costruire l'itinerario:
+- in una sintesi breve, cosa emerge;
 - come leggete ogni idea vaga;
-- poi esattamente cinque domande, coerenti con questo parco, che vi servono davvero per decidere (ritmo, orari, priorità tra doppioni, cibo, sere...). Ogni domanda ha da 3 a 5 opzioni concrete, con una riga sotto quando aiuta.` }] });
-  // il codice tiene solo ciò che ha senso: id esistenti, cinque domande
-  const ids = new Set(o.quadro.luoghi.map((l) => l.id));
-  r.gruppi = r.gruppi.map((g) => ({ ...g, luoghi: g.luoghi.filter((x) => ids.has(x)) })).filter((g) => g.luoghi.length);
-  r.doppioni = r.doppioni.map((g) => ({ ...g, luoghi: g.luoghi.filter((x) => ids.has(x)) })).filter((g) => g.luoghi.length > 1);
+- i criteri che leggete nelle loro scelte;
+- poi esattamente cinque domande, coerenti con questo parco, che vi servono davvero per decidere (doppioni da sciogliere, ritmo, mattina, cibo, sere...). Ogni domanda ha da 3 a 5 opzioni concrete, con una riga sotto quando aiuta.` }] });
   // id unici per domande e opzioni: le risposte si salvano per id
   const idDomande = new Set<string>();
   r.domande = r.domande.map((d, i) => {
@@ -126,67 +159,100 @@ Leggete il parco come farebbe un agente di viaggio esperto prima di costruire l'
     const idOpz = new Set<string>();
     return { ...d, id, opzioni: d.opzioni.map((x, k) => { const oid = !x.id || idOpz.has(x.id) ? `o${k + 1}` : x.id; idOpz.add(oid); return { ...x, id: oid }; }) };
   }).filter((d) => d.opzioni.length >= 2).slice(0, 5);
+  r.criteri = (r.criteri ?? []).slice(0, 6);
   return r;
 }
 
 // ---------- 3. proporre ----------
 
-interface VoceAI { luogo_id: string | null; testo: string | null; durata: number; ora_fissa: string | null }
+interface VoceAI { luogo_id: string | null; testo: string | null; durata: number; ora_fissa: string | null; sera?: boolean }
 interface GiornoAI { data: string; titolo: string; tema: string; voci: VoceAI[] }
-interface PropostaAI { inizio: string; limite_piedi: number; giorni: GiornoAI[]; fuori: { luogo_id: string; motivo: string }[]; note: string[] }
-const SCHEMA_PROPONI = { type: 'object', additionalProperties: false, required: ['inizio', 'limite_piedi', 'giorni', 'fuori', 'note'], properties: {
+interface NuovoAI { id: string; nome: string; lat: number; lng: number; tipo: TipoLuogo; zona: string | null; durata: number; nota: string; fonte_url: string | null }
+interface PropostaAI { inizio: string; limite_piedi: number; giorni: GiornoAI[]; fuori: { luogo_id: string; motivo: string }[]; note: string[]; nuovi_luoghi: NuovoAI[] }
+const SCHEMA_PROPONI = { type: 'object', additionalProperties: false, required: ['inizio', 'limite_piedi', 'giorni', 'fuori', 'note', 'nuovi_luoghi'], properties: {
   inizio: { type: 'string', description: 'HH:MM, a che ora conviene uscire la mattina' },
   limite_piedi: { type: 'integer', description: 'minuti massimi a piedi prima di prendere i mezzi (8-30)' },
   giorni: { type: 'array', items: GIORNO },
   fuori: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['luogo_id', 'motivo'], properties: { luogo_id: { type: 'string' }, motivo: { type: 'string' } } } },
-  note: { type: 'array', items: { type: 'string' }, description: 'le scelte importanti spiegate in una riga ciascuna' } } };
+  note: { type: 'array', items: { type: 'string' }, description: 'le scelte importanti spiegate in una riga ciascuna' },
+  nuovi_luoghi: { type: 'array', description: 'solo se mancano posti per ciò che hanno chiesto (es. locali per la sera): luoghi veri trovati con la ricerca, con id "web-..." da usare nelle voci', items: { type: 'object', additionalProperties: false,
+    required: ['id', 'nome', 'lat', 'lng', 'tipo', 'zona', 'durata', 'nota', 'fonte_url'], properties: { id: { type: 'string' }, nome: { type: 'string' }, lat: { type: 'number' }, lng: { type: 'number' }, tipo: { type: 'string', enum: TIPI }, zona: { type: N }, durata: { type: 'integer' }, nota: { type: 'string' }, fonte_url: { type: N } } } } } };
 
 const oraValida = (s: string | null) => (s && /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3)) : undefined);
 function vociDa(v: VoceAI[]): Voce[] {
-  return v.map((x) => ({ id: nuovoId(), ...(x.luogo_id ? { luogoId: x.luogo_id } : { testo: x.testo ?? '' }), durata: Math.round(x.durata), ...(oraValida(x.ora_fissa) !== undefined ? { bloccata: oraValida(x.ora_fissa) } : {}) }));
+  return v.map((x) => ({ id: nuovoId(), ...(x.luogo_id ? { luogoId: x.luogo_id } : { testo: x.testo ?? '' }), durata: Math.round(x.durata), ...(oraValida(x.ora_fissa) !== undefined ? { bloccata: oraValida(x.ora_fissa) } : {}), ...(x.sera ? { sera: true } : {}) }));
 }
 
-export interface Proposta { piano: Piano; fuori: { luogoId: string; motivo: string }[]; scartateDalCodice: string[] }
+export interface Proposta { piano: Piano; fuori: { luogoId: string; motivo: string }[]; scartateDalCodice: string[]; nuovi: Luogo[] }
 
 export function testoRisposte(domande: Domanda[], risposte: Record<string, Risposta>): string {
   return domande.map((d) => {
     const r = risposte[d.id];
-    if (!r || r.decidiTu) return `${d.testo} → decidete voi`;
+    if (!r || r.decidiTu) return `${d.testo} → decidete voi${r?.testo ? ` · "${pulito(r.testo)}"` : ''}`;
     const scelte = r.scelte.map((id) => d.opzioni.find((o) => o.id === id)?.testo).filter(Boolean).join(', ');
     return `${d.testo} → ${[scelte, r.testo ? `"${pulito(r.testo)}"` : ''].filter(Boolean).join(' · ')}`;
   }).join('\n');
 }
 
-export async function proponi(o: { chiave: string; livello: Livello; quadro: Quadro; risposte: string; giorniViaggio: string[] }): Promise<Proposta> {
+/** I luoghi già prenotati stanno nel loro giorno, all'ora fissata: lo garantisce il codice, qualunque cosa proponga l'AI. */
+export function rispettaFissi(p: Piano, luoghi: Luogo[], note: string[]): Piano {
+  const fissi = luoghi.filter((l) => l.fisso && p.giorni.some((g) => g.data === l.fisso!.data));
+  if (!fissi.length) return p;
+  const giorni = p.giorni.map((g) => ({ ...g, voci: g.voci.filter((v) => !fissi.some((l) => l.id === v.luogoId && g.data !== l.fisso!.data)) }));
+  for (const l of fissi) {
+    const g = giorni.find((x) => x.data === l.fisso!.data)!;
+    const v = g.voci.find((x) => x.luogoId === l.id);
+    const voce: Voce = { ...(v ?? { id: nuovoId(), luogoId: l.id, durata: l.durata }), bloccata: l.fisso!.ora };
+    const altre = g.voci.filter((x) => x !== v);
+    // si mette dove cade il suo orario: prima le voci che finiscono in tempo
+    let t = p.criteri.inizio, i = 0;
+    while (i < altre.length && (altre[i].bloccata ?? t) + altre[i].durata + 20 <= l.fisso!.ora && !altre[i].sera) { t = (altre[i].bloccata ?? t) + altre[i].durata + 20; i++; }
+    g.voci = [...altre.slice(0, i), voce, ...altre.slice(i)];
+    if (!v || v.bloccata !== l.fisso!.ora) note.push(`${l.nome} è già prenotato ${NOMI_GIORNO[giornoSettimana(l.fisso!.data)]} ${Number(l.fisso!.data.slice(8))} alle ${hm(l.fisso!.ora)}: l'ho fissato a quell'ora.`);
+  }
+  return { ...p, giorni };
+}
+
+export async function proponi(o: { chiave: string; livello: Livello; quadro: Quadro; risposte: string; giorniViaggio: string[]; cercaSere?: boolean }): Promise<Proposta> {
   const chiedi = (correzioni?: string[]) => chiediJSON<PropostaAI>({ chiave: o.chiave, livello: o.livello, compito: 'proponi', schema: SCHEMA_PROPONI, flusso: true, maxToken: 16000,
-    simulazione: { chiave: 'consulente.proponi', dati: { quadro: o.quadro, giorniViaggio: o.giorniViaggio, risposte: o.risposte, correzioni } },
+    ...(o.cercaSere ? { ricercaWeb: { maxUsi: 3 } } : {}),
+    simulazione: { chiave: 'consulente.proponi', dati: { quadro: o.quadro, giorniViaggio: o.giorniViaggio, risposte: o.risposte, correzioni, cercaSere: o.cercaSere } },
     sistema: REGOLE,
     contenuto: [{ type: 'text', text: `${quadroTesto(o.quadro)}
 
 Risposte alle vostre domande:
 ${o.risposte}
 
-Costruite l'itinerario: per ogni giorno del viaggio (${o.giorniViaggio.join(', ')}) un titolo, una riga di tema e le voci in ordine. Ogni luogo del parco al massimo una volta; quelli che non entrano vanno in "fuori" con il motivo. Nei giorni d'arrivo e di partenza tenete conto della nota del giorno. Non mettete pranzi e cene: li inserisce l'app.${correzioni ? `\n\nLa proposta precedente non rispettava queste regole, correggetela:\n- ${correzioni.join('\n- ')}` : ''}` }] });
+Costruite l'itinerario: per ogni giorno del viaggio (${o.giorniViaggio.join(', ')}) un titolo, una riga di tema e le voci in ordine. Ogni luogo del parco al massimo una volta; quelli che non entrano vanno in "fuori" con il motivo. Nei giorni d'arrivo e di partenza tenete conto della nota del giorno. I luoghi GIÀ PRENOTATI vanno nel loro giorno con ora_fissa. Non mettete pranzi e cene: li inserisce l'app. Le voci della sera (locali, spettacoli, passeggiate dopo cena) hanno sera = true e vanno in fondo al giorno.${o.cercaSere ? '\nHanno chiesto vita notturna ma nel parco non ci sono locali: cercate 2-3 locali serali veri vicino all\'alloggio e metteteli in nuovi_luoghi.' : ''}${correzioni ? `\n\nLa proposta precedente non rispettava queste regole, correggetela:\n- ${correzioni.join('\n- ')}` : ''}` }] });
   const giorniPiano = (r: PropostaAI): Piano => {
     const inizio = oraValida(r.inizio) ?? 9 * 60 + 30;
     const criteri: Criteri = { inizio: Math.min(Math.max(inizio, 7 * 60), 12 * 60), limitePiedi: Math.min(Math.max(r.limite_piedi, 8), 30), pranzo: true, cena: true };
     return { giorni: r.giorni.map((g) => ({ data: g.data, titolo: g.titolo, tema: g.tema, voci: vociDa(g.voci) })), criteri, confermati: [], note: r.note, aggiornato: '' };
   };
-  const luoghi = Object.fromEntries(o.quadro.luoghi.map((l) => [l.id, l]));
+  const nuoviDa = (r: PropostaAI): Luogo[] => (r.nuovi_luoghi ?? []).filter((x) => x.id && Number.isFinite(x.lat) && Number.isFinite(x.lng)).map((x) => ({
+    id: x.id.startsWith('web-') ? x.id : `web-${x.id}`, nome: x.nome, lat: x.lat, lng: x.lng, tipo: TIPI.includes(x.tipo) ? x.tipo : 'locale', zona: x.zona ?? undefined,
+    durata: Math.min(Math.max(x.durata, 30), 240), orari: null, allAperto: false, prenotare: false, nota: x.nota, fonte: 'ai', verificato: false, stato: 'parco', aggiunto: new Date().toISOString(), proposto: true,
+    ...(x.fonte_url ? { fonteWeb: { titolo: x.nome, url: x.fonte_url, data: new Date().toISOString().slice(0, 10) } } : {}) }));
   let r = await chiedi();
+  let nuovi = nuoviDa(r);
+  const luoghiCon = (n: Luogo[]) => Object.fromEntries([...o.quadro.luoghi, ...n].map((l) => [l.id, l]));
   let piano = giorniPiano(r);
-  let errori = controllaPiano(piano, luoghi, o.giorniViaggio);
-  if (errori.length) { r = await chiedi(errori); piano = giorniPiano(r); errori = controllaPiano(piano, luoghi, o.giorniViaggio); }
+  let errori = controllaPiano(piano, luoghiCon(nuovi), o.giorniViaggio);
+  if (errori.length) { r = await chiedi(errori); nuovi = nuoviDa(r); piano = giorniPiano(r); errori = controllaPiano(piano, luoghiCon(nuovi), o.giorniViaggio); }
+  const luoghi = luoghiCon(nuovi);
   const scartateDalCodice: string[] = [];
   if (errori.length) piano = ripara(piano, luoghi, o.giorniViaggio, scartateDalCodice);
   // ogni giorno del viaggio c'è, anche vuoto
   for (const d of o.giorniViaggio) if (!piano.giorni.some((g) => g.data === d)) piano.giorni.push({ data: d, titolo: 'Giornata libera', voci: [] });
   piano.giorni.sort((a, b) => a.data.localeCompare(b.data));
-  // "fuori" lo calcola il codice: tutto il parco che non è nel piano; il motivo, se c'è, viene dall'AI
+  piano = rispettaFissi(piano, o.quadro.luoghi, piano.note);
+  // si tengono solo i luoghi nuovi davvero usati
   const nelPiano = new Set(piano.giorni.flatMap((g) => g.voci.map((v) => v.luogoId)).filter(Boolean));
+  nuovi = nuovi.filter((l) => nelPiano.has(l.id));
+  // "fuori" lo calcola il codice: tutto il parco che non è nel piano; il motivo, se c'è, viene dall'AI
   const motivi = new Map(r.fuori.map((f) => [f.luogo_id, f.motivo]));
   const fuori = o.quadro.luoghi.filter((l) => !nelPiano.has(l.id)).map((l) => ({ luogoId: l.id, motivo: motivi.get(l.id) || 'Non è entrato nei giorni: potete aggiungerlo voi in Rivedi.' }));
-  return { piano, fuori, scartateDalCodice };
+  return { piano, fuori, scartateDalCodice, nuovi };
 }
 
 /** Ultima difesa: toglie ciò che viola le regole fisse e lo dice. */

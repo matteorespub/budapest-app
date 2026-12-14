@@ -10,7 +10,7 @@ import type { Quadro } from './consulente';
 const richiesta = (dati: unknown, testo = ''): RichiestaSimulata => ({ compito: 'consulente', sistema: '', testo, contenuto: [{ type: 'text', text: testo }], schema: {}, dati, conAllegato: false });
 const giorni = ['2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'];
 const scelti = ['cat-parlamento', 'cat-bastione', 'cat-szechenyi', 'cat-gellert', 'cat-sinagoga', 'cat-mercato', 'cat-szimpla', 'cat-basilica'];
-const zoo = { ...luogoDalCatalogo(CATALOGO[0], '2026-12-14'), id: 'zoo', nome: 'Zoo Café', tipo: 'locale' as const, nota: 'già prenotato giovedì alle 15', orari: null };
+const zoo = { ...luogoDalCatalogo(CATALOGO[0], '2026-12-14'), id: 'zoo', nome: 'Zoo Café', tipo: 'locale' as const, nota: 'caffè con animali', orari: null, fisso: { data: '2026-12-17', ora: 900 } };
 const quadro: Quadro = {
   citta: 'Budapest', persone: 2, zonaAlloggio: 'Erzsébetváros',
   giorni: giorni.map((data, i) => ({ data, nota: i === 0 ? 'arrivo in alloggio verso le 21:40' : i === 5 ? "lasciate l'alloggio alle 13:25" : undefined,
@@ -28,12 +28,26 @@ describe('Claude simulato', () => {
     expect(claudeDisponibile({})).toBe(true);
   });
 
-  it('Chiarisci: cinque domande, doppione delle terme, chiusura del sabato, lettura dell\'idea', () => {
-    const r = simulazione('consulente.chiarisci')!(richiesta(quadro)) as { domande: unknown[]; doppioni: { luoghi: string[] }[]; lacune: string[]; idee: { lettura: string }[] };
+  it('Chiarisci: cinque domande, la prima scioglie il doppione delle terme, lettura dell\'idea', () => {
+    const r = simulazione('consulente.chiarisci')!(richiesta(quadro)) as { domande: { id: string; opzioni: { id: string }[] }[]; criteri: { titolo: string }[]; idee: { lettura: string }[] };
     expect(r.domande).toHaveLength(5);
-    expect(r.doppioni[0].luoghi).toEqual(['cat-szechenyi', 'cat-gellert']);
-    expect(r.lacune.join(' ')).toContain('Grande Sinagoga è chiuso sabato 19');
+    expect(r.domande[0].opzioni.map((o) => o.id)).toEqual(['cat-szechenyi', 'cat-gellert', 'tutte']);
+    expect(r.domande.find((d) => d.id === 'sere')!.opzioni.map((o) => o.id)).toContain('notte');
+    expect(r.criteri.map((c) => c.titolo)).toContain('Orari già presi');
     expect(r.idee[0].lettura).toContain('Széchenyi');
+  });
+
+  it('Raccogli: Zoo Café cercato sul web (due candidati con fonte), "terme" diventa tre opzioni, un\'idea resta idea', () => {
+    const zooR = simulazione('consulente.capisci')!(richiesta({ testo: 'Zoo Café', parco: [] })) as { genere: string; risultati: { nome: string; fonte: { url: string } }[] };
+    expect(zooR.genere).toBe('luogo');
+    expect(zooR.risultati.map((x) => x.nome)).toEqual(['Zoo Café', 'Zoo di Budapest (Állatkert)']);
+    expect(zooR.risultati[0].fonte.url).toMatch(/^https:/);
+    const terme = simulazione('consulente.capisci')!(richiesta({ testo: 'terme', parco: [] })) as { genere: string; risultati: { differenza: string }[] };
+    expect(terme.genere).toBe('tipo');
+    expect(terme.risultati).toHaveLength(3);
+    expect(terme.risultati.every((x) => x.differenza)).toBe(true);
+    expect((simulazione('consulente.capisci')!(richiesta({ testo: 'una vista sulla città di sera', parco: [] })) as { genere: string }).genere).toBe('idea');
+    expect((simulazione('consulente.capisci')!(richiesta({ testo: 'Xyzzy', parco: [] })) as { genere: string }).genere).toBe('nessuno');
   });
 
   it('Proponi usa il parco vero, rispetta chiusure, pioggia e prenotazioni', () => {
@@ -51,7 +65,7 @@ describe('Claude simulato', () => {
     const gio = r.giorni.find((g) => g.data === '2026-12-17')!;
     expect(gio.voci.find((v) => v.luogo_id === 'zoo')?.ora_fissa).toBe('15:00');
     expect(r.giorni[0].voci).toHaveLength(0); // si arriva alle 21:40
-    expect(r.giorni.slice(1, -1).every((g) => g.voci.some((v) => !v.luogo_id || v.luogo_id === 'cat-szimpla'))).toBe(true); // una sera vera
+    expect(r.giorni.slice(1, -1).every((g) => g.voci.some((v) => (v as { sera?: boolean }).sera))).toBe(true); // una sera vera, dopo cena
   });
 
   it('Rivedi "più leggero" toglie una tappa senza orario fisso', () => {

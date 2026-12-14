@@ -94,8 +94,8 @@ function App() {
   const area = AREE.find((a) => a.id === rotta);
   if (rotta === 'adesso' && !dati.viaggio) return <Benvenuto />;
   const cartolina = rotta === 'adesso' && !!dati.viaggio;
-  const giornoPrep = rotta === 'prepara' && hash.includes('/giorno/'); // il giorno ha la sua testata
-  const mappaPiena = giornoPrep && hash.endsWith('/mappa');
+  const giornoPrep = rotta === 'prepara'; // Prepara ha la sua testata, con le quattro tappe
+  const mappaPiena = giornoPrep && hash.includes('/mappa/');
   const titolo = rotta === 'crea' ? (dati.viaggio ? 'Il viaggio' : 'Nuovo viaggio') : area ? area.nome : 'Impostazioni';
   const sub = rotta === 'crea' ? 'Si salva a ogni passo' : area ? area.sub : 'Chiave, livello, spesa, tema';
 

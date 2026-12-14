@@ -92,29 +92,25 @@ await p.evaluate(async () => {
   await put('prenotazioni', volo('p2', 'Volo Budapest › Bari', 'FR 4518', 'Budapest', 'Bari', '2026-12-20', '16:00', 'Europe/Budapest', '17:40', 'Europe/Rome'));
 });
 await p.goto(URL + '#/prepara/raccogli'); await p.reload({ waitUntil: 'networkidle' }); await pausa(500);
-await p.fill('#idea', 'terme'); await p.click('button:has-text("Aggiungi") >> nth=1'); await pausa(300);
-for (const n of ['Bastione dei Pescatori', 'Parlamento', 'Széchenyi', 'Gellért', 'Grande Sinagoga', 'Mercato Centrale', 'Szimpla']) {
-  await p.fill('#cercaluogo', n); await p.click('button:has-text("Aggiungi") >> nth=0');
-  await p.waitForSelector(`.luogo .t1:has-text("${n.split(' ')[0]}")`, { timeout: 8000 }).catch(() => {});
-}
-ok('sette luoghi dal catalogo simulato', (await testo()).includes('Il parco · 7'), (await testo()).match(/Il parco · \d+/)?.[0]);
-await p.fill('#cercaluogo', 'Xyzzy'); await p.click('button:has-text("Aggiungi") >> nth=0'); await pausa(600);
-ok('luogo inventato: non lo inventa', (await testo()).includes('Non sono sicuro di quale sia'));
-await p.click('text=Avanti: Chiarisci'); await pausa(300);
-await p.click('button:has-text("Leggi il parco")');
-await p.waitForSelector('.sim-tag', { timeout: 8000 });
-await p.waitForSelector('text=Rispondi a 5 domande', { timeout: 8000 });
-ok('Chiarisci simulato: doppione delle terme, pioggia di giovedì, lettura dell\'idea', (await testo()).includes('Avete 2 terme') && (await testo()).includes('giovedì 17 è prevista pioggia') && (await testo()).includes('tipo di esperienza'));
-ok('etichetta "simulato" nel contenitore del Consulente', (await p.locator('.ass .sim-tag').count()) > 0);
+const scrivi = async (t) => { await p.fill('.foot .comp input', t); await p.click('.foot .comp button[type=submit]'); await p.waitForSelector('.sheet', { timeout: 8000 }); };
+for (const n of ['Bastione dei Pescatori', 'Parlamento', 'Grande Sinagoga', 'Mercato Centrale', 'Szimpla']) { await scrivi(n); await p.click('.sheet button:has-text("Aggiungi"), .sheet button:has-text("Ok")'); await pausa(300); }
+await scrivi('terme'); await p.click('.sheet .ris:has(b:text-is("Terme Széchenyi"))'); await p.click('.sheet .ris:has(b:text-is("Terme Gellért"))'); await p.click('.sheet button:has-text("Aggiungi")'); await pausa(300);
+ok('sette luoghi dal catalogo simulato', (await p.locator('.tile').count()) === 7, String(await p.locator('.tile').count()));
+await scrivi('Xyzzy');
+ok('luogo inventato: non lo inventa', (await p.textContent('.sheet')).includes('non trovo niente di sicuro'));
+await p.click('.sheet button:has-text("Ok")'); await pausa(200);
+await p.click('button:has-text("Ho finito, chiariamo insieme")'); await p.waitForURL(/chiarisci/, { timeout: 8000 }); await pausa(300);
+ok('Chiarisci: doppione delle terme, pioggia di giovedì, criteri letti', (await testo()).includes('Due terme') && (await testo()).includes('Pioggia giovedì 17') && (await p.locator('.cr').count()) > 0);
+ok('etichetta "simulato" nella firma del Consulente', (await p.locator('.firma .sim-tag').count()) > 0);
 await foto('chiarisci-simulato');
-await p.click('text=Rispondi a 5 domande'); await pausa(300);
-for (let i = 0; i < 5; i++) { await p.locator('button.opz').first().click(); await pausa(150); await p.click('.fondo a.btn.pri'); await pausa(250); }
-await p.click('button:has-text("Prepara la proposta")');
-await p.waitForSelector('.cover', { timeout: 15000 }); await pausa(400);
-ok('Proponi simulato: sei copertine', (await p.locator('.cover').count()) === 6);
+await p.click('button:has-text("Rispondi a 5 domande")'); await pausa(300);
+for (let i = 0; i < 5; i++) { await p.locator('button.opt').first().click(); await pausa(150); await p.click('.foot a.pb'); await pausa(250); }
+await p.click('button:has-text("Proponi il piano completo")');
+await p.waitForSelector('.covs .cov', { timeout: 15000 }); await pausa(400);
+ok('Proponi simulato: sei copertine', (await p.locator('.covs .cov').count()) === 6);
 await foto('proponi-simulato');
 const s = await spese();
-ok('ogni risposta simulata registrata a costo zero', s.length >= 9 && s.every((x) => x.simulata && x.consumo.input === 0 && x.consumo.output === 0), `${s.length} voci`);
+ok('ogni risposta simulata registrata a costo zero', s.length >= 8 && s.every((x) => x.simulata && x.consumo.input === 0 && x.consumo.output === 0), `${s.length} voci`);
 ok('nessuna chiamata ad Anthropic o Google', chiamate.length === 0, chiamate.join(' '));
 
 // ---- con una chiave: l'interruttore si può usare ----
