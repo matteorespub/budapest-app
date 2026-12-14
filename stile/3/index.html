@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Viaggio · Tavola di stile 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* token NUOVI (dopo) */
+:root,.A{
+ --bg:#F2F3F5;--card:#FFFFFF;--sf2:#ECEEF1;--tx:#0E1013;--mu:#62676F;--ln:#DCDFE4;
+ --ac:#FF4F1F;--acTx:#fff;--ok:#13895F;--warn:#B54708;
+ --sh:0 1px 2px rgba(16,24,40,.07),0 3px 10px rgba(16,24,40,.06);
+ --cons:#2F62F5;--consBg:#EAF0FF;--guida:#0E7C6B;--guidaBg:#E3F5F0;--cerc:#7A3FD6;--cercBg:#F1EAFD;--sent:#C2255C;--sentBg:#FCE9F0;
+}
+.B{
+ --bg:#0B0D11;--card:#1F242D;--sf2:#2B313B;--tx:#F3F1EC;--mu:#9AA0AA;--ln:#3A414E;
+ --ac:#FFB23F;--acTx:#1A1206;--ok:#5FD3A4;--warn:#FFB86B;
+ --sh:0 1px 0 rgba(255,255,255,.03) inset;
+ --cons:#86B6FF;--consBg:#16233B;--guida:#4FD1B5;--guidaBg:#10292A;--cerc:#C3A0FF;--cercBg:#231B36;--sent:#FF8FB1;--sentBg:#331824;
+}
+/* token VECCHI (prima), solo per il confronto */
+.vecchio.A{--bg:#FFFFFF;--card:#F3F4F6;--sf2:#E8EAEE;--ln:#E3E5E9;--sh:none}
+.vecchio.B{--bg:#0C0E12;--card:#171A20;--sf2:#22262E;--ln:#262A32;--sh:none}
+.vecchio .card{border-color:transparent}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:#cfd3d9}
+body{font:400 16px/1.45 "Geist",system-ui,sans-serif;color:var(--tx);background:var(--bg);max-width:440px;margin:0 auto;min-height:100vh;-webkit-font-smoothing:antialiased;transition:background .25s,color .25s}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+.mu{color:var(--mu)}
+h1,h2,h3{letter-spacing:-.025em;line-height:1.1;font-weight:700}
+svg{display:block}
+
+.scelta{position:sticky;top:0;z-index:20;background:var(--bg);padding:12px 16px;border-bottom:1px solid var(--ln);display:flex;align-items:center;gap:12px}
+.scelta .t{font-size:13px;color:var(--mu);flex:1;line-height:1.3}
+.seg{display:flex;background:var(--sf2);border-radius:12px;padding:3px}
+.seg button{padding:9px 14px;border-radius:9px;font-weight:600;font-size:14px;color:var(--mu)}
+.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 1px 3px rgba(0,0,0,.14)}
+
+.intro{padding:22px 16px 4px}
+.intro h1{font-size:30px}
+.intro p{font-size:15px;color:var(--mu);margin-top:8px}
+.scr{padding:40px 16px 12px}
+.scr .n{font-size:13px;font-weight:700;color:var(--ac)}
+.scr h2{font-size:24px;margin-top:2px}
+.scr p{font-size:14px;color:var(--mu);margin-top:6px}
+.nota{margin:12px 16px 0;font-size:13px;color:var(--mu);line-height:1.45}
+.nota b{color:var(--tx)}
+
+/* telefono */
+.tel{margin:0 10px;border-radius:28px;overflow:hidden;background:var(--bg);border:1px solid var(--ln);position:relative}
+.etq{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.02em;text-transform:uppercase;color:var(--mu);margin:16px 16px 8px}
+.pagina{padding:16px 14px 18px;background:var(--bg)}
+.pagina h3{font-size:20px;margin:2px 2px 12px}
+
+/* riquadro (card) */
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;box-shadow:var(--sh);padding:14px 16px}
+.card+.card{margin-top:10px}
+.riga{display:flex;gap:12px;align-items:center}
+.ora{font-weight:700;font-size:14px;min-width:44px}
+.card .t1{font-weight:600}
+.card .t2{font-size:13px;color:var(--mu)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--sf2);border-radius:999px;padding:5px 10px;font-size:13px;font-weight:600}
+.spost{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mu);padding:8px 4px 8px 60px}
+.spost i{flex:none;width:2px;height:18px;background:var(--ln);border-radius:2px;margin-left:-38px;margin-right:30px}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 10px}
+.due .tel{margin:0}
+.due .pagina{padding:12px 9px 14px}
+.due .card{padding:10px 11px;border-radius:14px}
+.due .card .t1{font-size:14px}
+.due .ora{min-width:34px;font-size:12px}
+.due .card .t2{font-size:11px}
+.due .chip{font-size:11px;padding:4px 8px}
+
+/* bottoni */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border-radius:14px;font-weight:700;font-size:16px}
+.btn.pri{background:var(--ac);color:var(--acTx)}
+.btn.sec{background:var(--card);border:1px solid var(--ln);color:var(--tx)}
+.btn.pic{width:auto;padding:9px 14px;font-size:14px;border-radius:11px}
+
+/* ASSISTENTI: un contenitore che non è un riquadro della pagina */
+.ass{--c:var(--cons);--cb:var(--consBg);border-radius:20px;background:var(--cb);padding:14px 16px 14px;position:relative}
+.ass.guida{--c:var(--guida);--cb:var(--guidaBg)}
+.ass.cerc{--c:var(--cerc);--cb:var(--cercBg)}
+.ass.sent{--c:var(--sent);--cb:var(--sentBg)}
+.ass .chi{display:flex;align-items:center;gap:10px}
+.sim{flex:none;width:34px;height:34px;border-radius:11px;background:var(--c);color:var(--cb);display:grid;place-items:center}
+.B .sim{color:#0B0D11}
+.sim svg{width:20px;height:20px}
+.ass .nome{font-weight:700;font-size:15px;color:var(--c);line-height:1.15}
+.ass .ruolo{font-size:12px;color:var(--mu);line-height:1.2}
+.ass .msg{margin-top:10px;font-size:15px;line-height:1.45}
+.ass .az{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ass .az button{padding:9px 13px;border-radius:11px;font-weight:600;font-size:14px;background:var(--card);border:1px solid var(--ln)}
+.ass .az button.si{background:var(--c);color:var(--cb);border-color:var(--c)}
+.B .ass .az button.si{color:#0B0D11}
+.voce{font-size:13px;color:var(--mu);margin-top:8px;font-style:normal}
+/* forme diverse per carattere */
+.ass.cons{border-radius:22px;padding:18px}
+.ass.cons .msg{font-size:16px}
+.ass.guida{border-radius:22px 22px 22px 6px}
+.ass.cerc .conta{display:flex;gap:6px;margin-top:10px}
+.ass.cerc .conta span{background:var(--card);border-radius:999px;padding:4px 10px;font-size:13px;font-weight:600;border:1px solid var(--ln)}
+.ass.sent{border-radius:16px;display:flex;gap:12px;align-items:flex-start}
+.ass.sent .msg{margin-top:2px}
+.ass.sent .stato{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--c);text-transform:uppercase;letter-spacing:.03em}
+.ass.sent .stato i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.mini{flex:none;width:28px;height:28px;border-radius:9px}
+.mini svg{width:17px;height:17px}
+
+/* scheda di riepilogo assistenti */
+.quattro{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px}
+.q{border-radius:16px;padding:12px;background:var(--cb);--c:var(--cons);--cb:var(--consBg)}
+.q.guida{--c:var(--guida);--cb:var(--guidaBg)}.q.cerc{--c:var(--cerc);--cb:var(--cercBg)}.q.sent{--c:var(--sent);--cb:var(--sentBg)}
+.q .sim{width:30px;height:30px;border-radius:10px}
+.q b{display:block;margin-top:8px;color:var(--c)}
+.q span{font-size:12px;color:var(--mu);line-height:1.35;display:block;margin-top:2px}
+
+/* PRIMO AVVIO */
+.benv{position:relative;height:640px;color:#fff;overflow:hidden;background:#1d2733}
+.ph{position:absolute;inset:0;background:
+ radial-gradient(120% 70% at 80% 10%,#f2b27a 0%,rgba(242,178,122,0) 55%),
+ radial-gradient(90% 60% at 10% 30%,#6f8fb5 0%,rgba(111,143,181,0) 60%),
+ linear-gradient(180deg,#3d5876 0%,#24384f 45%,#141c26 100%)}
+.ph svg{position:absolute;left:0;right:0;bottom:120px;width:100%;opacity:.35}
+.ph .seg-ph{position:absolute;top:14px;right:14px;font-size:11px;background:rgba(0,0,0,.35);padding:4px 8px;border-radius:8px}
+.benv .ct{position:absolute;left:20px;right:20px;bottom:24px}
+.benv .logo{font-weight:800;font-size:15px;letter-spacing:.02em;opacity:.9}
+.benv h1{font-size:40px;font-weight:800;letter-spacing:-.04em;margin-top:10px}
+.benv .sub{font-size:16px;opacity:.85;margin-top:8px}
+.prom{margin-top:18px;display:grid;gap:8px}
+.prom div{display:flex;gap:10px;align-items:center;font-size:14px;background:rgba(255,255,255,.12);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:12px;padding:9px 12px}
+.prom svg{width:18px;height:18px;flex:none}
+.benv .btn{margin-top:10px}
+.benv .btn.sec{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.25)}
+.benv .btn.pri{background:#FF4F1F;color:#fff}
+
+.qr{padding:18px 16px 20px}
+.qr h3{font-size:22px}
+.qr p{font-size:15px;color:var(--mu);margin-top:6px}
+.mirino{margin:16px auto 0;width:230px;height:230px;border-radius:24px;background:#111;position:relative;overflow:hidden}
+.mirino::before{content:"";position:absolute;inset:40px;border:3px solid rgba(255,255,255,.9);border-radius:16px;clip-path:polygon(0 0,30% 0,30% 6%,6% 6%,6% 30%,0 30%,0 70%,6% 70%,6% 94%,30% 94%,30% 100%,70% 100%,70% 94%,94% 94%,94% 70%,100% 70%,100% 30%,94% 30%,94% 6%,70% 6%,70% 0,100% 0,100% 100%,0 100%)}
+.mirino .lin{position:absolute;left:46px;right:46px;height:2px;background:#FF4F1F;top:50%;box-shadow:0 0 12px #FF4F1F;animation:sc 2.2s ease-in-out infinite}
+@keyframes sc{0%,100%{top:28%}50%{top:72%}}
+.passi3{display:grid;gap:8px;margin-top:16px}
+.passi3 div{display:flex;gap:10px;font-size:14px;align-items:flex-start}
+.passi3 b{flex:none;width:22px;height:22px;border-radius:50%;background:var(--sf2);display:grid;place-items:center;font-size:12px}
+.ok{color:var(--ok);font-weight:700}
+
+.perm{display:flex;gap:12px;align-items:flex-start}
+.perm .ico{flex:none;width:38px;height:38px;border-radius:12px;background:var(--sf2);display:grid;place-items:center}
+.perm .ico svg{width:20px;height:20px}
+
+/* FOTO */
+.fotob{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:8px 8px 8px 14px;box-shadow:var(--sh)}
+.fotob span{flex:1;color:var(--mu);font-size:15px}
+.fotob button{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--sf2)}
+.fotob button.cam{background:var(--ac);color:var(--acTx)}
+.fotob svg{width:20px;height:20px}
+.scatto{height:150px;border-radius:16px;background:
+ repeating-linear-gradient(180deg,rgba(0,0,0,.0) 0 22px,rgba(60,40,20,.18) 22px 23px),
+ linear-gradient(160deg,#efe3cc,#d9c7a6);position:relative;overflow:hidden;color:#3b2a16;font:600 13px/1.6 Georgia,serif;padding:14px 16px}
+.scatto .ft{position:absolute;right:14px}
+.scatto .lab{position:absolute;bottom:8px;left:10px;font:600 11px "Geist",sans-serif;background:rgba(0,0,0,.55);color:#fff;padding:3px 8px;border-radius:7px}
+.piatto{display:flex;gap:10px;justify-content:space-between;padding:12px 0;border-top:1px solid var(--ln)}
+.piatto:first-of-type{border-top:0;padding-top:4px}
+.piatto .p{text-align:right;flex:none}
+.piatto .p b{display:block}
+.piatto .p span{font-size:12px;color:var(--mu)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;margin-top:5px;background:var(--sf2)}
+.tag.v{background:var(--cercBg);color:var(--cerc)}
+.conf{font-size:12px;color:var(--mu);margin-top:8px}
+.fonte{font-size:12px;color:var(--mu);margin-top:6px}
+
+.riep{margin:14px 16px 0}
+.riep li{margin:6px 0 0 18px;font-size:14px}
+footer{padding:40px 16px 60px;font-size:12px;color:var(--mu)}
+</style>
+</head>
+<body class="A">
+
+<div class="scelta">
+ <div class="t">Tavola 3: contrasto, assistenti, primo avvio, foto in Cerca. Guardala in entrambi i temi.</div>
+ <div class="seg" role="tablist"><button data-t="A" class="on">Chiaro</button><button data-t="B">Notte</button></div>
+</div>
+
+<div class="intro">
+ <h1>Tavola di stile 3</h1>
+ <p>Risponde alle tue note sulla guida. I contenuti sono di esempio, la foto di benvenuto è un segnaposto.</p>
+</div>
+
+<!-- 1. CONTRASTO -->
+<div class="scr">
+ <div class="n">1 · Contrasto</div>
+ <h2>Riquadri che si vedono</h2>
+ <p>A sinistra com'era, a destra la proposta: sfondo leggermente grigio (di notte più scuro), riquadri bianchi (di notte più chiari) con bordo sottile e un'ombra leggera.</p>
+</div>
+<div class="due">
+ <div><div class="etq" style="margin-left:4px">Prima</div>
+  <div class="tel vecchio" data-vecchio><div class="pagina" id="giornoV"></div></div></div>
+ <div><div class="etq" style="margin-left:4px">Dopo</div>
+  <div class="tel"><div class="pagina" id="giornoN"></div></div></div>
+</div>
+<div class="nota"><b>Come lo verifico:</b> oltre a misurare il contrasto, guardo ogni schermata a luminosità piena e ridotta, come la vedreste per strada, e correggo dove l'occhio fatica.</div>
+
+<!-- 2. ASSISTENTI -->
+<div class="scr">
+ <div class="n">2 · Assistenti</div>
+ <h2>Quattro caratteri, non quattro barre blu</h2>
+ <p>Ognuno ha un simbolo, un colore e un modo di parlare. Il contenitore è colorato e senza bordo, quindi non si confonde con i riquadri bianchi della pagina.</p>
+</div>
+<div class="quattro" id="quattro"></div>
+
+<div class="etq">Il Consulente, in Prepara</div>
+<div class="tel"><div class="pagina">
+ <h3>Giorno 2 · mercoledì 16</h3>
+ <div class="card"><div class="riga"><div class="ora num">09:30</div><div><div class="t1">Parlamento</div><div class="t2">visita guidata, ingresso 10:00</div></div></div></div>
+ <div class="card"><div class="riga"><div class="ora num">12:30</div><div><div class="t1">Pranzo libero</div><div class="t2">zona Basilica</div></div></div></div>
+ <div style="height:12px"></div>
+ <div class="ass cons">
+  <div class="chi"><div class="sim" data-s="cons"></div><div><div class="nome">Il Consulente</div><div class="ruolo">organizza il viaggio con voi</div></div></div>
+  <div class="msg">Mercoledì è il vostro giorno più pieno. Se spostiamo il Mercato coperto a giovedì mattina, il pomeriggio respira e arrivate alle terme prima del buio.</div>
+  <div class="az"><button class="si">Vedi cosa cambia</button><button>Lascia così</button></div>
+ </div>
+ <div class="voce">Tono: pacato, ragiona ad alta voce, spiega il perché.</div>
+</div></div>
+
+<div class="etq">La Guida, in Adesso</div>
+<div class="tel"><div class="pagina">
+ <div class="card"><div class="t2">Adesso · 11:20</div><div class="t1" style="font-size:18px;margin-top:2px">Bastione dei pescatori</div><div class="t2">fino alle 12:15, poi pranzo</div></div>
+ <div style="height:12px"></div>
+ <div class="ass guida">
+  <div class="chi"><div class="sim" data-s="guida"></div><div><div class="nome">La Guida</div><div class="ruolo">vi accompagna durante la giornata</div></div></div>
+  <div class="msg">Siete in anticipo di 20 minuti. La chiesa di Mattia è a due passi, ci state comodi.</div>
+  <div class="az"><button class="si">Andiamo</button><button>Restiamo qui</button></div>
+ </div>
+ <div class="voce">Tono: breve, pratico, parla al presente.</div>
+</div></div>
+
+<div class="etq">Il Cercatore, in Cerca</div>
+<div class="tel"><div class="pagina">
+ <div class="ass cerc">
+  <div class="chi"><div class="sim" data-s="cerc"></div><div><div class="nome">Il Cercatore</div><div class="ruolo">trova, confronta, vi aiuta a scegliere</div></div></div>
+  <div class="msg">Ho guardato 38 posti per pranzo entro 15 minuti. Ne ho tenuti 6: aperti adesso, sotto i 7.000 Ft a testa (circa 18 €) e con recensioni recenti.</div>
+  <div class="conta"><span>38 visti</span><span>6 tenuti</span><span>32 esclusi, con motivo</span></div>
+ </div>
+ <div style="height:10px"></div>
+ <div class="card"><div class="riga"><div><div class="t1">Bistrot sul Danubio</div><div class="t2">8 min a piedi · 5.800 Ft (≈ 15 €) · chiude 15:00</div></div></div></div>
+ <div class="voce">Tono: curioso e trasparente, dice sempre cosa ha escluso e perché.</div>
+</div></div>
+
+<div class="etq">La Sentinella, ovunque</div>
+<div class="tel"><div class="pagina">
+ <div class="ass sent">
+  <div class="sim" data-s="sent"></div>
+  <div><div class="stato"><i></i>Da decidere</div>
+   <div class="msg">Giovedì dalle 18 è prevista pioggia forte. La passeggiata sul Danubio si può anticipare a mercoledì sera.</div>
+   <div class="az"><button class="si">Vedi le opzioni</button><button>Più tardi</button></div></div>
+ </div>
+ <div style="height:10px"></div>
+ <div class="ass sent" style="padding:10px 12px;align-items:center">
+  <div class="sim mini" data-s="sent"></div>
+  <div style="font-size:14px"><b>Tutto a posto</b> <span class="mu">· ultimo controllo alle 14:05</span></div>
+ </div>
+ <div class="voce">Tono: sobrio, parla solo quando serve, dice da dove viene l'avviso.</div>
+</div></div>
+
+<!-- 3. PRIMO AVVIO -->
+<div class="scr">
+ <div class="n">3 · Primo avvio</div>
+ <h2>La prima volta che si apre l'app</h2>
+ <p>Due strade: create il viaggio, oppure vi unite a uno già creato. La seconda è quella del secondo telefono.</p>
+</div>
+<div class="tel"><div class="benv">
+ <div class="ph"><span class="seg-ph">segnaposto: foto di viaggio generica</span>
+  <svg viewBox="0 0 400 120" preserveAspectRatio="none"><path d="M0 90 Q60 60 110 80 T220 70 T330 85 T400 70 V120 H0Z" fill="#0b121b"/><path d="M0 105 Q80 85 160 100 T300 95 T400 100 V120 H0Z" fill="#05090e"/></svg></div>
+ <div class="ct">
+  <div class="logo">VIAGGIO</div>
+  <h1>Il vostro viaggio, in un posto solo.</h1>
+  <div class="sub">Lo preparate insieme e vi accompagna mentre lo vivete.</div>
+  <div class="prom">
+   <div><span data-i="piano"></span>Il piano è vostro: cambia solo se lo decidete voi.</div>
+   <div><span data-i="chiave"></span>Chiavi e documenti restano sul telefono.</div>
+   <div><span data-i="rete"></span>Funziona anche senza rete.</div>
+  </div>
+  <button class="btn pri" style="margin-top:16px" data-vai="crea">Crea un viaggio</button>
+  <button class="btn sec" data-vai="unisci">Unisciti a un viaggio</button>
+ </div>
+</div></div>
+
+<div class="etq">Unisciti a un viaggio (secondo telefono)</div>
+<div class="tel" id="unisci"><div class="qr">
+ <h3>Inquadra il codice</h3>
+ <p>Sull'altro telefono: Impostazioni › Aggiungi un telefono. Il viaggio arriva cifrato e vedrete lo stesso piano.</p>
+ <div class="mirino"><div class="lin"></div></div>
+ <div class="passi3">
+  <div><b>1</b><span>Inquadrate il codice sull'altro telefono.</span></div>
+  <div><b>2</b><span>Controllate che compaia lo stesso viaggio: <span class="ok">Budapest, 15–20 dicembre</span>.</span></div>
+  <div><b>3</b><span>Date un nome a questo telefono, per esempio "secondo telefono".</span></div>
+ </div>
+ <button class="btn sec" style="margin-top:16px">Non riesco a inquadrare: inserisco il codice</button>
+</div></div>
+
+<div class="etq">I permessi si chiedono solo quando servono</div>
+<div class="tel"><div class="pagina">
+ <div class="card perm"><div class="ico" data-i="pos"></div><div><div class="t1">Posizione</div><div class="t2">La chiediamo la prima volta che aprite Adesso o Cerca, per dirvi quanto manca e cosa c'è vicino.</div></div></div>
+ <div class="card perm"><div class="ico" data-i="notif"></div><div><div class="t1">Notifiche</div><div class="t2">La chiediamo quando attivate la Sentinella, per avvisarvi di pioggia, chiusure e ritardi.</div></div></div>
+ <div class="card perm"><div class="ico" data-i="cam"></div><div><div class="t1">Fotocamera</div><div class="t2">La chiediamo la prima volta che fotografate un menu o un monumento, o il codice del secondo telefono.</div></div></div>
+</div></div>
+
+<!-- 4. FOTO IN CERCA -->
+<div class="scr">
+ <div class="n">4 · Foto in Cerca</div>
+ <h2>Fotografate, l'app vi spiega</h2>
+ <p>Accanto alla barra di testo c'è la fotocamera. Un esempio: il menu di un locale che online non c'era, o che è diverso da quello trovato.</p>
+</div>
+<div class="tel"><div class="pagina">
+ <div class="fotob"><span>Scrivete come parlate…</span><button class="cam" aria-label="Foto" data-i="cam2"></button><button aria-label="Voce" data-i="mic"></button></div>
+ <div style="height:12px"></div>
+ <div class="scatto"><div>Gulyásleves<span class="ft">2.900</span></div><div>Lecsó kolbásszal<span class="ft">3.600</span></div><div>Töltött káposzta<span class="ft">4.400</span></div><div>Rakott krumpli<span class="ft">3.900</span></div><div>Somlói galuska<span class="ft">2.200</span></div><span class="lab">la vostra foto</span></div>
+ <div style="height:12px"></div>
+ <div class="ass cerc">
+  <div class="chi"><div class="sim" data-s="cerc"></div><div><div class="nome">Il Cercatore</div><div class="ruolo">ha letto il menu</div></div></div>
+  <div class="msg">Cucina ungherese di casa. Visto che non mangiate piccante, vi consiglio la zuppa gulasch da dividere e la verza ripiena. Nel lecsó la salsiccia può essere piccante: chiedete "nem csípős" (non piccante).</div>
+ </div>
+ <div style="height:10px"></div>
+ <div class="card">
+  <div class="piatto"><div><div class="t1">Gulyásleves</div><div class="t2">zuppa di manzo, paprika dolce e patate</div><span class="tag v">consigliato</span></div><div class="p num"><b>2.900 Ft</b><span>≈ 7,40 €</span></div></div>
+  <div class="piatto"><div><div class="t1">Lecsó kolbásszal</div><div class="t2">peperoni e pomodoro stufati con salsiccia</div><span class="tag">salsiccia a volte piccante</span></div><div class="p num"><b>3.600 Ft</b><span>≈ 9,20 €</span></div></div>
+  <div class="piatto"><div><div class="t1">Töltött káposzta</div><div class="t2">involtini di verza ripieni di carne e riso</div><span class="tag v">consigliato</span></div><div class="p num"><b>4.400 Ft</b><span>≈ 11,30 €</span></div></div>
+  <div class="piatto"><div><div class="t1">Rakott krumpli</div><div class="t2">sformato di patate, uova e salsiccia</div></div><div class="p num"><b>3.900 Ft</b><span>≈ 10 €</span></div></div>
+  <div class="piatto"><div><div class="t1">Somlói galuska</div><div class="t2">dolce a strati con crema, cioccolato e noci</div></div><div class="p num"><b>2.200 Ft</b><span>≈ 5,60 €</span></div></div>
+  <div class="fonte">Euro calcolati dall'app con il cambio di oggi (esempio: 1 € = 390 Ft), non dall'AI.</div>
+ </div>
+ <div style="height:10px"></div>
+ <div class="card">
+  <div class="t1">Cosa parte e cosa no</div>
+  <div class="t2" style="margin-top:4px">La foto parte solo quando la scattate voi, senza i dati di posizione nascosti nel file. Se la lettura è incerta l'app lo dice e, per un monumento, verifica online indicando la fonte.</div>
+ </div>
+</div></div>
+
+<div class="scr" style="padding-top:36px"><h2>In sintesi</h2></div>
+<ul class="riep">
+ <li>Nuovi colori di sfondo e riquadri per entrambi i temi, con bordo e ombra.</li>
+ <li>Quattro assistenti con simbolo, colore, forma e tono propri.</li>
+ <li>Primo avvio con due strade e permessi chiesti al momento giusto.</li>
+ <li>Fotocamera in Cerca per menu, monumenti, cartelli.</li>
+</ul>
+<footer>Tavola di stile 3 · prototipo usa e getta, dati inventati.</footer>
+
+<script>
+const S={
+ cons:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg>',
+ guida:'<svg viewBox="0 0 24 24" fill="currentColor"><ellipse cx="8" cy="9" rx="2.6" ry="3.8"/><ellipse cx="8" cy="15.6" rx="1.8" ry="1.4"/><ellipse cx="16" cy="7.2" rx="2.6" ry="3.8" transform="rotate(8 16 7.2)"/><ellipse cx="15.6" cy="13.8" rx="1.8" ry="1.4"/></svg>',
+ cerc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>',
+ sent:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg>'
+};
+const I={
+ piano:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h14v16H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>',
+ chiave:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="8" cy="14" r="4"/><path d="M11 11l8-8M16 6l3 3M14 8l2 2"/></svg>',
+ rete:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9a14 14 0 0 1 18 0M6.5 12.5a9 9 0 0 1 11 0M10 16a4 4 0 0 1 4 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/><path d="M3 3l18 18"/></svg>',
+ pos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>',
+ notif:S.sent,
+ cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+ mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>'
+};
+I.cam2=I.cam;
+document.querySelectorAll('[data-s]').forEach(e=>e.innerHTML=S[e.dataset.s]);
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=I[e.dataset.i]);
+const Q=[['cons','Il Consulente','Prepara: organizza con voi idee e itinerario'],['guida','La Guida','Adesso: vi accompagna nella giornata'],['cerc','Il Cercatore','Cerca: trova, confronta, legge menu e foto'],['sent','La Sentinella','Avvisi: controlla meteo, chiusure, ritardi']];
+document.getElementById('quattro').innerHTML=Q.map(([k,n,d])=>`<div class="q ${k}"><div class="sim">${S[k]}</div><b>${n}</b><span>${d}</span></div>`).join('');
+const G=`<h3>Mercoledì 16</h3>
+<div class="card"><div class="riga"><div class="ora num">09:30</div><div><div class="t1">Parlamento</div><div class="t2">ingresso 10:00</div></div></div></div>
+<div class="spost"><i></i>8 min a piedi</div>
+<div class="card"><div class="riga"><div class="ora num">11:00</div><div><div class="t1">Basilica</div><div class="t2">1 ora</div></div></div></div>
+<div class="spost"><i></i>tram 2 · 12 min</div>
+<div class="card"><div class="riga"><div class="ora num">12:45</div><div><div class="t1">Pranzo</div><div class="t2">da scegliere</div></div></div><div style="margin-top:8px"><span class="chip">3 idee salvate</span></div></div>`;
+document.getElementById('giornoV').innerHTML=G;document.getElementById('giornoN').innerHTML=G;
+function tema(t){document.body.className=t;document.querySelector('[data-vecchio]').className='tel vecchio '+t;document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.t===t))}
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>tema(b.dataset.t));
+tema('A');
+document.querySelector('[data-vai=unisci]').onclick=()=>document.getElementById('unisci').scrollIntoView({behavior:'smooth',block:'start'});
+document.querySelector('[data-vai=crea]').onclick=()=>{location.href='../../percorsi/nuovo/'};
+</script>
+</body>
+</html>
