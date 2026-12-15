@@ -45,6 +45,21 @@ Google Routes in modo `TRANSIT`, con le alternative (`computeAlternativeRoutes`)
 - La scheda delle corse si carica solo quando si apre (`ui/mezzi-pigro.tsx`), così il primo avvio resta leggero.
 - **Non provato dal vero:** la ricerca web di Claude sui trasporti, e Routes con l'indirizzo del Terminal 2. Matteo deve riaprire le corse dal passo 3.
 
+## Tracciati tratto per tratto (15 dic, dopo la prova di Matteo delle 12:23)
+
+- **Mappa grande con linee dritte:** `MappaIntera` (Rivedi, "Apri la mappa") non usava i percorsi di Google che usa l'anteprima. Ora usa `usePercorsi` come l'anteprima.
+- **Stile Moovit:**
+  - ogni corsa aperta ha una mappa tratto per tratto: a piedi a puntini grigi, i mezzi col colore della linea, le fermate dove si sale e i punti A e B;
+  - ogni tratto a piedi ha "Indicazioni a piedi (N)", le indicazioni di Google in italiano.
+  - Campi Routes aggiunti: `steps.polyline`, `steps.navigationInstruction`, posizione delle fermate. La memoria delle corse ora è `mezzi3:`.
+- **Tratti a piedi in Rivedi:** si toccano e aprono `IndicazioniPiedi` (mappa con il percorso vero e indicazioni passo passo, `percorsoAPiedi` in `servizi/google.ts`).
+- **Tratti a piedi in Adesso:** c'è "Indicazioni a piedi, passo passo".
+- `ui/mappa.tsx`: la mappa si riadatta quando cambia la larghezza (ResizeObserver), per esempio dentro un foglio che si apre.
+- **Da fare dopo (idea di Matteo):**
+  - nella mappa grande del giorno, disegnare anche lì ogni tratto coi mezzi diviso per linea, con le fermate. Oggi è una sola linea per spostamento, ma col tracciato vero di Google;
+  - in Adesso, "usa questa corsa" che aggiorna il piano.
+- **Non provato dal vero:** i nomi dei campi `navigationInstruction` e `polyline` dei passi in TRANSIT, che seguono la documentazione di Routes. La prima apertura sul telefono di Matteo lo conferma.
+
 ## Punti aperti
 
 - **Non provato dal vero:**

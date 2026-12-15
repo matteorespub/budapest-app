@@ -5,7 +5,7 @@ import { orariDaGoogle, tipoDaGoogle, percorsoDaGoogle, type PostoGoogle, type R
 import type { Luogo, Punto, PercorsiNoti } from '../motore/piano';
 import { ricorda, memorizza, salvaFoto } from '../dati/db';
 import type { EsitoChiave } from '../dati/db';
-import { soluzioneDaGoogle, ordina, type Soluzione, type RouteMezziG } from '../motore/mezzi';
+import { soluzioneDaGoogle, ordina, aPiediDaGoogle, type Soluzione, type RouteMezziG, type APiedi } from '../motore/mezzi';
 
 export const TETTO_GIORNO = 300; // chiamate al giorno, ben dentro le soglie gratuite mensili
 
@@ -121,7 +121,7 @@ export async function percorsi(chiave: string, a: Punto, b: Punto, partenza?: Da
 }
 
 // ---------- soluzioni con i mezzi (alternative, orari, fermate) ----------
-const CAMPI_MEZZI = 'routes.duration,routes.legs.steps.travelMode,routes.legs.steps.staticDuration,routes.legs.steps.distanceMeters,routes.legs.steps.transitDetails';
+const CAMPI_MEZZI = 'routes.duration,routes.legs.steps.travelMode,routes.legs.steps.staticDuration,routes.legs.steps.distanceMeters,routes.legs.steps.transitDetails,routes.legs.steps.polyline.encodedPolyline,routes.legs.steps.navigationInstruction.instructions';
 
 /**
  * Alternative con i mezzi pubblici per partire a un'ora ("parti") o arrivare entro un'ora ("arriva").
@@ -134,7 +134,7 @@ export async function soluzioniMezzi(chiave: string, da: Punto & { indirizzo?: s
   const t = quando.arriva ?? quando.parti ?? new Date();
   const futuro = t.getTime() > Date.now() + 60000;
   const quarto = Math.round(t.getTime() / 900000);
-  const kk = `mezzi2:${k(da)}>${k(a)}@${quando.arriva ? 'a' : 'p'}${futuro ? quarto : 'ora'}`;
+  const kk = `mezzi3:${k(da)}>${k(a)}@${quando.arriva ? 'a' : 'p'}${futuro ? quarto : 'ora'}`;
   const mem = await ricorda<Soluzione[]>(kk);
   if (mem && Date.now() - new Date(mem.quando).getTime() < 6 * 3600000) return mem.valore;
   const corpo = (pref: 'LESS_WALKING' | 'FEWER_TRANSFERS') => ({
@@ -155,4 +155,18 @@ export async function soluzioniMezzi(chiave: string, da: Punto & { indirizzo?: s
   const out = (sensate.length ? sensate : tutte).slice(0, 6);
   await memorizza(kk, out);
   return out;
+}
+
+/** Il percorso a piedi con le indicazioni passo passo, ricordato per 14 giorni. */
+export async function percorsoAPiedi(chiave: string, da: Punto, a: Punto): Promise<APiedi> {
+  const kk = `piedi1:${k(da)}>${k(a)}`;
+  const mem = await ricorda<APiedi>(kk);
+  if (mem && Date.now() - new Date(mem.quando).getTime() < 14 * 86400000) return mem.valore;
+  const r = await chiama<{ routes?: Parameters<typeof aPiediDaGoogle>[0][] }>(ROUTES, chiave,
+    'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.legs.steps.distanceMeters,routes.legs.steps.navigationInstruction.instructions',
+    { origin: puntoRoutes(da), destination: puntoRoutes(a), travelMode: 'WALK', languageCode: 'it', units: 'METRIC' });
+  const v = aPiediDaGoogle(r.routes?.[0]);
+  if (!v) throw new ErroreGoogle('altro', 'Google non ha trovato un percorso a piedi.');
+  await memorizza(kk, v);
+  return v;
 }

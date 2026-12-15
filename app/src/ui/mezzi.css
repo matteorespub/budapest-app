@@ -30,3 +30,9 @@
 .mz-cons { font: var(--f-did); font-weight: 600; color: var(--ok); text-transform: uppercase; letter-spacing: .04em }
 .mz-avv { display: block; font: var(--f-did); color: var(--warn); padding-left: 14px; position: relative }
 .mz-avv::before { content: ''; position: absolute; left: 0; top: .5em; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.mz-mappa { margin-top: var(--s3); border-radius: 12px; overflow: hidden; position: relative }
+.mz-mappa .mappa .mk { min-width: 26px; width: auto; padding: 0 6px; border-radius: 13px; font-size: 11px }
+.mz-ind-t { all: unset; display: block; margin-top: 4px; color: var(--tx); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer }
+.mz-ind { margin: var(--s2) 0 0; padding-left: 18px; display: grid; gap: 6px; font: var(--f-sec); color: var(--tx) }
+.mz-ind li small { display: block; color: var(--mu) }
+.mz-passi .mz-ind li, .mz-ind li { display: list-item; grid-template-columns: none; color: var(--tx) }

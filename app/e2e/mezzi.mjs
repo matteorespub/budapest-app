@@ -32,8 +32,10 @@ await ctx.route('https://api.open-meteo.com/**', (route) => {
   }
   return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ hourly: { time, temperature_2m: t, precipitation_probability: p, weather_code: c } }) });
 });
-const passoMezzo = (linea, tipo, da, a, parte, arriva, fermate = 5) => ({ travelMode: 'TRANSIT', staticDuration: '600s', transitDetails: { stopDetails: { departureStop: { name: da }, arrivalStop: { name: a }, departureTime: parte, arrivalTime: arriva }, headsign: 'Deák Ferenc tér', stopCount: fermate, headway: '600s', transitLine: { nameShort: linea, vehicle: { type: tipo } } } });
-const piedi = (s, m) => ({ travelMode: 'WALK', staticDuration: `${s}s`, distanceMeters: m });
+const LL = { 'Terminal 2': [47.4334, 19.2616], 'Deák Ferenc tér': [47.4975, 19.0544], 'Blaha Lujza tér': [47.4966, 19.0703], 'Kőbánya-Kispest': [47.4627, 19.1492], 'Corvin-negyed': [47.4857, 19.0732] };
+const loc = (n) => ({ latLng: { latitude: LL[n][0], longitude: LL[n][1] } });
+const passoMezzo = (linea, tipo, da, a, parte, arriva, fermate = 5) => ({ travelMode: 'TRANSIT', staticDuration: '600s', transitDetails: { stopDetails: { departureStop: { name: da, location: loc(da) }, arrivalStop: { name: a, location: loc(a) }, departureTime: parte, arrivalTime: arriva }, headsign: 'Deák Ferenc tér', stopCount: fermate, headway: '600s', transitLine: { nameShort: linea, vehicle: { type: tipo } } } });
+const piedi = (s, m) => ({ travelMode: 'WALK', staticDuration: `${s}s`, distanceMeters: m, navigationInstruction: { instructions: `Cammina per ${m} metri` } });
 const rotte = [
   { duration: '3000s', legs: [{ steps: [piedi(180, 200), passoMezzo('100E', 'BUS', 'Terminal 2', 'Deák Ferenc tér', '2026-12-15T16:43:00Z', '2026-12-15T17:20:00Z', 3), piedi(180, 200), passoMezzo('M2', 'SUBWAY', 'Deák Ferenc tér', 'Blaha Lujza tér', '2026-12-15T17:27:00Z', '2026-12-15T17:31:00Z', 2), piedi(300, 400)] }] },
   { duration: '3600s', legs: [{ steps: [piedi(120, 150), passoMezzo('200E', 'BUS', 'Terminal 2', 'Kőbánya-Kispest', '2026-12-15T16:50:00Z', '2026-12-15T17:12:00Z', 12), passoMezzo('M3', 'SUBWAY', 'Kőbánya-Kispest', 'Corvin-negyed', '2026-12-15T17:18:00Z', '2026-12-15T17:33:00Z', 8), passoMezzo('4', 'TRAM', 'Corvin-negyed', 'Blaha Lujza tér', '2026-12-15T17:38:00Z', '2026-12-15T17:43:00Z', 2), piedi(240, 300)] }] },
@@ -63,6 +65,10 @@ await p.goto(URL + '#/crea/3'); await p.reload({ waitUntil: 'networkidle' }); aw
 await p.click('button:has-text("Corse dei mezzi")'); await p.waitForSelector('.mz-sol', { timeout: 8000 }); await pausa(300);
 ok('due corse con linee e orari', (await p.locator('.mz-sol').count()) === 2 && (await testo()).includes('17:40 → 18:36'), (await p.locator('.mz').textContent()).slice(0, 300));
 ok('la prima è aperta con i passi', (await p.locator('.mz-passi li').count()) >= 4 && (await testo()).includes('scendete a Deák Ferenc tér'));
+ok('mappa della corsa con le fermate', (await p.locator('.mz-sol.on .mz-mappa .mappa').count()) === 1);
+await p.click('.mz-sol.on .mz-ind-t >> nth=0'); await pausa(150);
+ok('indicazioni a piedi apribili', (await p.locator('.mz-sol.on .mz-ind li').count()) >= 1 && (await p.locator('.mz-sol.on .mz-ind').first().textContent()).includes('Cammina per 200 metri'));
+await pausa(1500);
 ok('biglietto del 100E con prezzo in fiorini ed euro', await p.locator('.mz-sol.on .mz-big').textContent().then((x) => x.includes('Biglietto del bus 100E') && x.includes('2.500 Ft') && x.includes('€') && x.includes('BKK')));
 await foto('corse');
 await p.click('.mz-sol >> nth=1 >> .mz-testa'); await pausa(200);

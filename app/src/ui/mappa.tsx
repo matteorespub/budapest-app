@@ -39,6 +39,7 @@ export function Mappa(p: { punti: Segnaposto[]; tratti?: Tratto[]; interattiva?:
   const chiave = JSON.stringify([p.punti.map((x) => [x.lat, x.lng, x.testo, x.colore]), p.tratti]);
   useEffect(() => {
     let m: MLMap | null = null;
+    let ro: ResizeObserver | null = null;
     let vivo = true;
     (async () => {
       try {
@@ -52,6 +53,12 @@ export function Mappa(p: { punti: Segnaposto[]; tratti?: Tratto[]; interattiva?:
           bounds: p.punti.length ? b : undefined, center: p.punti.length ? undefined : [19.05, 47.5], zoom: p.punti.length ? undefined : 12,
           fitBoundsOptions: { padding: p.interattiva ? { top: 90, bottom: 60, left: 40, right: 40 } : 30, maxZoom: 15 } });
         m = mm;
+        // dentro un foglio che si apre la misura cambia: la mappa si riadatta e torna a inquadrare tutto
+        if (typeof ResizeObserver !== 'undefined' && el.current) {
+          let prima = el.current.clientWidth;
+          ro = new ResizeObserver(() => { const w = el.current?.clientWidth ?? 0; if (w && w !== prima) { prima = w; mm.resize(); if (p.punti.length > 1) mm.fitBounds(b, { padding: 30, maxZoom: 15, animate: false }); } });
+          ro.observe(el.current);
+        }
         if (p.interattiva) { mm.dragRotate.disable(); mm.touchZoomRotate.disableRotation(); }
         for (const x of [...p.punti.filter((y) => !y.casa), ...p.punti.filter((y) => y.casa)]) {
           const e = document.createElement(x.onTocca ? 'button' : 'div');
@@ -76,7 +83,7 @@ export function Mappa(p: { punti: Segnaposto[]; tratti?: Tratto[]; interattiva?:
         });
       } catch { if (vivo) setErrore(true); }
     })();
-    return () => { vivo = false; m?.remove(); };
+    return () => { vivo = false; ro?.disconnect(); m?.remove(); };
   }, [chiave, p.interattiva]);
   return (
     <div class="mappa" style={{ height: p.altezza ?? "200px" }} role={p.interattiva ? "region" : "img"} aria-label={p.etichetta}>

@@ -50,3 +50,22 @@ describe('affidabilità delle corse', () => {
     expect(consigliata([stretta, diretta])).toEqual({ indice: 1, motivo: 'un cambio in meno, 8 min più tardi' });
   });
 });
+
+import { soluzioneDaGoogle as sdg, aPiediDaGoogle } from './mezzi';
+describe('tracciati e indicazioni', () => {
+  it('tiene polilinee, fermate e indicazioni a piedi', () => {
+    const s = sdg({ duration: '1200s', legs: [{ steps: [
+      { travelMode: 'WALK', staticDuration: '120s', distanceMeters: 150, polyline: { encodedPolyline: 'aa' }, navigationInstruction: { instructions: 'Procedi verso nord\nsu Király u.' } },
+      { travelMode: 'WALK', staticDuration: '60s', distanceMeters: 60, polyline: { encodedPolyline: 'bb' }, navigationInstruction: { instructions: 'Svolta a destra' } },
+      { travelMode: 'TRANSIT', polyline: { encodedPolyline: 'cc' }, transitDetails: { stopDetails: { departureStop: { name: 'X', location: { latLng: { latitude: 47.5, longitude: 19.05 } } }, arrivalStop: { name: 'Y' }, departureTime: '2026-12-16T09:05:00Z', arrivalTime: '2026-12-16T09:20:00Z' }, transitLine: { nameShort: '2', vehicle: { type: 'TRAM' } } } },
+    ] }] }, new Date('2026-12-16T09:00:00Z'))!;
+    const piedi = s.passi[0] as Extract<typeof s.passi[0], { tipo: 'piedi' }>;
+    expect(piedi.istruzioni).toEqual([{ testo: 'Procedi verso nord · su Király u.', metri: 150 }, { testo: 'Svolta a destra', metri: 60 }]);
+    expect(piedi.poly).toEqual(['aa', 'bb']);
+    expect(s.passi[1]).toMatchObject({ poly: 'cc', daPos: [47.5, 19.05] });
+  });
+  it('percorso a piedi', () => {
+    expect(aPiediDaGoogle({ duration: '600s', distanceMeters: 800, polyline: { encodedPolyline: 'zz' }, legs: [{ steps: [{ distanceMeters: 800, navigationInstruction: { instructions: 'Vai dritto' } }] }] }))
+      .toEqual({ minuti: 10, metri: 800, poly: 'zz', istruzioni: [{ testo: 'Vai dritto', metri: 800 }] });
+  });
+});

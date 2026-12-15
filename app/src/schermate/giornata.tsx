@@ -15,7 +15,7 @@ import { catena, nomePosto } from '../motore/catena';
 import { scalo } from '../motore/aeroporti';
 import { controllaCatena, type Tratta } from '../motore/logistica';
 import { istante, oraIn, sposta, notti } from '../motore/date';
-import { SoluzioniMezzi } from '../ui/mezzi-pigro';
+import { SoluzioniMezzi, IndicazioniPiedi } from '../ui/mezzi-pigro';
 import { distanzaKm } from '../motore/mappe';
 import { albaTramonto } from '../motore/tramonto';
 import { temaDa } from '../motore/tema';
@@ -581,7 +581,7 @@ function FoglioCambia(p: { s: Extract<Sh, { k: 'cambia' }> }) {
 
 function MappaPiena(p: { ctx: CtxPrepara; calc: Calcolo | null; piena: RigaS | 'giorno'; io: Punto; t: number; nomeR: (r: RigaV) => string; data: string; chiudi: () => void }) {
   const col = coloreGuida();
-  const [corse, setCorse] = useState(false);
+  const [corse, setCorse] = useState<false | 'mezzi' | 'piedi'>(false);
   if (p.piena === 'giorno' || !p.calc) {
     const voci = p.calc?.righe.filter((r): r is RigaV => r.t === 'voce' && !!r.luogo) ?? [];
     const punti: Segnaposto[] = [{ ...p.ctx.alloggio, testo: 'casa', casa: true, titolo: 'Alloggio' }, ...voci.map((r, i) => ({ lat: r.luogo!.lat, lng: r.luogo!.lng, testo: String(i + 1), colore: col, titolo: p.nomeR(r) }))];
@@ -596,9 +596,11 @@ function MappaPiena(p: { ctx: CtxPrepara; calc: Calcolo | null; piena: RigaS | '
     <div class="bar"><button class="u-icona piena" aria-label="Chiudi" onClick={p.chiudi}><Icone.chiudi /></button><span class="t">Verso {verso}</span></div>
     <div class="pan"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b class="pt2">{r.s.minuti} min {r.s.modo === 'mezzi' ? (r.s.linee?.length ? `con ${r.s.linee.map((l) => l.nome).join(' e ')}` : 'con i mezzi') : 'a piedi'}</b><span class="u-sec num">arrivo {hm(Math.max(p.t, r.ora) + r.s.minuti)}</span></div>
       <Passi s={r} t={p.t} verso={verso} />
-      <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse(true)}>Tutte le corse dei mezzi, con gli orari</button>
+      {r.s.modo === 'piedi' && <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse('piedi')}>Indicazioni a piedi, passo passo</button>}
+      <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse('mezzi')}>Tutte le corse dei mezzi, con gli orari</button>
       <div class="u-did" style="margin-top:8px">{r.s.fonte === 'google' ? 'Percorso di Google.' : 'Tracciato in linea retta e tempo stimato: con la chiave di Google, percorso e linee vere.'}</div></div>
-    {corse && <Foglio etichetta="Corse dei mezzi" chiudi={() => setCorse(false)}><SoluzioniMezzi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} fuso={p.ctx.dest.fuso} quando={{ parti: istante(p.data, hm(Math.max(p.t, r.ora) % (24 * 60)), p.ctx.dest.fuso) }} citta={p.ctx.dest} imp={p.ctx.imp} /></Foglio>}</div>;
+    {corse === 'piedi' && <Foglio etichetta="Percorso a piedi" chiudi={() => setCorse(false)}><IndicazioniPiedi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} /></Foglio>}
+    {corse === 'mezzi' && <Foglio etichetta="Corse dei mezzi" chiudi={() => setCorse(false)}><SoluzioniMezzi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} fuso={p.ctx.dest.fuso} quando={{ parti: istante(p.data, hm(Math.max(p.t, r.ora) % (24 * 60)), p.ctx.dest.fuso) }} citta={p.ctx.dest} imp={p.ctx.imp} /></Foglio>}</div>;
 }
 
 

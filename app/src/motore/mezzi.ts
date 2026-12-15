@@ -4,16 +4,21 @@
 
 export type Veicolo = 'bus' | 'tram' | 'metro' | 'treno' | 'filobus' | 'nave' | 'altro';
 export type Passo =
-  | { tipo: 'piedi'; minuti: number; metri: number }
-  | { tipo: 'mezzo'; veicolo: Veicolo; linea: string; colore?: string; testoColore?: string; direzione?: string; da: string; a: string; parte: string; arriva: string; fermate?: number; ogniMin?: number; gestore?: string };
+  | { tipo: 'piedi'; minuti: number; metri: number; istruzioni?: Istruzione[]; poly?: string[] }
+  | { tipo: 'mezzo'; veicolo: Veicolo; linea: string; poly?: string; daPos?: [number, number]; aPos?: [number, number]; colore?: string; testoColore?: string; direzione?: string; da: string; a: string; parte: string; arriva: string; fermate?: number; ogniMin?: number; gestore?: string };
+/** Un'indicazione a piedi di Google ("Svolta a destra in Andrássy út"), con i metri del pezzo. */
+export interface Istruzione { testo: string; metri: number }
 export interface Soluzione { parte: string; arriva: string; minuti: number; cambi: number; piedi: number; passi: Passo[] }
 
 interface DettaglioG {
-  stopDetails?: { departureStop?: { name?: string }; arrivalStop?: { name?: string }; departureTime?: string; arrivalTime?: string };
+  stopDetails?: { departureStop?: { name?: string; location?: PosG }; arrivalStop?: { name?: string; location?: PosG }; departureTime?: string; arrivalTime?: string };
   headsign?: string; headway?: string; stopCount?: number;
   transitLine?: { name?: string; nameShort?: string; color?: string; textColor?: string; vehicle?: { type?: string }; agencies?: { name?: string }[] };
 }
-interface PassoG { travelMode?: string; staticDuration?: string; distanceMeters?: number; transitDetails?: DettaglioG }
+type PosG = { latLng?: { latitude?: number; longitude?: number } };
+interface PassoG { travelMode?: string; staticDuration?: string; distanceMeters?: number; transitDetails?: DettaglioG; polyline?: { encodedPolyline?: string }; navigationInstruction?: { instructions?: string } }
+const pos = (x?: PosG): [number, number] | undefined => (x?.latLng?.latitude != null && x.latLng.longitude != null ? [x.latLng.latitude, x.latLng.longitude] : undefined);
+const istruzione = (s: PassoG): Istruzione | null => (s.navigationInstruction?.instructions ? { testo: s.navigationInstruction.instructions.replace(/\s*\n\s*/g, ' · '), metri: s.distanceMeters ?? 0 } : null);
 export interface RouteMezziG { duration?: string; legs?: { steps?: PassoG[] }[] }
 
 const sec = (d?: string) => (d ? Number(d.replace('s', '')) : NaN);
@@ -28,11 +33,15 @@ export function soluzioneDaGoogle(r: RouteMezziG, partenzaRichiesta: Date): Solu
       const l = t.transitLine ?? {};
       passi.push({ tipo: 'mezzo', veicolo: VEICOLI[l.vehicle?.type ?? ''] ?? 'altro', linea: l.nameShort || l.name || 'linea', colore: l.color, testoColore: l.textColor,
         direzione: t.headsign, da: t.stopDetails.departureStop?.name ?? '', a: t.stopDetails.arrivalStop?.name ?? '', parte: t.stopDetails.departureTime, arriva: t.stopDetails.arrivalTime,
-        fermate: t.stopCount, ogniMin: Number.isFinite(sec(t.headway)) ? Math.round(sec(t.headway) / 60) : undefined, gestore: l.agencies?.[0]?.name });
+        fermate: t.stopCount, ogniMin: Number.isFinite(sec(t.headway)) ? Math.round(sec(t.headway) / 60) : undefined, gestore: l.agencies?.[0]?.name,
+        poly: s.polyline?.encodedPolyline, daPos: pos(t.stopDetails.departureStop?.location), aPos: pos(t.stopDetails.arrivalStop?.location) });
     } else {
       const m = Math.max(0, sec(s.staticDuration) / 60 || 0), metri = s.distanceMeters ?? 0;
-      const prec = passi.at(-1);
-      if (prec?.tipo === 'piedi') { prec.minuti += m; prec.metri += metri; } else passi.push({ tipo: 'piedi', minuti: m, metri });
+      const ist = istruzione(s), pl = s.polyline?.encodedPolyline;
+      let prec = passi.at(-1);
+      if (prec?.tipo === 'piedi') { prec.minuti += m; prec.metri += metri; } else { prec = { tipo: 'piedi', minuti: m, metri }; passi.push(prec); }
+      if (ist) (prec.istruzioni ??= []).push(ist);
+      if (pl) (prec.poly ??= []).push(pl);
     }
   }
   const mezzi = passi.filter((p): p is Extract<Passo, { tipo: 'mezzo' }> => p.tipo === 'mezzo');
@@ -105,4 +114,13 @@ export function consigliata(lista: Soluzione[]): { indice: number; motivo: strin
     : s.cambi < prima.cambi ? `${prima.cambi - s.cambi === 1 ? 'un cambio' : `${prima.cambi - s.cambi} cambi`} in meno, ${minTra(prima.arriva, s.arriva)} min più tardi`
     : 'meno strada a piedi e cambi più comodi';
   return { indice: i, motivo };
+}
+
+/** Un percorso tutto a piedi, con le indicazioni passo passo. */
+export interface APiedi { minuti: number; metri: number; poly?: string; istruzioni: Istruzione[] }
+export function aPiediDaGoogle(r: { duration?: string; distanceMeters?: number; polyline?: { encodedPolyline?: string }; legs?: { steps?: PassoG[] }[] } | undefined): APiedi | null {
+  const tot = sec(r?.duration);
+  if (!r || !Number.isFinite(tot)) return null;
+  const istruzioni = (r.legs ?? []).flatMap((l) => l.steps ?? []).map(istruzione).filter((x): x is Istruzione => !!x);
+  return { minuti: Math.max(1, Math.round(tot / 60)), metri: r.distanceMeters ?? 0, poly: r.polyline?.encodedPolyline, istruzioni };
 }

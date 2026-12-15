@@ -1,9 +1,10 @@
 // Le soluzioni con i mezzi, come in un'app di trasporti: alternative con orari, linee e cambi; toccandone una
 // si vedono i passi (fermata di salita, direzione, fermate, discesa, tratti a piedi). Dati di Google Routes.
 import { useEffect, useState } from 'preact/hooks';
-import { soluzioniMezzi, ErroreGoogle } from '../servizi/google';
+import { soluzioniMezzi, percorsoAPiedi, ErroreGoogle } from '../servizi/google';
+import { Mappa, type Tratto, type Segnaposto } from './mappa';
 import { oraIn } from '../motore/date';
-import { NOME_VEICOLO, riassunto, avvisiSoluzione, consigliata, type Soluzione, type Passo } from '../motore/mezzi';
+import { type Istruzione, type APiedi, NOME_VEICOLO, riassunto, avvisiSoluzione, consigliata, type Soluzione, type Passo } from '../motore/mezzi';
 import { bigliettiPer } from '../motore/biglietti';
 import { fiorini, euro, inEuro } from '../motore/valuta';
 import type { Verifica } from '../ai/mezzi';
@@ -23,6 +24,64 @@ export function Linea(p: { x: Extract<Passo, { tipo: 'mezzo' }> }) {
   return <span class="mz-linea" style={{ background: bg, color: fg }} aria-label={`${NOME_VEICOLO[p.x.veicolo]} ${p.x.linea}`}>{p.x.linea}</span>;
 }
 const Piedi = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="4" r="2" /><path d="M10 22l2-7-3-3 1-5 4 3 3 1M9 12l-2 4" /></svg>;
+
+const GRIGIO = '#62676F';
+const metriTesto = (m: number) => (m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m / 10) * 10 + ' m');
+
+/** La mappa di una soluzione, tratto per tratto: a piedi a puntini, i mezzi col colore della linea, le fermate dove si sale. */
+function MappaSoluzione(p: { s: Soluzione; da: Punto; a: Punto }) {
+  const tratti: Tratto[] = [], punti: Segnaposto[] = [{ ...p.da, testo: 'A', titolo: 'Partenza', colore: GRIGIO }];
+  let qui: [number, number] = [p.da.lat, p.da.lng];
+  p.s.passi.forEach((x, i) => {
+    const dopo = p.s.passi[i + 1];
+    if (x.tipo === 'mezzo') {
+      const [bg] = colori(x), fine = x.aPos ?? qui;
+      tratti.push({ da: x.daPos ?? qui, a: fine, modo: 'mezzi', poly: x.poly, colore: bg });
+      if (x.daPos) punti.push({ lat: x.daPos[0], lng: x.daPos[1], testo: x.linea, titolo: `Si sale sul ${NOME_VEICOLO[x.veicolo]} ${x.linea} a ${x.da}`, colore: bg });
+      qui = fine;
+    } else {
+      const fine: [number, number] = dopo?.tipo === 'mezzo' && dopo.daPos ? dopo.daPos : i === p.s.passi.length - 1 ? [p.a.lat, p.a.lng] : qui;
+      if (x.poly?.length) x.poly.forEach((pl) => tratti.push({ da: qui, a: fine, modo: 'piedi', poly: pl, colore: GRIGIO }));
+      else tratti.push({ da: qui, a: fine, modo: 'piedi', colore: GRIGIO });
+      qui = fine;
+    }
+  });
+  punti.push({ ...p.a, testo: 'B', titolo: 'Arrivo', colore: '#0E1013' });
+  return <div class="mz-mappa"><Mappa punti={punti} tratti={tratti} interattiva altezza="260px" etichetta="Mappa della corsa, tratto per tratto" /></div>;
+}
+
+/** Le indicazioni a piedi, una per riga, apribili. */
+function Indicazioni(p: { lista: Istruzione[]; aperte?: boolean }) {
+  const [on, setOn] = useState(!!p.aperte);
+  if (!p.lista.length) return null;
+  return <>
+    <button class="mz-ind-t" aria-expanded={on} onClick={(e) => { e.stopPropagation(); setOn(!on); }}>{on ? 'Nascondi le indicazioni' : `Indicazioni a piedi (${p.lista.length})`}</button>
+    {on && <ol class="mz-ind">{p.lista.map((x) => <li><span>{x.testo}</span>{x.metri > 0 && <small class="num">{metriTesto(x.metri)}</small>}</li>)}</ol>}
+  </>;
+}
+
+/** Un tratto tutto a piedi: mappa con il percorso vero e indicazioni passo passo. */
+export function IndicazioniPiedi(p: { chiave?: string; da: Punto; a: Punto; daNome: string; aNome: string }) {
+  const [v, setV] = useState<APiedi | null>(null);
+  const [errore, setErrore] = useState<string | null>(null);
+  useEffect(() => {
+    if (!p.chiave) return;
+    percorsoAPiedi(p.chiave, p.da, p.a).then(setV).catch((e) => setErrore(e instanceof ErroreGoogle ? e.message : 'Non riesco a leggere il percorso a piedi.'));
+  }, [p.chiave, p.da.lat, p.da.lng, p.a.lat, p.a.lng]);
+  const tratti: Tratto[] = [{ da: [p.da.lat, p.da.lng], a: [p.a.lat, p.a.lng], modo: 'piedi', poly: v?.poly, colore: GRIGIO }];
+  return (
+    <div class="mz">
+      <div class="mz-da"><span><b>{p.daNome}</b> → <b>{p.aNome}</b></span>{v && <span class="u-sec num">{v.minuti} min a piedi · {metriTesto(v.metri)}</span>}</div>
+      <div class="mz-mappa"><Mappa punti={[{ ...p.da, testo: 'A', titolo: p.daNome, colore: GRIGIO }, { ...p.a, testo: 'B', titolo: p.aNome, colore: '#0E1013' }]} tratti={tratti} interattiva altezza="260px" etichetta="Mappa del percorso a piedi" /></div>
+      {!p.chiave && <p class="u-sec">Con la chiave di Google (Impostazioni) qui vedete il percorso vero e le indicazioni. Intanto potete aprirlo su Google Maps.</p>}
+      {p.chiave && !v && !errore && <p class="u-sec" role="status">Cerco il percorso…</p>}
+      {errore && <p class="u-sec" role="alert">{errore}</p>}
+      {v && <ol class="mz-ind">{v.istruzioni.map((x) => <li><span>{x.testo}</span>{x.metri > 0 && <small class="num">{metriTesto(x.metri)}</small>}</li>)}</ol>}
+      <div class="mz-az"><a class="u-tasto ter" href={`https://www.google.com/maps/dir/?api=1&origin=${p.da.lat},${p.da.lng}&destination=${p.a.lat},${p.a.lng}&travelmode=walking`} target="_blank" rel="noopener">Apri in Google Maps</a></div>
+      {v && <p class="u-did">Percorso e indicazioni di Google.</p>}
+    </div>
+  );
+}
 
 /** Link a Google Maps con il percorso coi mezzi, per chi vuole seguirlo lì passo per passo. */
 export const linkMaps = (da: Punto, a: Punto) => `https://www.google.com/maps/dir/?api=1&origin=${da.lat},${da.lng}&destination=${a.lat},${a.lng}&travelmode=transit`;
@@ -79,9 +138,10 @@ export function SoluzioniMezzi(p: { chiave?: string; da: Punto; a: Punto; daNome
               <span class="u-did">{s.cambi ? `${s.cambi} ${s.cambi === 1 ? 'cambio' : 'cambi'}` : 'senza cambi'} · {s.piedi} min a piedi{s.passi.find((x) => x.tipo === 'mezzo' && x.ogniMin) ? ` · ogni ${(s.passi.find((x) => x.tipo === 'mezzo' && x.ogniMin) as Extract<Passo, { tipo: 'mezzo' }>).ogniMin} min` : ''}</span>
               {avvisiSoluzione(s, quando.parti ?? new Date(s.parte), ora).map((a) => <span class="mz-avv">{a}</span>)}
             </button>
+            {aperta === i && <MappaSoluzione s={s} da={p.da} a={p.a} />}
             {aperta === i && <ol class="mz-passi">
               {s.passi.map((x) => x.tipo === 'piedi'
-                ? <li class="pd"><span class="ic"><Piedi /></span><span>A piedi {x.minuti} min{x.metri ? ` · ${x.metri >= 1000 ? (x.metri / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(x.metri / 10) * 10 + ' m'}` : ''}</span></li>
+                ? <li class="pd"><span class="ic"><Piedi /></span><span>A piedi {x.minuti} min{x.metri ? ` · ${metriTesto(x.metri)}` : ''}<Indicazioni lista={x.istruzioni ?? []} /></span></li>
                 : <li><span class="ic"><Linea x={x} /></span><span>
                     <b class="num">{ora(x.parte)}</b> {NOME_VEICOLO[x.veicolo]} {x.linea}{x.direzione ? ` direzione ${x.direzione}` : ''}
                     <small>sale a {x.da}{x.fermate ? ` · ${x.fermate} ${x.fermate === 1 ? 'fermata' : 'fermate'}` : ''}</small>
