@@ -68,7 +68,7 @@ ok('benvenuto: tre promesse', (await p.locator('.prom2 li').count()) === 3);
 ok('benvenuto: foto generica caricata', await p.evaluate(() => { const i = document.querySelector('.ben img'); return !!i && i.complete && i.naturalWidth > 0 && i.src.includes('benvenuto'); }));
 await foto('01-benvenuto', false);
 await p.click('text=Unisciti a un viaggio'); await pausa();
-ok('unisciti: inquadra il QR e dice che arriva col servizio in rete', (await testo()).includes('Inquadrate il codice') && (await testo()).includes('servizio in rete'));
+ok('unisciti: inquadra il QR dell\'altro telefono o incolla il link (fetta 5)', (await testo()).includes('Inquadrate il codice') && (await testo()).includes('Telefoni collegati'));
 await foto('01b-unisciti', false);
 await p.click('a[aria-label=Indietro]'); await pausa();
 

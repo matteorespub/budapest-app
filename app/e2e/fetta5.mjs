@@ -57,6 +57,8 @@ async function telefono(disp, sigla) {
   });
   await ctx.route(`${SERVIZIO}/**`, async (route) => { const q = route.request(); passati.push(`${q.method()} ${q.url()} ${q.postData() ?? ''}`); return route.continue(); });
   const p = await ctx.newPage();
+  // ora del telefono controllata: "Saltiamolo"/"Restiamo di più" si confermano solo con l'ora vera, non con il selettore di prova (fetta 7)
+  await p.clock.install({ time: new Date('2026-12-14T15:00:00Z') });
   const errori = [];
   p.on('pageerror', (e) => errori.push('JS ' + e.message));
   p.on('console', (m) => { if (m.type() === 'error' && !/WebGL|GPU|openfreemap|ERR_FAILED|ERR_INTERNET_DISCONNECTED|Failed to load resource|Failed to fetch|net::/.test(m.text())) errori.push('console ' + m.text()); });
@@ -64,6 +66,8 @@ async function telefono(disp, sigla) {
 }
 const A = await telefono('Pixel 7', 'A-pixel');
 const B = await telefono('iPhone 13', 'B-iphone');
+// porta il telefono a mercoledì 16 alle hhmm (ora di Budapest) e apre Adesso con l'ora vera
+const alle = async (T, hhmm, ms = 1200) => { await T.p.clock.setSystemTime(new Date(`2026-12-16T${String(Number(hhmm.slice(0, 2)) - 1).padStart(2, '0')}:${hhmm.slice(2)}:00Z`)); await T.vai('#/strumenti', 300); await T.vai('#/adesso', ms); };
 const attendi = async (T, cond, ms = 15000) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (await cond()) return Date.now() - t0; await T.p.waitForTimeout(400); } return -1; };
 const testoDi = (T, sel = 'body') => T.p.textContent(sel);
 const CHIAVE = 'sk-ant-api03-PROVAPROVAPROVAPROVAPROVA-segreta';
@@ -126,8 +130,8 @@ try {
   await B.p.click('text=Apri il viaggio'); await B.p.waitForTimeout(600);
 
   // ---- A cambia il piano, B lo vede in pochi secondi
-  await A.vai('#/adesso/2026-12-16/1030', 1200);
-  await B.vai('#/adesso/2026-12-16/1030', 1200);
+  await alle(A, '1030', 1200);
+  await alle(B, '1030', 1200);
   ok('B: la Basilica è nel piano del 16', /Basilica di Santo Stefano/.test(await testoDi(B, '.gd .pg')));
   await A.p.click('text=Saltiamolo'); await A.p.waitForTimeout(400);
   await A.p.click('.sheet >> text=Conferma'); await A.p.waitForTimeout(300);
@@ -145,7 +149,7 @@ try {
   ok(`A vede la nota di B (${(tN / 1000).toFixed(1)} s), con il nome del telefono`, tN >= 0 && /iPhone/.test(await testoDi(A)));
 
   // ---- senza rete e conflitto sulla stessa tappa
-  await A.vai('#/adesso/2026-12-16/1030', 1000);
+  await alle(A, '1030', 1000);
   await A.ctx.setOffline(true); await A.p.evaluate(() => dispatchEvent(new Event('offline')));
   await A.p.click('text=Saltiamolo'); await A.p.waitForTimeout(400); // salta l'Opera, ma non parte
   await A.p.click('.sheet >> text=Conferma'); await A.p.waitForTimeout(1500);
@@ -153,7 +157,7 @@ try {
   ok('A senza rete: "Senza rete: un cambio parte quando torna"', /Senza rete/.test(chip || ''), chip);
   await A.foto('6-senza-rete');
   // B intanto resta di più all'Opera (stessa tappa)
-  await B.vai('#/adesso/2026-12-16/1215', 1200);
+  await alle(B, '1215', 1200);
   const siQui = await testoDi(B, '.gd .pg');
   ok('B è all\'Opera', /Opera di Stato/.test(siQui), siQui.slice(0, 120));
   await B.p.locator('.gd .pg button', { hasText: /Restiamo di più|Resta/ }).first().click(); await B.p.waitForTimeout(300);
@@ -167,7 +171,7 @@ try {
   ok('A: dice chi ha cambiato cosa', /iPhone ha cambiato Opera di Stato ungherese/.test(tC2), tC2.slice(0, 160));
   await A.foto('7-conflitto');
   await A.p.click('text=Tieni la loro'); await A.p.waitForTimeout(1500);
-  await A.vai('#/adesso/2026-12-16/1030', 1200);
+  await alle(A, '1030', 1200);
   ok('A: dopo la scelta il piano è quello di B (Opera c\'è ancora)', /Opera di Stato/.test(await testoDi(A, '.gd .pg')));
   const chipA = await A.p.locator('.ins-chip').count();
   ok('A: niente più cambi in attesa', chipA === 0 || !/Senza rete/.test(await A.p.locator('.ins-chip').textContent()));
