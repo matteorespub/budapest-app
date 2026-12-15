@@ -90,6 +90,7 @@ export async function leggiSpese(): Promise<VoceSpesa[]> {
 // ---- Viaggio (fetta 1) ----
 import type { Prenotazione } from '../motore/prenotazioni';
 import type { Tratta } from '../motore/logistica';
+import { conAlloggioConfermato } from '../motore/catena';
 
 export interface Viaggio {
   id: string;
@@ -107,7 +108,8 @@ export interface Viaggio {
 }
 
 export async function leggiViaggio(): Promise<Viaggio | null> {
-  return ((await (await apri()).get('viaggio', 'corrente')) as Viaggio | undefined) ?? null;
+  const v = (await (await apri()).get('viaggio', 'corrente')) as Viaggio | undefined;
+  return v ? conAlloggioConfermato(v) : null; // viaggi della versione di prima: alloggio con posizione = confermato
 }
 export async function salvaViaggio(v: Viaggio): Promise<void> {
   await (await apri()).put('viaggio', v, 'corrente');

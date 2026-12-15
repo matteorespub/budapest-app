@@ -66,7 +66,7 @@ function daTesto(t: string, anno: string, dal?: string, al?: string): Estratta[]
   const comp = /ryanair/.test(T) ? 'Ryanair' : /wizz/.test(T) ? 'Wizz Air' : null;
   const andata = (i: number, da: [string, string, string], a: [string, string, string]): Estratta => ({ ...vuoto, tipo: 'volo', titolo: `Volo ${da[0]} › ${a[0]}`, compagnia: comp, numero: num[i] ?? null,
     partenza: { luogo: da[0], codice: da[1], data: d[i] ?? null, ora: o[i * 2] ?? null, fuso: da[2] }, arrivo: { luogo: a[0], codice: a[1], data: d[i] ?? null, ora: o[i * 2 + 1] ?? null, fuso: a[2] },
-    ospiti: ospiti(t), codice: segnaposto(t), prezzo: i === 0 ? prezzo(t) : null, incerto: o[i * 2 + 1] ? [] : ['orario di arrivo'] });
+    ospiti: ospiti(t), codice: segnaposto(t), passeggeri: [...new Set(t.match(/\[NOME_\d+\]/g) ?? [])], prezzo: i === 0 ? prezzo(t) : null, incerto: o[i * 2 + 1] ? [] : ['orario di arrivo'] });
   const BRI: [string, string, string] = ['Bari', 'BRI', 'Europe/Rome'], BUD: [string, string, string] = ['Budapest', 'BUD', 'Europe/Budapest'];
   const out = [andata(0, BRI, BUD)];
   if (d.length > 1 && d[1] !== d[0]) out.push(andata(1, BUD, BRI));

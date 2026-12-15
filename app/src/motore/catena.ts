@@ -173,3 +173,13 @@ export function primoPasso(c: { andata: Nodo[] }): Nodo | undefined {
   return c.andata.find((n) => n.k === 'tratta' || n.k === 'buco');
 }
 export { MARGINE };
+
+/**
+ * Viaggi creati con la versione di prima non hanno `confermata` sull'alloggio: se la posizione c'è (lat e lng),
+ * l'alloggio vale come confermato. Si applica alla lettura del viaggio (dati/db.ts), così ogni schermata lo vede uguale.
+ */
+export function conAlloggioConfermato<V extends { alloggio?: { lat?: number; lng?: number; confermata?: boolean } }>(v: V): V {
+  const a = v.alloggio;
+  if (!a || a.confermata !== undefined || a.lat == null || a.lng == null) return v;
+  return { ...v, alloggio: { ...a, confermata: true } };
+}

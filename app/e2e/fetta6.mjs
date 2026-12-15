@@ -85,6 +85,9 @@ try {
       await p.click('a.avv.sv-da'); await pausa(1500);
       ok('avviso: cosa è successo, fonte e ora', /Open-Meteo · letto alle/.test(await testo()) && /80%/.test(await testo()));
       ok('avviso: tappe toccate con l\'Isola Margherita evidenziata', /Isola Margherita/.test(await testo('.tocca')) && (await p.locator('.tc.hit').count()) === 1);
+      ok('aprire l\'avviso non chiama Claude: prima cosa è successo, poi "Proponete cosa fare"', (await p.locator('.op').count()) === 0 && (await p.locator('button:has-text("Proponete cosa fare")').count()) === 1);
+      await foto(`${nome}-2a-prima-delle-proposte`);
+      await p.click('button:has-text("Proponete cosa fare")');
       await p.waitForSelector('.op', { timeout: 8000 });
       const n = await p.locator('.op').count();
       ok(`avviso: ${n} proposte, una sola consigliata`, n >= 2 && n <= 3 && (await p.locator('.op .rec').count()) === 1);
@@ -117,7 +120,8 @@ try {
       await p.click('.dsim >> text=Chiusura anticipata'); await pausa(500);
       await p.click('.dsim >> text=Bus 100E deviato'); await pausa(500);
       ok('prove: arrivano chiusura anticipata e bus 100E deviato', /chiude alle/.test(await testo()) && /Bus 100E deviato/.test(await testo()));
-      await p.locator('a.av', { hasText: 'Bus 100E' }).click(); await pausa(1500);
+      await p.locator('a.av', { hasText: 'Bus 100E' }).click(); await pausa(800);
+      await p.click('button:has-text("Proponete cosa fare")');
       await p.waitForSelector('.op', { timeout: 8000 });
       ok('bus deviato: "Uscite 20 minuti prima" o taxi', /Uscite 20 minuti prima/.test(await testo()) && /Taxi/.test(await testo()));
       await foto(`${nome}-6-bus`);
@@ -125,7 +129,8 @@ try {
     }
     await vai('#/adesso/avvisi', 1000);
     await foto(`${nome}-7-lista`);
-    await p.locator('a.av', { hasText: 'chiude alle' }).first().click(); await pausa(1500);
+    await p.locator('a.av', { hasText: 'chiude alle' }).first().click(); await pausa(800);
+    if (await p.locator('button:has-text("Proponete cosa fare")').count()) await p.click('button:has-text("Proponete cosa fare")');
     await p.waitForSelector('.op', { timeout: 8000 }).catch(() => {});
     ok(`${t}: chiusura anticipata con proposte`, /Anticipa/.test(await testo()) || /Sposta a/.test(await testo()));
     await foto(`${nome}-8-chiusura`);

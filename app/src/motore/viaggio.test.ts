@@ -2,8 +2,8 @@
 import { describe, it, expect } from 'vitest';
 import { unisciStessoVolo, stimaArrivo, type Prenotazione } from './prenotazioni';
 import { durataVolo } from './aeroporti';
-import { nascondiIndirizzi } from './codici';
-import { catenaVisiva, opzioniTrasferimento, stessoPosto, primoPasso } from './catena';
+import { nascondiIndirizzi, nascondiNomi, rimettiNomi } from './codici';
+import { catenaVisiva, opzioniTrasferimento, stessoPosto, primoPasso, conAlloggioConfermato as confermato } from './catena';
 import { DESTINAZIONI } from './destinazioni';
 import { cercaVia } from '../servizi/posizione';
 
@@ -81,5 +81,40 @@ describe('catena dalla porta di casa all\'alloggio', () => {
     expect(taxi.prezzo.importo).toBeGreaterThan(8000);
     expect(taxi.prezzo.importo).toBeLessThan(14000);
     expect(taxi.stima).toMatch(/Ft\/km/);
+  });
+});
+
+describe('alloggio dei viaggi creati con la versione di prima', () => {
+  type VA = { alloggio?: { nome?: string; lat?: number; lng?: number; confermata?: boolean } };
+  const conAlloggioConfermato = (v: VA) => confermato(v);
+  it('con la posizione e senza "confermata": vale come confermato', () => {
+    expect(conAlloggioConfermato({ alloggio: { nome: 'Dob Apartman', lat: 47.5, lng: 19.07 } }).alloggio?.confermata).toBe(true);
+  });
+  it('senza posizione resta da confermare', () => {
+    expect(conAlloggioConfermato({ alloggio: { nome: 'Dob Apartman' } }).alloggio?.confermata).toBeUndefined();
+  });
+  it('una scelta già fatta non si tocca', () => {
+    expect(conAlloggioConfermato({ alloggio: { lat: 47.5, lng: 19.07, confermata: false } }).alloggio?.confermata).toBe(false);
+    expect(conAlloggioConfermato({}).alloggio).toBeUndefined();
+  });
+});
+
+describe('nomi completi mai all\'AI (testi incollati)', () => {
+  it('nasconde i nomi dopo Passeggero/Passenger/Nome/Name e li rimette sul telefono', () => {
+    const t = 'Ryanair FR 4517\nPassenger: MR DAVIDE ROSSINI\nPasseggero: Marta Rossini\nNome\nGiulia Bianchi\nName: Ana Kovács\nBari - Budapest 18:40';
+    const n = nascondiNomi(t);
+    expect(n.testo).not.toMatch(/ROSSINI|Rossini|Giulia|Kovács/);
+    expect(n.testo).toContain('Bari - Budapest 18:40');
+    expect(n.testo).toContain('FR 4517');
+    expect(rimettiNomi({ passeggeri: ['[NOME_1]', '[NOME_2]'] }, n.mappa).passeggeri).toEqual(['MR DAVIDE ROSSINI', 'Marta Rossini']);
+  });
+  it('nasconde i viaggiatori già noti anche scritti al contrario (ROSSINI/MARTA) e da soli', () => {
+    const n = nascondiNomi('Prenotazione per ROSSINI/MARTA, check-in alle 15. Cara Marta, a presto!', ['Marta Rossini']);
+    expect(n.testo).not.toMatch(/marta|rossini/i);
+    expect(n.testo).toContain('check-in alle 15');
+  });
+  it('le parole minuscole dopo "nome" non sono nomi', () => {
+    expect(nascondiNomi('Nome struttura: Dob Apartman').testo).toBe('Nome struttura: Dob Apartman');
+    expect(nascondiNomi('in the name of the guest').testo).toBe('in the name of the guest');
   });
 });

@@ -21,6 +21,7 @@ Cosa c'è:
 Privacy (scelta da confermare con Matteo):
 - Testo e PDF: codici e indirizzi sono sostituiti da segnaposto PRIMA dell'invio e rimessi sul telefono (`nascondiCodici`, `nascondiIndirizzi`).
 - Foto/screenshot: un'immagine non si può coprire sul telefono senza un lettore di testo locale (OCR, pesante). Soluzione scelta, la più semplice e onesta: la foto parte com'è (l'app lo dice prima nel foglio); a Claude si chiede di ricopiare codice e nomi SOLO nei campi "codice" e "passeggeri", che tornano sul telefono, restano coperti e non ripartono mai verso l'AI; se li ricopia altrove, il codice li toglie. Alternativa scartata per ora: OCR sul telefono (Tesseract, ~10 MB).
+- Nomi nei testi incollati (fetta 7, revisione): prima dell'invio il codice copre con `[NOME_n]` i nomi dei viaggiatori già noti (passeggeri delle prenotazioni salvate e nomi del viaggio, anche scritti al contrario come ROSSINI/MARTA) e i nomi scritti dopo "Passeggero/Passenger/Nome/Name"; al ritorno li rimette solo sul telefono (`motore/codici.ts`, `nascondiNomi`/`rimettiNomi`). **Da confermare con Matteo**: le foto e gli screenshot restano come descritto sopra (partono com'è, dichiarato prima dell'invio), perché coprire i nomi in un'immagine richiederebbe un lettore di testo sul telefono.
 - Nomi completi in un testo incollato oggi vanno ancora all'AI (non si riconoscono in modo affidabile): limite noto.
 
 Prove:

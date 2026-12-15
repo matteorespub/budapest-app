@@ -257,7 +257,7 @@ function Fonti(p: { pdf?: boolean; foto: (f: File) => void; pdfFile: (f: File) =
   );
 }
 
-/** Legge un documento con l'AI. Il codice nasconde codici e indirizzi prima dell'invio (testo e PDF). */
+/** Legge un documento con l'AI. Il codice nasconde codici, indirizzi e nomi prima dell'invio (testo e PDF). */
 function useLettura(dati: Dati, imp: Impostazioni) {
   const v = dati.viaggio!;
   const [inCorso, setInCorso] = useState<string | null>(null);
@@ -266,7 +266,8 @@ function useLettura(dati: Dati, imp: Impostazioni) {
   async function leggi(origine: Origine, fonte: Prenotazione['fonte']) {
     setErrore(null); setInCorso(fonte === 'foto' ? 'Leggo la foto…' : 'Leggo i dati…');
     try {
-      const r = await leggiPrenotazioni({ origine, chiave: imp.chiave ?? '', livello: imp.livello, viaggio: { dal: v.dal, al: v.al, destinazione: destDi(v).nome } });
+      const r = await leggiPrenotazioni({ origine, chiave: imp.chiave ?? '', livello: imp.livello, viaggio: { dal: v.dal, al: v.al, destinazione: destDi(v).nome },
+        nomi: [...new Set([...dati.prenotazioni, ...lette].flatMap((x) => x.passeggeri ?? []).concat(v.nomi ? v.nomi.split(/\s*(?:,|\be\b)\s*/) : []))] });
       if (!r.prenotazioni.length) setErrore('Non ho trovato prenotazioni qui dentro. Provate con un altro documento, o scrivete i dati.');
       const nuove = r.prenotazioni.map((e) => ({ ...e, id: nuovoId(), fonte, confermata: false }) as Prenotazione);
       setLette((x) => unisciStessoVolo([...x, ...nuove]).map(stimaArrivo));
@@ -637,7 +638,7 @@ function Passo4(p: PP) {
         <div class="lead">L'app parla con Claude usando la vostra chiave. Tutto resta su questo telefono: non c'è un nostro server che lo conserva.</div>
         <div class="ncampo"><label for="chiave">Chiave di Claude</label>
           {salvata
-            ? <div class="conto"><span style="color:var(--ok);font-weight:600">Chiave salvata su questo telefono.</span> Non viene mai mostrata né inviata ad altri. <a href="#/impostazioni" class="lnk">Cambiala</a></div>
+            ? <div class="conto"><span style="color:var(--ok);font-weight:600">Chiave salvata su questo telefono.</span> Non viene mai mostrata né inviata ad altri. Per ora Claude resta simulato, gratis: lo spegnete in <a href="#/impostazioni" class="lnk">Impostazioni</a> quando volete le risposte vere.</div>
             : <>
               <div class="key"><input class="inp" id="chiave" type="password" placeholder="sk-ant-…" value={bozza} autoComplete="off" onInput={(e) => setBozza((e.target as HTMLInputElement).value)} />
                 <button class="nb ln sm" onClick={() => (bozza.trim() ? verifica(bozza) : incolla())} disabled={inCorso}>{inCorso ? 'Verifico…' : bozza.trim() ? 'Salva' : 'Incolla'}</button></div>

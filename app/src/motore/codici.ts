@@ -70,3 +70,36 @@ export function nascondiIndirizzi(testo: string): Nascosti {
   });
   return { testo: t, mappa };
 }
+
+// I nomi completi (classe "mai") non vanno all'AI: nei testi incollati si sostituiscono con [NOME_n] i nomi dei
+// viaggiatori già noti e i nomi scritti dopo "Passeggero/Passenger/Nome/Name" (con i due punti o a capo).
+// Sul telefono si rimettono al loro posto (soprattutto nel campo "passeggeri").
+const ETICHETTA_NOME = /\b((?:[Pp]assegger[oi]|PASSEGGER[OI]|[Pp]assengers?|PASSENGERS?|[Nn]ome|NOME|[Nn]ame|NAME)(?:\s+(?:del|dei|of the|passeggero|passenger))?(?:\s*\([^)\n]{1,12}\))?(?:\s*:\s*|[ \t]*\n\s*))((?:(?:MR|MRS|MS|MISS|MSTR|Sig\.?|Sig\.ra|SIG\.?|SIG\.RA)\.?\s+)?[A-ZÀ-Ý][A-Za-zÀ-ÿ'’\-/]+(?:[ \t]+[A-ZÀ-Ý][A-Za-zÀ-ÿ'’\-/]+){0,3})/g;
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+export function nascondiNomi(testo: string, noti: string[] = []): Nascosti {
+  const mappa: Record<string, string> = {};
+  const inversa = new Map<string, string>();
+  let n = 0;
+  const segnaposto = (nome: string) => {
+    const k = nome.toLowerCase();
+    if (!inversa.has(k)) { n++; const s = `[NOME_${n}]`; inversa.set(k, s); mappa[s] = nome; }
+    return inversa.get(k)!;
+  };
+  let t = testo.replace(ETICHETTA_NOME, (_m, et: string, nome: string) => et + segnaposto(nome.trim()));
+  // i viaggiatori noti: prima il nome intero, poi le singole parti (cognome sulla carta d'imbarco: ROSSINI/MARTA)
+  const interi = noti.map((x) => x.trim()).filter((x) => x.length >= 3);
+  const parti = interi.flatMap((x) => x.split(/\s+/)).filter((x) => x.length >= 3);
+  for (const nome of [...new Set([...interi.sort((a, b) => b.length - a.length), ...parti])]) {
+    t = t.replace(new RegExp(`(?<![\\p{L}\\[_])${esc(nome)}(?![\\p{L}\\]])`, 'giu'), (m) => segnaposto(m));
+  }
+  return { testo: t, mappa };
+}
+
+/** Rimette i nomi veri al posto dei segnaposto [NOME_n] (solo sul telefono). */
+export function rimettiNomi<T>(v: T, mappa: Record<string, string>): T {
+  if (typeof v === 'string') return v.replace(/\[NOME_\d+\]/g, (s) => mappa[s] ?? '').replace(/\s{2,}/g, ' ').trim() as T;
+  if (Array.isArray(v)) return v.map((x) => rimettiNomi(x, mappa)) as T;
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, rimettiNomi(x, mappa)])) as T;
+  return v;
+}
