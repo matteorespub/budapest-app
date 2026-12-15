@@ -19,6 +19,8 @@ import { ErroreAI } from '../ai/claude';
 import { trovaAlloggio, type Posizione } from '../servizi/posizione';
 import { tempiGoogle } from '../servizi/trasferimenti';
 import { Mappa } from '../ui/mappa';
+import { Testata, Piede, Tasto, Foglio, Firma, RigaLuogo, avvisa } from '../ui/sistema';
+import { Icone } from '../ui/icone';
 import { iconaMezzo } from '../ui/icone';
 import type { Dati, Salva } from '../main';
 import { temaDa } from '../motore/tema';
@@ -67,17 +69,13 @@ export function quandoSiParte(dal: string, fuso: string, adesso = new Date()): s
   return g < 0 ? 'viaggio in corso' : g === 0 ? 'si parte oggi' : g === 1 ? 'si parte domani' : `si parte tra ${g} giorni`;
 }
 
-export function toast(t: string) {
-  document.querySelectorAll('.nv-toast').forEach((e) => e.remove());
-  const e = document.createElement('div'); e.className = 'nv-toast'; e.setAttribute('role', 'status'); e.textContent = t;
-  document.body.append(e); setTimeout(() => e.remove(), 2800);
-}
+export const toast = avvisa;
 
 export function Crea(p: { passo: number; dati: Dati; imp: Impostazioni; salva: Salva }) {
   const { viaggio } = p.dati;
   const passo = viaggio ? Math.min(p.passo, N) : 1;
   return (
-    <div class="nv">
+    <div class="nv crea">
       {passo === 1 && <Passo1 dati={p.dati} imp={p.imp} salva={p.salva} />}
       {passo === 2 && viaggio && <Passo2 dati={p.dati} imp={p.imp} salva={p.salva} />}
       {passo === 3 && viaggio && <Passo3 dati={p.dati} imp={p.imp} salva={p.salva} />}
@@ -94,21 +92,17 @@ export function BottoneTema(p: { salva: Salva; imp: Impostazioni }) {
   return <button class="ib" aria-label={notte ? 'Tema chiaro' : 'Tema notte'} onClick={() => p.salva((i) => ({ ...i, tema: notte ? 'chiaro' : 'notte' }))}>{notte ? <IC.sun /> : <IC.moon />}</button>;
 }
 
-function Testa(p: { n: number; salva: Salva; imp: Impostazioni; pronto?: boolean }) {
+function Testa(p: { n: number; salva: Salva; imp: Impostazioni; pronto?: boolean; titolo: string }) {
   return (
     <>
-      <div class="ntop" style="border:0;padding-bottom:0">
-        <button class="ib" aria-label="Indietro" onClick={() => { location.hash = p.n <= 1 ? '#/adesso' : `#/crea/${p.n - 1}`; }}><IC.back /></button>
-        <div class="tt"><div class="sub">{p.pronto ? 'Il viaggio' : 'Nuovo viaggio'} · {p.n} di {N}</div></div>
-        <BottoneTema salva={p.salva} imp={p.imp} />
-      </div>
+      <Testata titolo={p.titolo} sotto={`${p.pronto ? 'Il viaggio' : 'Nuovo viaggio'} · passo ${p.n} di ${N}`} indietro={() => { location.hash = p.n <= 1 ? '#/adesso' : `#/crea/${p.n - 1}`; }} />
       <div class="step"><div class="prog2" aria-hidden="true">{PASSI.map((_, i) => <i class={i < p.n ? 'on' : ''} />)}</div></div>
     </>
   );
 }
 
 function Cta(p: { children: ComponentChildren; nota?: string }) {
-  return <div class="cta">{p.children}{p.nota && <small>{p.nota}</small>}</div>;
+  return <Piede>{p.children}{p.nota && <div class="u-did">{p.nota}</div>}</Piede>;
 }
 
 // ---------- 1. Dove e quando ----------
@@ -131,10 +125,9 @@ function Passo1(p: PP) {
   const fuso = dest ? (dest.fuso === 'Europe/Rome' || FUSO_ITALIA.includes(dest.fuso) ? "stesso fuso orario dell'Italia" : "un'ora indietro rispetto all'Italia") : '';
   return (
     <>
-      <Testa n={1} salva={p.salva} imp={p.imp} pronto={v?.stato === 'pronto'} />
+      <Testa n={1} salva={p.salva} imp={p.imp} pronto={v?.stato === 'pronto'} titolo="Dove andate, e quando?" />
       <div class="pg">
-        <h1 class="h1x">Dove andate, e quando?</h1>
-        <div class="lead">Bastano questi tre dati per iniziare. Il resto lo aggiungiamo insieme.</div>
+        <div class="lead">Bastano tre dati per iniziare.</div>
         <div class="ncampo"><label for="citta">Destinazione</label>
           <input class="inp" id="citta" list="citta-note" value={citta} autoComplete="off" placeholder="Budapest" onInput={(e) => setCitta((e.target as HTMLInputElement).value)} />
           <datalist id="citta-note">{DESTINAZIONI.map((d) => <option value={d.nome} />)}</datalist>
@@ -154,9 +147,8 @@ function Passo1(p: PP) {
           {(chi === 'fam' || chi === 'amici') && <div class="nopz" style="margin-top:8px" role="radiogroup" aria-label="Quanti siete">{[3, 4, 5, 6].map((x) => <button role="radio" aria-checked={persone === x} class={persone === x ? 'on' : ''} onClick={() => setPersone(x)}>{x} persone</button>)}</div>}
           <input class="inp" id="nomi" style="margin-top:8px;font-size:16px;font-weight:500" placeholder="Come vi chiamo? (facoltativo)" value={nomi} onInput={(e) => setNomi((e.target as HTMLInputElement).value)} />
         </div>
-        <div style="height:110px" />
+      <Cta><Tasto largo disabled={!ok} onClick={salva}>Continua</Tasto></Cta>
       </div>
-      <Cta><button class="nb tx" disabled={!ok} onClick={salva}>Continua</button></Cta>
     </>
   );
 }
@@ -181,40 +173,31 @@ function Passo2(p: PP) {
     const ok = !!okTxt;
     return (
       <button class={`fx ${ok ? 'ok' : ''}`} onClick={() => setFoglio(k)} aria-label={`${n}: ${ok ? okTxt : d}`}>
-        <span class="ic">{ok ? <IC.chk /> : <Ic />}</span><span style="flex:1;min-width:0"><b>{n}</b><small>{ok ? okTxt : d}</small></span><span class="pl">{ok ? 'Fatto' : '+'}</span>
+        <span class="ic">{ok ? <IC.chk /> : <Ic />}</span><span style="flex:1;min-width:0"><b>{n}</b><small>{ok ? okTxt : d}</small></span><span class="pl">{ok ? 'Fatto' : <Icone.avanti />}</span>
       </button>
     );
   };
   return (
     <>
-      <Testa n={2} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} />
+      <Testa n={2} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} titolo="Cosa avete già prenotato?" />
       <div class="pg">
-        <h1 class="h1x">Cosa avete già prenotato?</h1>
-        <div class="lead">Incollate le conferme, caricate un PDF o uno screenshot, o ditelo a voce: leggo io i dati, voi li controllate. Quello che è fissato diventa la base del piano.</div>
+        <div class="lead">Mail, PDF, screenshot o a voce: leggo io, voi controllate.</div>
         <div class="fis">
           {fx('volo', IC.plane, 'Voli', "la mail di conferma o le carte d'imbarco", okVoli)}
           {fx('casa', IC.bed, 'Alloggio', 'un link di Google Maps, oppure nome e indirizzo', okCasa)}
           {fx('treno', IC.train, 'Treni e altri trasferimenti', "per arrivare all'aeroporto, per esempio", treni.length ? `${treni.length} ${treni.length === 1 ? 'treno' : 'treni'}: ${treni.map((x) => x.titolo.replace(/^Treno /, '')).join(', ')}` : '')}
           {fx('big', IC.tick, 'Biglietti ed eventi', 'visite, spettacoli, crociere', di('big').length ? di('big').map((x) => x.titolo).join(', ') : '')}
         </div>
-        <div class="nnota">Potete saltare e aggiungerli dopo: li ritrovate dalla Home, in "Il viaggio completo".</div>
-        <div style="height:110px" />
+      <Cta nota={fatti ? `${fatti} ${fatti === 1 ? 'cosa fissata' : 'cose fissate'}` : 'Potete aggiungerle anche dopo'}>{fatti ? <Tasto largo onClick={() => vai(3)}>Continua</Tasto> : <Tasto tipo="sec" largo onClick={() => vai(3)}>Salta per ora</Tasto>}</Cta>
       </div>
-      <Cta nota={fatti ? `${fatti} ${fatti === 1 ? 'cosa fissata' : 'cose fissate'}` : undefined}><button class="nb tx" onClick={() => vai(3)}>{fatti ? 'Continua' : 'Salta per ora'}</button></Cta>
       {foglio && foglio !== 'casa' && <FoglioLettura tipo={foglio} dati={p.dati} imp={p.imp} chiudi={() => setFoglio(null)} />}
       {foglio === 'casa' && <FoglioAlloggio dati={p.dati} imp={p.imp} chiudi={() => setFoglio(null)} />}
     </>
   );
 }
 
-export function FoglioBase(p: { chiudi: () => void; children: ComponentChildren; etichetta: string }) {
-  useEffect(() => { const f = (e: KeyboardEvent) => { if (e.key === 'Escape') p.chiudi(); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
-  return (
-    <>
-      <div class="vel" onClick={p.chiudi} />
-      <div class="sheet" role="dialog" aria-modal="true" aria-label={p.etichetta}>{p.children}</div>
-    </>
-  );
+export function FoglioBase(p: { chiudi: () => void; children: ComponentChildren; etichetta: string; titolo?: string }) {
+  return <Foglio chiudi={p.chiudi} etichetta={p.etichetta} titolo={p.titolo ?? p.etichetta} classe="nv-foglio">{p.children}</Foglio>;
 }
 
 const TESTI: Record<Exclude<Foglio, 'casa'>, { t: string; d: string; ph: string }> = {
@@ -357,7 +340,7 @@ function FoglioLettura(p: { tipo: Exclude<Foglio, 'casa'>; dati: Dati; imp: Impo
   }
   return (
     <FoglioBase chiudi={p.chiudi} etichetta={f.t}>
-      <h3>{f.t}</h3><div class="mu" style="font-size:14px">{f.d}</div>
+      <div class="u-sec">{f.d}</div>
       <textarea ref={area} class="inp" id="incolla" style="margin-top:12px" placeholder={f.ph} value={testo} onInput={(e) => setTesto((e.target as HTMLTextAreaElement).value)} />
       <Fonti spento={!disp || !!L.inCorso} area={() => area.current} testo={(t) => setTesto((x) => (x ? x + '\n' : '') + t)} pdfFile={L.pdf} foto={L.foto} />
       {!disp && <div class="avv"><span class="ic"><IC.warn /></span><span><b>Serve la chiave di Claude</b>Per leggere i documenti: la inserite al passo 4, oppure attivate Claude simulato in Impostazioni.</span></div>}
@@ -441,7 +424,7 @@ function FoglioAlloggio(p: { dati: Dati; imp: Impostazioni; chiudi: () => void }
   const mostra = pos || nome || indirizzo || L.lette.length;
   return (
     <FoglioBase chiudi={p.chiudi} etichetta="Alloggio">
-      <h3>Alloggio</h3><div class="mu" style="font-size:14px">Incollate il link di Google Maps, oppure scrivete nome e indirizzo. Va bene anche il PDF o lo screenshot della conferma.</div>
+      <div class="u-sec">Incollate il link di Google Maps, oppure scrivete nome e indirizzo. Va bene anche il PDF o lo screenshot della conferma.</div>
       <input ref={area} class="inp" id="incolla" style="margin-top:12px;font-size:16px;font-weight:500" placeholder="https://maps.app.goo.gl/… oppure nome, indirizzo" value={testo} onInput={(e) => setTesto((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') usa(); }} />
       <Fonti spento={!!L.inCorso || cerco} area={() => area.current} testo={(t) => setTesto(t)} pdfFile={L.pdf} foto={L.foto} />
       {breve && <div class="avv"><span class="ic"><IC.warn /></span><span>Questo è un link breve: apritelo, poi copiate l'indirizzo lungo dalla barra del browser. Oppure scrivete nome e indirizzo.</span></div>}
@@ -501,10 +484,12 @@ function Passo3(p: PP) {
   const scegli = async (verso: 'andata' | 'ritorno', id: string) => { const y = scrollY; await salvaViaggio({ ...v, trasferimento: { ...v.trasferimento, [verso]: id } }); await p.dati.ricarica(); scrollTo(0, y); };
   if (!pronto) return (
     <>
-      <Testa n={3} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} />
-      <div class="pg"><h1 class="h1x">Gli spostamenti</h1><div class="lead">Per collegare la porta di casa all'alloggio mi servono voli e alloggio. Potete aggiungerli adesso o più tardi.</div>
-        <div class="row2"><button class="nb ln" onClick={() => vai(2)}>Aggiungi voli e alloggio</button></div><div style="height:110px" /></div>
-      <Cta><button class="nb tx" onClick={() => vai(4)}>Continua</button></Cta>
+      <Testa n={3} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} titolo="Da casa all'alloggio" />
+      <div class="pg">
+        <div class="u-vuoto"><div class="u-icona-vuoto" aria-hidden="true"><IC.plane /></div><h2>Mancano voli e alloggio</h2><p>Con quelli collego la porta di casa all'alloggio, e ritorno, con gli orari e i margini.</p>
+          <div class="u-azioni"><Tasto tipo="sec" onClick={() => vai(2)}>Aggiungi voli e alloggio</Tasto></div></div>
+      <Cta nota="Potete farlo anche dopo"><Tasto largo onClick={() => vai(4)}>Continua</Tasto></Cta>
+      </div>
     </>
   );
   const cambio = p.imp.cambio;
@@ -547,7 +532,7 @@ function Passo3(p: PP) {
       <>
         <div class="ln2" key={i}><span class="h num">{arr}</span><span class="ic"><IC.bed /></span><span><b>{nome}</b><small>{v.alloggio?.confermata ? (n.orario ? `check-in dalle ${n.orario}` : 'orario del check-in da aggiungere') : 'alloggio da aggiungere'}</small>
           {att > 0 && <span class="w">{durTxt(att)} prima del check-in</span>}</span></div>
-        {att > 0 && <div class="say" style="margin:4px 0 0 62px;font-size:14px"><span class="firma"><i>C</i>Consulente</span><p>Arrivate prima del check-in: chiedete all'host se potete lasciare le valigie. Intanto un pranzo vicino all'alloggio lo trovate in Prepara.</p></div>}
+        {att > 0 && <div class="nv-detto"><Firma ruolo="consulente" /><p class="u-detto">Arrivate prima del check-in: chiedete all'host se potete lasciare le valigie.</p></div>}
         {!v.alloggio?.confermata && <div class="buco"><span class="h" /><button class="bc" onClick={() => setFoglio('casa')}><span class="t"><IC.warn /> Manca l'alloggio</span><span class="az">Aggiungi l'alloggio</span></button></div>}
       </>
     );
@@ -555,20 +540,18 @@ function Passo3(p: PP) {
   const giornoDi = (verso: 'andata' | 'ritorno') => maiusc(giornoLungo(verso === 'andata' ? v.dal : v.al));
   return (
     <>
-      <Testa n={3} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} />
+      <Testa n={3} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} titolo="Da casa all'alloggio" />
       <div class="pg">
-        <h1 class="h1x">Ho collegato i pezzi</h1>
-        <div class="lead">Dalla porta di casa all'alloggio, e ritorno. Dove manca un pezzo ve lo segno al suo posto; da scegliere c'è solo come fare aeroporto-città.</div>
+        <div class="lead">I buchi sono segnati al loro posto.</div>
         <div class="cat">
           <div class="gg">{giornoDi('andata')} · andata</div>
           {c.andata.map(riga)}
           <div class="gg">{giornoDi('ritorno')} · ritorno</div>
           {c.ritorno.map(riga)}
         </div>
-        <div class="nnota">{p.imp.chiaveGoogle ? 'Tempi dei trasferimenti da Google quando disponibili; ' : 'Senza la chiave di Google i tempi sono stime dichiarate, calcolate dalla distanza in linea retta; '}taxi con la tariffa ufficiale (1100 Ft + 440 Ft al km); prezzi indicativi con il cambio di 1 € = {cambio.ftPerEuro} Ft ({cambio.fonte}). Margini: 2 ore in aeroporto prima del volo, 30 minuti per uscire dopo l'atterraggio.</div>
-        <div style="height:110px" />
+        <div class="nnota">{p.imp.chiaveGoogle ? 'Tempi da Google quando disponibili. ' : 'Tempi stimati dalla distanza (senza Google). '}{dest.valuta === 'HUF' ? `Taxi con la tariffa ufficiale, cambio 1 € = ${cambio.ftPerEuro} Ft. ` : ''}Margini: 2 ore in aeroporto, 30 minuti dopo l'atterraggio.</div>
+      <Cta nota="Potete cambiarli quando volete"><Tasto largo onClick={() => vai(4)}>Mettili nel piano</Tasto></Cta>
       </div>
-      <Cta nota="Potete cambiarli quando volete"><button class="nb tx" onClick={() => vai(4)}>Mettili nel piano</button></Cta>
       {buco && <FoglioTratta buco={buco} viaggio={v} chiudi={() => setBuco(null)} salvata={p.dati.ricarica} />}
       {foglio && foglio !== 'casa' && <FoglioLettura tipo={foglio} dati={p.dati} imp={p.imp} chiudi={() => setFoglio(null)} />}
       {foglio === 'casa' && <FoglioAlloggio dati={p.dati} imp={p.imp} chiudi={() => setFoglio(null)} />}
@@ -598,8 +581,8 @@ function FoglioTratta(p: { buco: Extract<Nodo, { k: 'buco' }>; viaggio: Viaggio;
   }
   return (
     <FoglioBase chiudi={p.chiudi} etichetta="Aggiungi un pezzo">
-      <h3>{b.da} → {b.a}</h3>
-      <div class="mu" style="font-size:14px">{b.dopo ? `Arrivate alle ${oraIn(new Date(b.dopo), fuso)}` : ''}{b.dopo && b.prima ? ' · ' : ''}{b.prima ? `dovete ripartire alle ${oraIn(new Date(b.prima), fuso)}` : ''}. Orari in ora italiana.</div>
+      <div class="u-forte">{b.da} → {b.a}</div>
+      <div class="u-sec">{b.dopo ? `Arrivate alle ${oraIn(new Date(b.dopo), fuso)}` : ''}{b.dopo && b.prima ? ' · ' : ''}{b.prima ? `dovete ripartire alle ${oraIn(new Date(b.prima), fuso)}` : ''}. Orari in ora italiana.</div>
       <div class="ncampo"><label>Come</label>
         <div class="nopz">{([['treno', 'Treno'], ['bus', 'Bus'], ['auto', 'Auto'], ['taxi', 'Taxi'], ['piedi', 'A piedi']] as const).map(([k, t]) => <button class={mezzo === k ? 'on' : ''} aria-pressed={mezzo === k} onClick={() => setMezzo(k)}>{t}</button>)}</div></div>
       <div class="ncampo"><label>Orari</label>
@@ -632,10 +615,9 @@ function Passo4(p: PP) {
   async function incolla() { try { const t = await navigator.clipboard.readText(); setBozza(t); if (t) verifica(t); } catch { document.getElementById('chiave')?.focus(); toast('Tenete premuto nel campo e scegliete Incolla.'); } }
   return (
     <>
-      <Testa n={4} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} />
+      <Testa n={4} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} titolo="Assistente e dati" />
       <div class="pg">
-        <h1 class="h1x">I vostri dati restano vostri</h1>
-        <div class="lead">L'app parla con Claude usando la vostra chiave. Tutto resta su questo telefono: non c'è un nostro server che lo conserva.</div>
+        <div class="lead">La chiave e i vostri dati restano su questo telefono.</div>
         <div class="ncampo"><label for="chiave">Chiave di Claude</label>
           {salvata
             ? <div class="conto"><span style="color:var(--ok);font-weight:600">Chiave salvata su questo telefono.</span> Non viene mai mostrata né inviata ad altri. Per ora Claude resta simulato, gratis: lo spegnete in <a href="#/impostazioni" class="lnk">Impostazioni</a> quando volete le risposte vere.</div>
@@ -650,15 +632,13 @@ function Passo4(p: PP) {
           <div class="conto">{LIVELLI.find((x) => x[0] === p.imp.livello)?.[2]}. Il modello lo sceglie l'app per ogni compito; tetto di spesa: {p.imp.tettoGiornoEuro} € al giorno.</div>
         </div>
         <div class="sec"><h3>Cosa vede l'AI</h3></div>
-        <div class="cl">
-          <div><b><i style="background:var(--ok)" />Sempre</b>Destinazione, date, piano, idee e gusti che ci dite.</div>
-          <div><b><i style="background:var(--g5,#C98A00)" />Solo quando serve</b>La zona dell'alloggio e gli orari dei voli, per calcolare gli spostamenti.</div>
-          <div><b><i style="background:var(--warn)" />Mai</b>Codici di prenotazione, documenti, nomi completi, indirizzo esatto, la chiave stessa.</div>
+        <div class="u-lista">
+          <RigaLuogo piccola icona={Icone.ok} nome="Sempre" meta="Destinazione, date, piano, idee e gusti" />
+          <RigaLuogo piccola icona={Icone.luogo} nome="Solo quando serve" meta="La zona dell'alloggio e gli orari dei voli" />
+          <RigaLuogo piccola icona={IC.lock} nome="Mai" meta="Codici, documenti, nomi completi, indirizzo esatto, la chiave" />
         </div>
-        <a class="tog" href="#/impostazioni"><span><b>Viaggiate con qualcuno?</b><small>Sull'altro telefono si sceglie "Unisciti" e si inquadra il codice</small></span><span class="pres">Presto</span></a>
-        <div style="height:110px" />
+      <Cta nota={salvata ? undefined : 'Senza chiave le risposte sono registrate, per provare'}><Tasto largo onClick={() => vai(5)}>{salvata ? 'Continua' : 'Continua senza chiave'}</Tasto></Cta>
       </div>
-      <Cta nota={salvata ? undefined : "Senza chiave l'app usa Claude simulato: risposte registrate, per provare"}><button class="nb tx" onClick={() => vai(5)}>{salvata ? 'Continua' : 'Continua senza chiave'}</button></Cta>
     </>
   );
 }
@@ -666,14 +646,15 @@ function Passo4(p: PP) {
 // ---------- 5. Cartolina ----------
 export function Cartolina(p: { viaggio: Viaggio; sopra: string; grande?: boolean }) {
   const v = p.viaggio; const d = destDi(v);
-  const foto = d.id === 'budapest' ? `${import.meta.env.BASE_URL}foto/catene.jpg` : null;
+  // senza una foto della città: la foto generica di viaggio del benvenuto, mai un gradiente
+  const foto = d.id === 'budapest' ? `${import.meta.env.BASE_URL}foto/catene.jpg` : `${import.meta.env.BASE_URL}foto/benvenuto.jpg`;
   const al = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(v.al + 'T12:00:00Z'));
   const dal = new Intl.DateTimeFormat('it-IT', { day: 'numeric', timeZone: 'UTC' }).format(new Date(v.dal + 'T12:00:00Z'));
   const stessoMese = v.dal.slice(0, 7) === v.al.slice(0, 7);
   const date = stessoMese ? `${dal}–${al}` : `${new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(v.dal + 'T12:00:00Z'))} – ${al}`;
   return (
     <div class="ncart">
-      {foto ? <img src={foto} alt={`${d.nome}, il Ponte delle Catene`} /> : <div class="ph-cart" />}
+      <img src={foto} alt={d.id === 'budapest' ? `${d.nome}, il Ponte delle Catene` : ''} />
       <div class="sh" />
       <div class="tx"><small>{p.sopra}</small><b>{d.nome}</b><span>{date} · {CHI_TXT[v.chi ?? (v.persone === 1 ? 'solo' : 'due')]}{v.nomi ? ' · ' + v.nomi : ''}</span></div>
     </div>
@@ -686,14 +667,8 @@ export function Riepilogo(p: { dati: Dati }) {
   const voli = conf.filter((x) => x.tipo === 'volo').length, treni = conf.filter((x) => x.tipo === 'treno' || x.tipo === 'bus').length, big = conf.filter((x) => x.tipo === 'altro').length;
   const n = notti(v.dal, v.al);
   return (
-    <div class="riep">
-      <span>{n + 1} giorni</span>
-      {voli > 0 && <span>{voli} {voli === 1 ? 'volo' : 'voli'}</span>}
-      {v.alloggio?.confermata && <span>alloggio{v.alloggio.zona ? ` nel ${v.alloggio.zona.split(',')[0]}` : ''}</span>}
-      {treni > 0 && <span>{treni} {treni === 1 ? 'treno' : 'treni'}</span>}
-      {big > 0 && <span>{big} {big === 1 ? 'biglietto' : 'biglietti'}</span>}
-      {(v.trasferimento?.andata || v.trasferimento?.ritorno) && <span>trasferimenti scelti</span>}
-    </div>
+    <p class="riep">{[`${n + 1} giorni`, voli > 0 && `${voli} ${voli === 1 ? 'volo' : 'voli'}`, treni > 0 && `${treni} ${treni === 1 ? 'treno' : 'treni'}`,
+      v.alloggio?.confermata && `alloggio${v.alloggio.zona ? ` a ${v.alloggio.zona.split(',')[0]}` : ''}`, big > 0 && `${big} ${big === 1 ? 'biglietto' : 'biglietti'}`].filter(Boolean).join(' · ')}</p>
   );
 }
 
@@ -701,14 +676,13 @@ export function Riepilogo(p: { dati: Dati }) {
 export function PrimoPasso(p: { dati: Dati }) {
   const { c, dest } = datiCatena(p.dati);
   const n = primoPasso(c);
-  if (!n) return <a class="primo" href="#/crea/2"><span class="ic"><IC.plane /></span><span><b>Aggiungete come arrivate</b><small>voli o treni: il primo passo compare qui</small></span></a>;
-  if (n.k === 'buco') return <a class="primo buco-p" href="#/crea/3"><span class="ic"><IC.warn /></span><span><b>{n.testo}</b><small>toccate per aggiungerlo alla catena</small></span></a>;
+  if (!n) return <div class="u-lista"><RigaLuogo piccola icona={IC.plane} nome="Aggiungete come arrivate" meta="Voli o treni: il primo passo compare qui" href="#/crea/2" destra={<Icone.avanti />} /></div>;
+  if (n.k === 'buco') return <div class="u-lista"><RigaLuogo piccola icona={IC.warn} nome={n.testo} meta="Aggiungetelo alla catena" href="#/crea/3" destra={<Icone.avanti />} /></div>;
   if (n.k !== 'tratta') return null;
   const t = n.t; const Ic = ICO_MEZZO(t.mezzo); const fp = (t.fusi ?? [dest.fuso])[0];
   const g = new Intl.DateTimeFormat('it-IT', { weekday: 'long', day: 'numeric', timeZone: fp }).format(new Date(t.partenza));
   return (
-    <a class="primo" href="#/crea/3"><span class="ic"><Ic /></span>
-      <span><b>{maiusc(g)}, {oraIn(new Date(t.partenza), fp)}</b><small>{titoloTratta(t)}</small></span></a>
+    <div class="u-lista"><RigaLuogo piccola icona={Ic} nome={<>{maiusc(g)}, <span class="num">{oraIn(new Date(t.partenza), fp)}</span></>} meta={titoloTratta(t)} href="#/crea/3" destra={<Icone.avanti />} /></div>
   );
 }
 
@@ -719,17 +693,15 @@ function Passo5(p: PP) {
   async function fine(dove: string) { await salvaViaggio({ ...v, stato: 'pronto' }); await p.dati.ricarica(); location.hash = dove; }
   return (
     <>
-      <Testa n={5} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} />
+      <Testa n={5} salva={p.salva} imp={p.imp} pronto={v.stato === 'pronto'} titolo="Il viaggio c'è" />
       <div class="pg">
         <Cartolina viaggio={v} sopra={maiusc(quandoSiParte(v.dal, dest.fuso))} />
         <Riepilogo dati={p.dati} />
-        <div class="sec"><h3>Il primo passo</h3></div>
+        <h2 class="u-sezione">Il primo passo</h2>
         <PrimoPasso dati={p.dati} />
-        <div class="say" style="margin-top:14px"><span class="firma"><i>C</i>Consulente</span><p>{fatti ? "La base c'è." : "Il viaggio c'è."} Ora raccogliamo le idee: quello che volete vedere, anche vago. Poi vi propongo un piano giorno per giorno.</p></div>
-        <div class="nnota">Foto: Wilfredo Rodríguez, CC0, Wikimedia Commons.</div>
-        <div style="height:150px" />
+        <div class="nv-detto"><Firma ruolo="consulente" /><p class="u-detto">{fatti ? "La base c'è." : "Il viaggio c'è."} Ora raccogliamo le idee, anche vaghe: poi vi propongo un piano giorno per giorno.</p></div>
+      <Cta><Tasto largo onClick={() => fine('#/prepara/raccogli')}>Raccogli le idee</Tasto><Tasto tipo="ter" largo onClick={() => fine('#/adesso')}>Vai alla Home</Tasto></Cta>
       </div>
-      <Cta><button class="nb as" onClick={() => fine('#/prepara/raccogli')}>Raccogli le idee</button><button class="nb gh" style="width:100%;margin-top:4px" onClick={() => fine('#/adesso')}>Vai alla Home</button></Cta>
     </>
   );
 }

@@ -3,7 +3,8 @@
 // e da "giornata" (stato grande, "Da sapere"). Niente doppioni con Prepara: le idee e il piano stanno là.
 import './crea.css';
 import { contoAllaRovescia, istante } from '../motore/date';
-import { Cartolina, Riepilogo, PrimoPasso, datiCatena, IC, BottoneTema } from './crea';
+import { Cartolina, Riepilogo, PrimoPasso, datiCatena, IC } from './crea';
+import { Testata, RigaLuogo } from '../ui/sistema';
 import { Icone } from '../ui/icone';
 import { DaSapere } from './avvisi';
 import type { Dati, Salva } from '../main';
@@ -22,15 +23,13 @@ export function Benvenuto() {
         <a class="ib ing" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
         <div class="tx">
           <h1>Il vostro viaggio, tutto in un posto.</h1>
-          <p>Voli, alloggio, idee e piano di ogni giorno. Un assistente lo prepara con voi e vi accompagna sul posto.</p>
           <ul class="prom2">
-            <li><IC.chk />Il piano cambia solo se lo decidete voi.</li>
-            <li><IC.lock />Codici, documenti e chiavi restano sul telefono.</li>
-            <li><IC.chk />Funziona anche senza rete.</li>
+            <li><IC.chk />Il piano cambia solo se volete</li>
+            <li><IC.lock />I dati restano sul telefono</li>
+            <li><IC.chk />Funziona senza rete</li>
           </ul>
           <a class="nb w" href="#/crea/1">Crea il viaggio</a>
           <a class="nb g" href="#/unisciti">Unisciti a un viaggio</a>
-          <div class="cr">Foto: aussiegall, CC BY 2.0, Wikimedia Commons</div>
         </div>
       </div>
     </div>
@@ -75,24 +74,21 @@ export function HomePrima(p: { dati: Dati; salva: Salva; imp: Impostazioni }) {
   const pezzi = nodi.filter((n) => n.k === 'tratta').length;
   return (
     <div class="nv">
-      <div class="ntop" style="border:0">
-        <div class="tt"><h1>Adesso</h1><div class="sub">Prima della partenza</div></div>
-        <BottoneTema salva={p.salva} imp={p.imp} />
-        <a class="ib" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
-      </div>
-      <div class="pg" style="padding-top:2px">
+      <Testata titolo="Adesso" sotto={conto ? `Prima della partenza · si parte tra ${conto.numero} ${conto.unita}` : 'Prima della partenza'}
+        azione={<a class="u-icona" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>} />
+      <div class="pg">
         <Cartolina viaggio={v} sopra={conto ? `Si parte tra ${conto.numero} ${conto.unita}` : 'Si parte'} />
         <Riepilogo dati={p.dati} />
-        <div class="sec"><h3>Il primo passo</h3></div>
+        <h2 class="u-sezione">Il primo passo</h2>
         <PrimoPasso dati={p.dati} />
         <DaSapere oggi={new Intl.DateTimeFormat('en-CA', { timeZone: dest.fuso }).format(new Date())} altri={lista} Ic={IC} />{/* con gli avvisi della Sentinella (fetta 6), al massimo due */}
-        <div class="sec"><h3>Il viaggio completo</h3></div>
-        <div class="fis" style="margin-top:0">
-          <a class="fx ok" href="#/crea/2"><span class="ic"><IC.plane /></span><span style="flex:1;min-width:0"><b>Prenotazioni</b><small>{conf.length ? `${conf.length} ${conf.length === 1 ? 'cosa fissata' : 'cose fissate'}, con i codici sul telefono` : 'nessuna ancora'}</small></span><span class="pl">›</span></a>
-          <a class="fx ok" href="#/crea/3"><span class="ic"><IC.casa /></span><span style="flex:1;min-width:0"><b>Dalla porta di casa all'alloggio</b><small>{pezzi} {pezzi === 1 ? 'pezzo' : 'pezzi'}{buchi ? `, ${buchi} da completare` : ', tutto collegato'}</small></span><span class="pl">›</span></a>
-          <a class="fx ok" href="#/crea/1"><span class="ic"><IC.info /></span><span style="flex:1;min-width:0"><b>Date e persone</b><small>{v.persone} {v.persone === 1 ? 'persona' : 'persone'}, fuso e valuta</small></span><span class="pl">›</span></a>
+        <h2 class="u-sezione">Il viaggio completo</h2>
+        <div class="u-lista">
+          <RigaLuogo piccola href="#/crea/2" icona={IC.plane} nome="Prenotazioni" meta={conf.length ? `${conf.length} ${conf.length === 1 ? 'cosa fissata' : 'cose fissate'}` : 'Nessuna ancora'} destra={<Icone.avanti />} />
+          <RigaLuogo piccola href="#/crea/3" icona={IC.casa} nome="Da casa all'alloggio" meta={`${pezzi} ${pezzi === 1 ? 'pezzo' : 'pezzi'}${buchi ? `, ${buchi} da completare` : ', tutto collegato'}`} destra={<Icone.avanti />} />
+          <RigaLuogo piccola href="#/crea/1" icona={IC.info} nome="Date e persone" meta={`${v.persone} ${v.persone === 1 ? 'persona' : 'persone'} · ${dest.nome}`} destra={<Icone.avanti />} />
         </div>
-        <div class="nnota">Foto: Wilfredo Rodríguez, CC0, Wikimedia Commons.</div>
+        <div style="height:var(--s6)" />
       </div>
     </div>
   );

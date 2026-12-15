@@ -224,9 +224,10 @@ label.btn { position: relative }
 .mappa { position: relative; border-radius: 18px; overflow: hidden; border: 1px solid var(--ln); background: var(--sf2) }
 .mappa-err { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; color: var(--mu) }
 .mappa .maplibregl-ctrl-attrib { font-size: 10px }
-.mk { width: 26px; height: 26px; border-radius: 50%; background: var(--cons); color: #fff; font: 700 12px/26px 'Geist Variable', sans-serif; text-align: center; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); padding: 0 }
+/* segnaposto: il numero resta al centro anche dentro le schermate che azzerano i tasti (.pp button, .gd button) */
+.mk, .mappa .mk { width: 26px; height: 26px; border-radius: 50%; background: var(--cons); color: #fff; font: 700 12px/1 var(--font); font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; text-align: center; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.35); padding: 0 }
 .B .mk { border-color: #0B0D11; color: #0B0D11 }
-.mk.casa { width: 32px; height: 32px; border-radius: 10px; background: var(--tx); color: var(--bg); display: grid; place-items: center }
+.mk.casa, .mappa .mk.casa { width: 32px; height: 32px; border-radius: 10px; background: var(--tx); color: var(--bg); display: grid; place-items: center }
 .chip[aria-pressed='true'] { background: var(--tx); color: var(--bg) }
 .chip:disabled { opacity: .4 }
 .meteo-ore { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 14px; background: var(--card); border: 1px solid var(--ln); border-radius: 16px; padding: 10px 6px 8px; box-shadow: var(--sh) }

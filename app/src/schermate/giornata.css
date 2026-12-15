@@ -35,7 +35,7 @@
 .gd .db[disabled] { opacity: .4; cursor: default }
 .gd .row2 { display: flex; gap: 8px; margin-top: 12px }
 .gd .row2 .db { flex: 1 }
-.gd .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; gap: 10px }
+.gd div.sec { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; gap: 10px }
 .gd .sec h3 { font-size: 18px }
 .gd .sec span { font-size: 13px; color: var(--mu) }
 .gd .dnota { font-size: 12px; color: var(--mu); margin-top: 14px }
@@ -208,7 +208,7 @@
 .ad .prog { height: 4px; border-radius: 2px; background: var(--sf2); margin-top: var(--s3); overflow: hidden }
 .ad .prog i { display: block; height: 100%; background: var(--ac); border-radius: 2px }
 /* sezioni (anche "Da sapere" di avvisi.tsx) */
-.ad .sec { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); margin: var(--s8) 0 var(--s2) }
+.ad div.sec { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); margin: var(--s8) 0 var(--s2) }
 .ad .sec h3 { font: var(--f-t2); letter-spacing: -.015em }
 .ad .sec span, .ad .sec a { font: var(--f-sec); color: var(--mu) }
 .ad .ad-tratto { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--mu) }
