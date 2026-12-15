@@ -101,8 +101,9 @@ export const chiavePercorso = (a: Punto, b: Punto) => `perc:${k(a)}>${k(b)}`;
 
 /** Percorso a piedi e con i mezzi tra due punti; ricordato per 14 giorni. */
 export async function percorsi(chiave: string, a: Punto, b: Punto, partenza?: Date): Promise<PercorsiNoti> {
-  const mem = await ricorda<PercorsiNoti>(chiavePercorso(a, b));
-  if (mem && Date.now() - new Date(mem.quando).getTime() < 14 * 86400000) return mem.valore;
+  const cache = `${chiavePercorso(a, b)}:ora:${Math.floor((partenza?.getTime() ?? Date.now()) / 60000)}`;
+  const mem = await ricorda<PercorsiNoti>(cache);
+  if (mem && Date.now() - new Date(mem.quando).getTime() < 6 * 3600000) return mem.valore;
   const campi = 'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.legs.steps.travelMode,routes.legs.steps.transitDetails.transitLine.name,routes.legs.steps.transitDetails.transitLine.nameShort,routes.legs.steps.transitDetails.transitLine.color,routes.legs.steps.transitDetails.transitLine.textColor,routes.legs.steps.transitDetails.stopDetails.arrivalStop.name';
   const corpo = (modo: 'WALK' | 'TRANSIT') => ({
     origin: { location: { latLng: { latitude: a.lat, longitude: a.lng } } },
@@ -116,7 +117,7 @@ export async function percorsi(chiave: string, a: Punto, b: Punto, partenza?: Da
     chiama<{ routes?: RouteGoogle[] }>(ROUTES, chiave, campi, corpo('TRANSIT')).catch(() => null),
   ]);
   const v: PercorsiNoti = { piedi: percorsoDaGoogle(p.routes?.[0]), mezzi: m ? percorsoDaGoogle(m.routes?.[0]) : undefined };
-  if (m) await memorizza(chiavePercorso(a, b), v);
+  if (m) await memorizza(cache, v);
   return v;
 }
 

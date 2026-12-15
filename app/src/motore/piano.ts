@@ -52,6 +52,14 @@ export interface Voce {
 
 export interface Giorno { data: string; titolo: string; tema?: string; voci: Voce[] }
 
+/** Compatibilità con i pasti liberi creati dal consulente nelle versioni precedenti. */
+export function tipoPasto(v: Voce): 'pranzo' | 'cena' | undefined {
+  if (v.pasto) return v.pasto;
+  if (v.luogoId) return undefined;
+  return /^(?:pausa\s+)?pranzo\b/i.test(v.testo?.trim() ?? '') ? 'pranzo'
+    : /^(?:pausa\s+)?cena\b/i.test(v.testo?.trim() ?? '') ? 'cena' : undefined;
+}
+
 export interface Risposta { scelte: string[]; testo?: string; decidiTu?: boolean }
 
 export interface Criteri {
@@ -167,8 +175,8 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
   const fine = c.finestra?.a;
   let cur = Math.max(c.criteri.inizio, c.finestra?.da ?? 0);
   let pos: Punto = c.alloggio;
-  let pranzo = !c.criteri.pranzo || cur >= 15 * 60;
-  let cena = !c.criteri.cena;
+  let pranzo = !c.criteri.pranzo || cur >= 15 * 60 || voci.some(v => tipoPasto(v) === 'pranzo');
+  let cena = !c.criteri.cena || voci.some(v => tipoPasto(v) === 'cena');
 
   if (fine !== undefined && voci.length && fine <= cur) {
     avvisi.push({ testo: 'In questo giorno non c\'è tempo libero prima della partenza.', grave: true });
@@ -179,6 +187,7 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     const inizio = Math.max(r5(cur), tipo === 'pranzo' ? 12 * 60 : 19 * 60);
     const veloce = tipo === 'pranzo' && inizio > 14 * 60 + 15;
     const durata = tipo === 'cena' ? 75 : veloce ? 30 : 60;
+    if (tipo === 'pranzo' && inizio > 14 * 60 + 30) avvisi.push({ testo: 'Pranzo dopo le 14:30: anticipate la pausa o spostate una visita.', grave: true });
     if (inizio - cur >= 45) righe.push({ t: 'libero', ora: cur, minuti: inizio - cur });
     righe.push({ t: 'pasto', ora: inizio, fine: inizio + durata, tipo, veloce });
     orari[tipo] = inizio;
@@ -202,7 +211,9 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     if (v.pasto === 'pranzo') pranzo = true;
     if (v.pasto === 'cena') cena = true;
     const durataStimata = cur + 15 + v.durata;
-    if (!pranzo && cur >= 11 * 60 + 15 && (cur >= 12 * 60 + 15 || durataStimata > 13 * 60 + 45) && v.bloccata === undefined) { pasto('pranzo'); pranzo = true; }
+    const tragitto = scegliSpostamento(pos, dove, c.criteri.limitePiedi, piove(cur), c.percorsi?.(pos, dove))?.minuti ?? 0;
+    const spazioPrima = v.bloccata === undefined || Math.max(r5(cur), 720) + 60 + tragitto <= v.bloccata;
+    if (!pranzo && spazioPrima && ((cur >= 675 && (cur >= 735 || durataStimata > 825)) || (v.bloccata !== undefined && v.bloccata >= 780))) { pasto('pranzo'); pranzo = true; }
     // una voce serale viene dopo cena: la sera vera comincia quando si è mangiato
     if (!cena && (cur >= 18 * 60 + 45 || v.sera) && v.bloccata === undefined) { pasto('cena'); cena = true; }
 
@@ -218,13 +229,14 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     }
     if (v.bloccata !== undefined) {
       if (arrivo > v.bloccata) avvisi.push({ voceId: v.id, testo: `${nome}: arrivereste alle ${hm(arrivo)}, dopo l'orario fissato delle ${hm(v.bloccata)}.`, grave: true });
-      t = v.bloccata;
+      t = Math.max(arrivo, v.bloccata);
     }
     // l'attesa va prima dello spostamento, così si parte giusti
     if (t - arrivo >= 45) righe.splice(righe.length - (viaggio ? 1 : 0), 0, { t: 'libero', ora: partenza, minuti: t - arrivo });
     if (viaggio && t > arrivo) { const sp = righe[righe.length - 1]; if (sp.t === 'spost') sp.ora = t - sp.s.minuti; }
     righe.push({ t: 'voce', ora: t, fine: t + v.durata, voce: v, luogo: l, n: i + 1 });
     orari[v.id] = t;
+    if (tipoPasto(v) === 'pranzo' && t > 870) avvisi.push({ voceId: v.id, testo: 'Pranzo dopo le 14:30: anticipate la pausa o spostate una visita.', grave: true });
 
     if (l) {
       if (oggi && oggi.length === 0) avvisi.push({ voceId: v.id, testo: `${l.nome} è chiuso di ${NOMI_GIORNO[gs]}.`, grave: true });
@@ -247,6 +259,7 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     avvisi.push({ testo: 'È un giorno di festa: gli orari dei luoghi possono essere diversi dal solito. Verificateli prima.', grave: false });
   }
   if (voci.length && !pranzo && cur <= 15 * 60) { pasto('pranzo'); pranzo = true; }
+  if (voci.length && !pranzo) avvisi.push({ testo: 'Non c’è spazio per il pranzo: spostate una visita o inserite una pausa.', grave: true });
   if (!cena && cur <= 21 * 60 + 30 && (fine === undefined || fine >= 20 * 60 + 30)) { pasto('cena'); cena = true; }
   let rientro: number | null = null;
   if (voci.length || righe.some((r) => r.t === 'pasto')) {
@@ -339,6 +352,7 @@ export function controllaPiano(p: Piano, luoghi: Record<string, Luogo>, giorniVi
   const visti = new Set<string>();
   const idVoci = new Set<string>();
   for (const g of p.giorni) {
+    for (const pasto of ['pranzo', 'cena'] as const) if (g.voci.filter(v => tipoPasto(v) === pasto).length > 1) errori.push(`Il ${pasto} compare due volte nel giorno ${g.data}.`);
     if (!giorniViaggio.includes(g.data)) errori.push(`Il giorno ${g.data} non è nel viaggio.`);
     for (const v of g.voci) {
       if (!v.id || idVoci.has(v.id)) errori.push(`Due voci del piano hanno lo stesso codice.`);
