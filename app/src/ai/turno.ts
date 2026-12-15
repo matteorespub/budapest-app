@@ -80,12 +80,11 @@ export function validaTurno(x: unknown): { ok: true; turno: Turno } | { ok: fals
   const rc = r.ricerca as { tipo?: unknown; testo?: unknown } | null;
   const ricerca = rc && RICERCHE.includes(rc.tipo as TipoRicerca) ? { tipo: rc.tipo as TipoRicerca, testo: strN(rc.testo) ?? '' } : null;
   const criterio = strN(r.criterio);
-  if (tipo === 'domanda' && opzioni.length < 2) return { ok: false, motivo: 'domanda senza opzioni' };
-  if (tipo === 'proposta' && !operazioni.length) return { ok: false, motivo: 'proposta senza operazioni' };
-  if (tipo === 'ricerca' && !ricerca) return { ok: false, motivo: 'ricerca senza criteri' };
-  if (tipo === 'criterio' && (!criterio || criterio.length > 120)) return { ok: false, motivo: 'criterio non valido' };
-  if (tipo === 'non_capito' && esempi.length < 2) return { ok: false, motivo: 'servono due esempi' };
-  return { ok: true, turno: { tipo, testo: testo.slice(0, 600), fonti, opzioni, operazioni, ricerca, criterio: criterio?.slice(0, 120) ?? null, esempi, scelta: strN(r.scelta) } };
+  // Un tipo incompleto non butta via la risposta: diventa una risposta semplice (il testo c'è sempre). Nessuna azione parte.
+  const incompleto = (tipo === 'domanda' && opzioni.length < 2) || (tipo === 'proposta' && !operazioni.length) || (tipo === 'ricerca' && !ricerca)
+    || (tipo === 'criterio' && !criterio) || (tipo === 'non_capito' && esempi.length < 2);
+  const tipoFinale: TipoTurno = incompleto ? 'risposta' : tipo;
+  return { ok: true, turno: { tipo: tipoFinale, testo: testo.slice(0, 900), fonti, opzioni: tipoFinale === 'domanda' ? opzioni : [], operazioni: tipoFinale === 'proposta' ? operazioni : [], ricerca: tipoFinale === 'ricerca' ? ricerca : null, criterio: tipoFinale === 'criterio' ? criterio!.slice(0, 160) : null, esempi: tipoFinale === 'non_capito' ? esempi : [], scelta: strN(r.scelta) } };
 }
 
 // ---------- contesto snello per assistente ----------

@@ -252,3 +252,28 @@ registraSimulazione('consulente.rivedi', (r) => {
   }
   return { capito: `Chiedete: "${richiesta}".`, domanda: `Non sono sicuro di cosa cambiare ${nomeGiorno(g.data)}: volete togliere qualcosa, aggiungere un luogo del parco o cambiare l'ordine?`, giorni: [], spiegazione: '' };
 });
+
+// ---------- Correggere il parco a parole ----------
+// Regole semplici: frasi separate da punto o virgola; per ognuna si cerca un luogo del parco per nome,
+// una prenotazione ("prenotato … il 17 alle 11:30"), un "da fuori", un "da valutare/scegliere" o un desiderio nuovo.
+registraSimulazione('consulente.aggiorna', (r) => {
+  const { quadro, testo } = r.dati as { quadro: Quadro; testo: string };
+  const frasi = testo.split(/(?<=[.;])\s+|,\s+(?=(?:poi|infine|invece|e |per quanto|vorremmo|sono))/i).map((f) => f.trim()).filter(Boolean);
+  const mods: Record<string, unknown>[] = [];
+  const vuota = { luogo_id: null, testo: null, data: null, ora: null, durata: null, prenotare: null };
+  const trova = (f: string) => quadro.luoghi.find((l) => f.toLowerCase().includes(l.nome.toLowerCase().split(/[ ,(]/)[0]) && l.nome.length > 2);
+  for (const f of frasi) {
+    const l = trova(f);
+    const giorno = f.match(/\b(\d{1,2})\s+dicembre/i)?.[1];
+    const ora = orarioIn(f);
+    if (l && /prenotat/i.test(f) && giorno && ora !== null) {
+      const data = quadro.giorni.find((g) => Number(g.data.slice(8)) === Number(giorno))?.data;
+      if (data) { mods.push({ ...vuota, op: 'prenotato', luogo_id: l.id, data, ora: hhmm(ora), durata: /ora e mezza|un'ora e mezzo|90/i.test(f) ? 90 : null }); continue; }
+    }
+    if (l && /da fuori|senza biglietto/i.test(f)) { mods.push({ ...vuota, op: 'nota', luogo_id: l.id, testo: 'solo da fuori, senza biglietto', prenotare: false, durata: 45 }); continue; }
+    if (l && /valutare|scegliere|in generale|sedi/i.test(f)) { mods.push({ ...vuota, op: 'diventa_idea', luogo_id: l.id, testo: `${l.tipo === 'terme' ? 'Terme' : l.nome}: da scegliere la più adatta` }); continue; }
+    for (const d of ['mercato centrale', 'mercati', 'mercatini', 'musei', 'museo', 'opzioni che non']) if (f.toLowerCase().includes(d)) mods.push({ ...vuota, op: 'idea', testo: d === 'opzioni che non' ? 'Proposte che non avete considerato' : d.replace(/^./, (x) => x.toUpperCase()) });
+  }
+  const n = mods.length;
+  return { risposta: n ? `Ho letto ${n} ${n === 1 ? 'cosa' : 'cose'} da cambiare nel parco. Controllate l'elenco e applicate quelle giuste.` : 'Non ho trovato modifiche da fare al parco. Se volete aggiungere un posto, scrivetene il nome.', modifiche: mods.slice(0, 12) };
+});

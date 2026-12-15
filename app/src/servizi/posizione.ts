@@ -29,17 +29,33 @@ export function cercaVia(indirizzo: string): Posizione | null {
   return v ? { lat: v.lat, lng: v.lng, zona: v.zona, fonte: 'via', nota: 'Posizione della via, approssimata: spostatevi sulla mappa se non è giusta.' } : null;
 }
 
+/** Distanza in km tra due punti (linea retta). */
+function distanza(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const r = Math.PI / 180, h = Math.sin(((b.lat - a.lat) * r) / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(((b.lng - a.lng) * r) / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.sqrt(h));
+}
+
 export async function trovaAlloggio(o: { nome: string; indirizzo: string; citta: string; centro: { lat: number; lng: number }; chiaveGoogle?: string }): Promise<Posizione | null> {
   const testo = [o.nome, o.indirizzo].filter(Boolean).join(', ');
+  // la via con il numero civico (le parti prima, senza numeri, sono di solito nomi: "Isham's Place, József krt. 63")
+  const parti = o.indirizzo.split(',').map((x) => x.trim()).filter(Boolean);
+  const daVia = parti.findIndex((x) => /\d/.test(x));
+  const via = daVia >= 0 ? parti.slice(daVia).join(', ') : '';
   if (o.chiaveGoogle) {
     try {
-      const r = (await cercaLuoghi(o.chiaveGoogle, `${testo}, ${o.citta}`, o.centro))[0];
+      const [n, a] = await Promise.all([
+        cercaLuoghi(o.chiaveGoogle, `${testo}, ${o.citta}`, o.centro).then((x) => x[0]).catch(() => undefined),
+        via ? cercaLuoghi(o.chiaveGoogle, `${via}, ${o.citta}`, o.centro).then((x) => x[0]).catch(() => undefined) : Promise.resolve(undefined),
+      ]);
+      // nome e indirizzo portano in due posti diversi: vale l'indirizzo, che viene dalla prenotazione
+      if (n && a && distanza(n, a) > 0.25) return { lat: a.lat, lng: a.lng, fonte: 'google', nota: `Trovato su Google dall'indirizzo: ${a.indirizzo ?? via}. Con il solo nome Google indicava un altro posto.` };
+      const r = n ?? a;
       if (r) return { lat: r.lat, lng: r.lng, fonte: 'google', nota: `Trovato su Google: ${r.indirizzo ?? r.nome}.` };
     } catch { /* si prova senza Google */ }
   }
   if (o.indirizzo.trim()) {
     try {
-      const u = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=it&q=${encodeURIComponent(`${o.indirizzo}, ${o.citta}`)}`;
+      const u = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&accept-language=it&q=${encodeURIComponent(`${via || o.indirizzo}, ${o.citta}`)}`;
       const r = await fetch(u, { headers: { Accept: 'application/json' } });
       if (r.ok) {
         const j = (await r.json()) as { lat: string; lon: string; address?: { suburb?: string; city_district?: string } }[];

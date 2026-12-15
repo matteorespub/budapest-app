@@ -8,11 +8,11 @@ import { DESTINAZIONI, cercaDestinazione, type Destinazione } from '../motore/de
 import { notti, oraIn, istante, sposta } from '../motore/date';
 import { controllaPrenotazione, inOrdine, unisciStessoVolo, stimaArrivo, type Prenotazione, type Estratta } from '../motore/prenotazioni';
 import { leggiLinkMappe } from '../motore/mappe';
-import { catenaVisiva, opzioniVere, primoPasso, nomePosto, totaleTrasferimento, type Nodo } from '../motore/catena';
+import { catenaVisiva, opzioniVere, primoPasso, chiavePosizione, nomePosto, totaleTrasferimento, type Nodo } from '../motore/catena';
 import { scalo } from '../motore/aeroporti';
 import type { Tratta, Mezzo } from '../motore/logistica';
 import { fiorini, euro, inEuro } from '../motore/valuta';
-import { salvaViaggio, salvaPrenotazione, togliPrenotazione, salvaTratta, type Viaggio, type Impostazioni } from '../dati/db';
+import { salvaViaggio, salvaPrenotazione, togliPrenotazione, salvaTratta, aggiungiImmagini, type Viaggio, type Impostazioni } from '../dati/db';
 import { leggiPrenotazioni, testoDaPdf, fotoInBase64, type Origine } from '../ai/prenotazioni';
 import { verificaChiave, pulisciChiave } from '../ai/chiave';
 import { ErroreAI } from '../ai/claude';
@@ -164,9 +164,9 @@ function Passo2(p: PP) {
   const di = (f: Foglio) => conf.filter((x) => TIPI_FOGLIO[f].includes(x.tipo));
   const voli = inOrdine(di('volo'));
   const pass = Math.max(0, ...voli.map((x) => x.ospiti ?? x.passeggeri?.length ?? 0));
-  const okVoli = voli.length ? `${voli.map((x) => (x.partenza?.data ? dataCorta(x.partenza.data) : '?') + ' ' + (x.partenza?.codice ?? '') + ' › ' + (x.arrivo?.codice ?? '')).join(' · ')}${pass ? ` · ${pass} ${pass === 1 ? 'passeggero' : 'passeggeri'}` : ''}` : '';
+  const okVoli = voli.length ? `${voli.map((x) => (x.partenza?.data ? dataCorta(x.partenza.data) : '?') + ' ' + (x.partenza?.codice ?? x.partenza?.luogo ?? '') + ' › ' + (x.arrivo?.codice ?? x.arrivo?.luogo ?? '')).join(' · ')}${pass ? ` · ${pass} ${pass === 1 ? 'passeggero' : 'passeggeri'}` : ''}` : '';
   const a = v.alloggio;
-  const okCasa = a?.confermata ? `${a.zona ?? a.nome ?? 'Alloggio'}${di('casa')[0]?.alloggio?.checkin_ora ? ' · check-in ' + di('casa')[0].alloggio!.checkin_ora : ''}` : '';
+  const okCasa = a?.confermata ? `${a.nome ?? a.zona ?? 'Alloggio'}${di('casa')[0]?.alloggio?.checkin_ora ? ' · check-in ' + di('casa')[0].alloggio!.checkin_ora : ''}` : '';
   const treni = di('treno');
   const fatti = [voli.length > 0, !!a?.confermata, treni.length > 0, di('big').length > 0].filter(Boolean).length;
   const fx = (k: Foglio, Ic: () => preact.JSX.Element, n: string, d: string, okTxt: string) => {
@@ -185,7 +185,7 @@ function Passo2(p: PP) {
         <div class="fis">
           {fx('volo', IC.plane, 'Voli', "la mail di conferma o le carte d'imbarco", okVoli)}
           {fx('casa', IC.bed, 'Alloggio', 'un link di Google Maps, oppure nome e indirizzo', okCasa)}
-          {fx('treno', IC.train, 'Treni e altri trasferimenti', "per arrivare all'aeroporto, per esempio", treni.length ? `${treni.length} ${treni.length === 1 ? 'treno' : 'treni'}: ${treni.map((x) => x.titolo.replace(/^Treno /, '')).join(', ')}` : '')}
+          {fx('treno', IC.train, 'Treni e altri trasferimenti', "per arrivare all'aeroporto, per esempio", treni.length ? `${treni.length} ${treni.every((x) => x.tipo === 'treno') ? (treni.length === 1 ? 'treno' : 'treni') : (treni.length === 1 ? 'trasferimento' : 'trasferimenti')}: ${inOrdine(treni).map((x) => x.titolo).join(', ')}` : '')}
           {fx('big', IC.tick, 'Biglietti ed eventi', 'visite, spettacoli, crociere', di('big').length ? di('big').map((x) => x.titolo).join(', ') : '')}
         </div>
       <Cta nota={fatti ? `${fatti} ${fatti === 1 ? 'cosa fissata' : 'cose fissate'}` : 'Potete aggiungerle anche dopo'}>{fatti ? <Tasto largo onClick={() => vai(3)}>Continua</Tasto> : <Tasto tipo="sec" largo onClick={() => vai(3)}>Salta per ora</Tasto>}</Cta>
@@ -213,10 +213,11 @@ function voceDisponibile(): (new () => Riconoscimento) | null {
 }
 
 /** Strumenti per dare un documento: incolla, PDF, foto/screenshot, voce. */
-function Fonti(p: { pdf?: boolean; foto: (f: File) => void; pdfFile: (f: File) => void; testo: (t: string) => void; spento: boolean; area: () => HTMLTextAreaElement | HTMLInputElement | null }) {
+function Fonti(p: { pdf?: boolean; foto: (f: File[]) => void; pdfFile: (f: File) => void; testo: (t: string) => void; spento: boolean; area: () => HTMLTextAreaElement | HTMLInputElement | null }) {
   const [ascolto, setAscolto] = useState(false);
   const rec = useRef<Riconoscimento | null>(null);
   const file = (cb: (f: File) => void) => (e: Event) => { const i = e.target as HTMLInputElement; const f = i.files?.[0]; i.value = ''; if (f) cb(f); };
+  const files = (cb: (f: File[]) => void) => (e: Event) => { const i = e.target as HTMLInputElement; const f = [...(i.files ?? [])]; i.value = ''; if (f.length) cb(f); };
   async function incolla() {
     try { const t = await navigator.clipboard.readText(); if (t) p.testo(t); else toast('Negli appunti non c\'è testo.'); }
     catch { p.area()?.focus(); toast('Tenete premuto nel riquadro e scegliete Incolla.'); }
@@ -234,37 +235,43 @@ function Fonti(p: { pdf?: boolean; foto: (f: File) => void; pdfFile: (f: File) =
     <div class="fonti">
       <button onClick={incolla} disabled={p.spento}><IC.incolla />Incolla</button>
       {p.pdf !== false && <label class={p.spento ? 'spento' : ''}><IC.doc />PDF<input type="file" accept="application/pdf" class="nascosto" disabled={p.spento} onChange={file(p.pdfFile)} /></label>}
-      <label class={p.spento ? 'spento' : ''}><IC.foto />Foto<input type="file" accept="image/*" class="nascosto" disabled={p.spento} onChange={file(p.foto)} /></label>
+      <label class={p.spento ? 'spento' : ''}><IC.foto />Foto<input type="file" accept="image/*" multiple class="nascosto" disabled={p.spento} onChange={files(p.foto)} /></label>
       <button onClick={voce} disabled={p.spento} aria-pressed={ascolto}><IC.voce />{ascolto ? 'Ascolto…' : 'A voce'}</button>
     </div>
   );
 }
 
 /** Legge un documento con l'AI. Il codice nasconde codici, indirizzi e nomi prima dell'invio (testo e PDF). */
-function useLettura(dati: Dati, imp: Impostazioni) {
+function useLettura(dati: Dati, imp: Impostazioni, iniziali: Prenotazione[] = []) {
   const v = dati.viaggio!;
   const [inCorso, setInCorso] = useState<string | null>(null);
   const [errore, setErrore] = useState<string | null>(null);
-  const [lette, setLette] = useState<Prenotazione[]>([]);
-  async function leggi(origine: Origine, fonte: Prenotazione['fonte']) {
-    setErrore(null); setInCorso(fonte === 'foto' ? 'Leggo la foto…' : 'Leggo i dati…');
+  const [lette, setLette] = useState<Prenotazione[]>(iniziali);
+  async function leggi(origine: Origine, fonte: Prenotazione['fonte'], immagine?: Blob, etichetta?: string): Promise<boolean> {
+    setErrore(null); setInCorso(etichetta ?? (fonte === 'foto' ? 'Leggo la foto…' : 'Leggo i dati…'));
     try {
       const r = await leggiPrenotazioni({ origine, chiave: imp.chiave ?? '', livello: imp.livello, viaggio: { dal: v.dal, al: v.al, destinazione: destDi(v).nome },
         nomi: [...new Set([...dati.prenotazioni, ...lette].flatMap((x) => x.passeggeri ?? []).concat(v.nomi ? v.nomi.split(/\s*(?:,|\be\b)\s*/) : []))] });
       if (!r.prenotazioni.length) setErrore('Non ho trovato prenotazioni qui dentro. Provate con un altro documento, o scrivete i dati.');
-      const nuove = r.prenotazioni.map((e) => ({ ...e, id: nuovoId(), fonte, confermata: false }) as Prenotazione);
+      // l'immagine (carta d'imbarco, biglietto con QR) resta sul telefono, legata alla prenotazione: si apre in Documenti anche senza rete
+      const nuove = r.prenotazioni.map((e, k) => ({ ...e, id: nuovoId(), fonte, confermata: false, ...(immagine && k === 0 && e.tipo !== 'alloggio' ? { immagini: [immagine] } : {}) }) as Prenotazione);
       setLette((x) => unisciStessoVolo([...x, ...nuove]).map(stimaArrivo));
+      return nuove.length > 0;
     } catch (e) {
       setErrore(e instanceof ErroreAI ? e.message : 'Qualcosa non è andato. Riprovate.');
+      return false;
     } finally { setInCorso(null); }
   }
   async function pdf(f: File) {
     try { setInCorso('Leggo il PDF sul telefono…'); const t = await testoDaPdf(f); if (t.trim().length < 20) { setInCorso(null); setErrore('Questo PDF non contiene testo (forse è una scansione): provate con una foto.'); return; } await leggi({ tipo: 'pdf', testo: t }, 'pdf'); }
     catch { setInCorso(null); setErrore('Non riesco ad aprire questo PDF.'); }
   }
-  async function foto(f: File) {
-    try { setInCorso('Preparo la foto…'); const b = await fotoInBase64(f); await leggi({ tipo: 'foto', ...b }, 'foto'); }
-    catch { setInCorso(null); setErrore('Non riesco ad aprire questa immagine.'); }
+  async function foto(fs: File[]) {
+    for (const [i, f] of fs.entries()) {
+      const di = fs.length > 1 ? ` ${i + 1} di ${fs.length}` : '';
+      try { setInCorso(`Preparo la foto${di}…`); const b = await fotoInBase64(f); await leggi({ tipo: 'foto', ...b }, 'foto', f, `Leggo la foto${di}…`); }
+      catch { setInCorso(null); setErrore('Non riesco ad aprire questa immagine.'); }
+    }
   }
   return { inCorso, errore, setErrore, lette, setLette, leggi, pdf, foto };
 }
@@ -326,14 +333,24 @@ function FoglioLettura(p: { tipo: Exclude<Foglio, 'casa'>; dati: Dati; imp: Impo
   const f = TESTI[p.tipo];
   const [testo, setTesto] = useState('');
   const area = useRef<HTMLTextAreaElement>(null);
-  const L = useLettura(p.dati, p.imp);
+  // quelle già salvate di questo tipo si riaprono qui: si correggono o si tolgono
+  const salvate = inOrdine(p.dati.prenotazioni.filter((x) => x.confermata && TIPI_FOGLIO[p.tipo].includes(x.tipo)));
+  const L = useLettura(p.dati, p.imp, salvate);
+  const [tolte, setTolte] = useState<string[]>([]);
+  const modificato = L.lette.length !== salvate.length || tolte.length > 0 || L.lette.some((x) => !salvate.includes(x));
   const disp = claudeDisponibile(p.imp);
   const fotoUsata = L.lette.some((x) => x.fonte === 'foto');
   const gravi = L.lette.some((x) => controllaPrenotazione(x, p.dati.viaggio).some((c) => c.grave));
   async function conferma() {
-    const gia = p.dati.prenotazioni.filter((x) => x.confermata);
+    const ids = new Set(L.lette.map((x) => x.id));
+    const gia = p.dati.prenotazioni.filter((x) => x.confermata && !ids.has(x.id) && !tolte.includes(x.id));
+    for (const id of tolte) await togliPrenotazione(id);
     const unite = unisciStessoVolo([...gia, ...L.lette.map((x) => ({ ...x, confermata: true }))]);
-    for (const x of unite) await salvaPrenotazione(x);
+    for (const x of unite) {
+      const { immagini, ...pren } = x as Prenotazione & { immagini?: Blob[] };
+      await salvaPrenotazione(pren);
+      if (immagini?.length) await aggiungiImmagini(pren.id, immagini);
+    }
     for (const x of L.lette) if (!unite.some((u) => u.id === x.id)) await togliPrenotazione(x.id);
     await p.dati.ricarica();
     toast(`${f.t}: salvato. Fa parte del piano`); p.chiudi();
@@ -349,16 +366,17 @@ function FoglioLettura(p: { tipo: Exclude<Foglio, 'casa'>; dati: Dati; imp: Impo
       {L.errore && <div class="avv" role="alert"><span class="ic"><IC.warn /></span><span>{L.errore}</span></div>}
       {L.lette.map((x) => (
         <div class="letto-blocco">
-          <div class="lbt">{x.titolo}{x.fonte !== 'mano' && <span class="mu"> · da {x.fonte === 'foto' ? 'foto' : x.fonte}</span>}</div>
+          <div class="lbt" style="display:flex;align-items:baseline;gap:8px"><span style="flex:1">{x.titolo}{x.confermata ? <span class="mu"> · salvata</span> : x.fonte !== 'mano' && <span class="mu"> · da {x.fonte === 'foto' ? 'foto' : x.fonte}</span>}</span>
+            <button class="u-tasto ter" onClick={() => { L.setLette((l) => l.filter((z) => z.id !== x.id)); if (x.confermata) setTolte((t) => [...t, x.id]); }}>Togli</button></div>
           <Letto righe={righePren(x, (y) => L.setLette((l) => l.map((z) => (z.id === y.id ? y : z))))} />
           {controllaPrenotazione(x, p.dati.viaggio).filter((c) => !/orario di arrivo/i.test(c.testo)).map((c) => <div class={`conto ${c.grave ? 'grave' : ''}`}>{c.testo}</div>)}
         </div>
       ))}
       {L.lette.length > 0 && <div class="conto">{fotoUsata ? "Avete un'altra carta d'imbarco? Caricatela: se è lo stesso volo diventa un passeggero in più. " : ''}Controllate: se qualcosa non torna, toccatelo per correggerlo.</div>}
       <div class="row2">
-        {L.lette.length
-          ? <button class="nb tx" disabled={gravi || !!L.inCorso} onClick={conferma}>Confermo</button>
-          : <button class="nb tx" disabled={!disp || testo.trim().length < 10 || !!L.inCorso} onClick={() => L.leggi({ tipo: 'testo', testo }, 'testo')}>Leggi i dati</button>}
+        {testo.trim().length >= 10 && <button class="nb tx" disabled={!disp || !!L.inCorso} onClick={async () => { if (await L.leggi({ tipo: 'testo', testo }, 'testo')) setTesto(''); }}>Leggi i dati</button>}
+        {(L.lette.length > 0 || tolte.length > 0) && testo.trim().length < 10 && <button class="nb tx" disabled={gravi || !!L.inCorso || !modificato} onClick={conferma}>{modificato ? 'Confermo' : 'Nessuna modifica'}</button>}
+        {!L.lette.length && !tolte.length && testo.trim().length < 10 && <button class="nb tx" disabled>Leggi i dati</button>}
         <button class="nb ln" onClick={p.chiudi}>Annulla</button>
       </div>
     </FoglioBase>
@@ -433,8 +451,8 @@ function FoglioAlloggio(p: { dati: Dati; imp: Impostazioni; chiudi: () => void }
       {nonTrovo && <div class="avv" role="alert"><span class="ic"><IC.warn /></span><span><b>Non trovo questo indirizzo</b>Controllate come è scritto, oppure incollate il link di Google Maps dell'alloggio.</span></div>}
       {mostra && !L.inCorso && <>
         <Letto righe={righe} />
-        {pos && <div class="nmini"><Mappa punti={[{ lat: pos.lat, lng: pos.lng, testo: '', casa: true, titolo: 'Alloggio' }]} altezza="150px" etichetta="Posizione dell'alloggio" /></div>}
-        {pos && <div class="conto">{pos.nota || 'Posizione salvata.'} È qui? Se no, incollate il link di Google Maps.</div>}
+        {pos && <div class="nmini"><Mappa punti={[{ lat: pos.lat, lng: pos.lng, testo: '', casa: true, titolo: 'Alloggio' }]} interattiva altezza="240px" etichetta="Posizione dell'alloggio: si può spostare e ingrandire" /></div>}
+        {pos && <div class="conto">{pos.nota || 'Posizione salvata.'} È qui? <a href={`https://www.google.com/maps/search/?api=1&query=${pos.lat},${pos.lng}`} target="_blank" rel="noopener">Controllate su Google Maps</a>. Se non è giusta, incollate qui il link di Google Maps dell'alloggio.</div>}
         <div class="conto"><IC.lock /> Le voci col lucchetto restano su questo telefono e non vanno all'AI: all'AI arriva solo la zona.</div>
       </>}
       <div class="row2">
@@ -471,16 +489,17 @@ function Passo3(p: PP) {
   // con la chiave di Google: tempi veri aeroporto-alloggio (una volta, poi restano nel viaggio)
   useEffect(() => {
     const k = p.imp.chiaveGoogle, a = v.alloggio;
-    if (!k || a?.lat == null || v.trasferimento?.google) return;
+    // si ricalcolano se l'alloggio è stato spostato (per esempio dopo il link di Google Maps)
+    if (!k || a?.lat == null || (v.trasferimento?.google && v.trasferimento.googlePer === chiavePosizione(a))) return;
     const aer = dest.aeroporti[0];
     const volo = c.andata.find((n): n is Extract<Nodo, { k: 'tratta' }> => n.k === 'tratta' && n.t.mezzo === 'aereo');
     const quando = volo ? new Date(volo.t.arrivo) : istante(v.dal, '12:00', dest.fuso);
     Promise.all([tempiGoogle(k, aer, { lat: a.lat, lng: a.lng! }, quando), tempiGoogle(k, { lat: a.lat, lng: a.lng! }, aer, istante(v.al, '09:00', dest.fuso))])
       .then(async ([an, ri]) => {
         const google = Object.fromEntries([...Object.entries(an).map(([id, x]) => [`andata-${id}`, x]), ...Object.entries(ri).map(([id, x]) => [`ritorno-${id}`, x])]);
-        if (Object.keys(google).length) { await salvaViaggio({ ...v, trasferimento: { ...v.trasferimento, google } }); await p.dati.ricarica(); }
+        if (Object.keys(google).length) { await salvaViaggio({ ...v, trasferimento: { ...v.trasferimento, google, googlePer: chiavePosizione(a) } }); await p.dati.ricarica(); }
       }).catch(() => { /* restano le stime dichiarate */ });
-  }, [p.imp.chiaveGoogle, v.alloggio?.lat]);
+  }, [p.imp.chiaveGoogle, v.alloggio?.lat, v.alloggio?.lng]);
   const scegli = async (verso: 'andata' | 'ritorno', id: string) => { const y = scrollY; await salvaViaggio({ ...v, trasferimento: { ...v.trasferimento, [verso]: id } }); await p.dati.ricarica(); scrollTo(0, y); };
   if (!pronto) return (
     <>

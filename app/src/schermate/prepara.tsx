@@ -23,11 +23,21 @@ import { ErroreAI } from '../ai/claude';
 import { useTurno, VistaTurno, anteprimaPiano, annotaCriterio, contestoConsulente } from '../ui/turno';
 import type { Dati } from '../main';
 import { Proponi, GiornoPiano, MappaIntera } from './giorno';
+import { useAggiorna, VistaAggiorna, eMessaggioLungo } from '../ui/parco';
 
 const nuovoId = () => Math.random().toString(36).slice(2, 10);
 export const DURATE: Record<TipoLuogo, number> = { monumento: 60, vista: 45, museo: 120, chiesa: 45, terme: 180, mercato: 75, passeggiata: 60, spettacolo: 150, locale: 90, altro: 60 };
 export const NOMI_TIPO: Record<TipoLuogo, string> = { monumento: 'monumento', vista: 'punto panoramico', museo: 'museo', chiesa: 'luogo di culto', terme: 'terme', mercato: 'mercato', passeggiata: 'passeggiata o parco', spettacolo: 'spettacolo', locale: 'locale', altro: 'altro' };
 const maiusc = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+/** Un genere di posto, non un nome: "terme", "mercatini di Natale", "qualche museo interessante". */
+const GENERI = /^(?:(?:qualche|dei|delle|degli|i|le|gli|un|una|uno|altri|altre)\s+)?(?:terme|bagni termali|spa|mercatini|mercati|mercato tipico|musei|museo|chiese|locali|bar|ristoranti|caffè storici|caffe storici|ponti|parchi|panorami|viste|rooftop|vita notturna|ruin bar|shopping|negozi|sinagoghe|gallerie|monumenti|piscine|escursioni|crociere?)\b/i;
+const MODIFICATORI = new Set(['di', 'del', 'della', 'in', 'natale', 'natalizi', 'interessanti', 'belli', 'belle', 'carini', 'carine', 'tipici', 'tipiche', 'storici', 'storiche', 'all\'aperto', 'al', 'chiuso', 'famosi', 'famose', 'particolari', 'termali', 'locali', 'da', 'vedere', 'visitare', 'e', 'o', 'se', 'ci', 'sono', 'qualche', 'altri', 'altre', 'più', 'migliori', 'economici', 'serali', 'sera', 'notte', 'città']);
+export const eGenerico = (t: string) => {
+  const x = t.trim().toLowerCase().replace(/[!?.,]+$/, '');
+  const m = x.match(GENERI);
+  if (!m || x.split(/\s+/).length > 6) return false;
+  return x.slice(m[0].length).split(/\s+/).filter(Boolean).every((w) => MODIFICATORI.has(w));
+};
 
 export interface CtxPrepara {
   dati: Dati; imp: Impostazioni; v: Viaggio; dest: Destinazione;
@@ -43,6 +53,21 @@ export interface CtxPrepara {
   ricarica: () => Promise<void>;
 }
 
+const normaNome = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\b(budapest|prenotazione|biglietto|tavolo|visita)\b/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const hmMin = (o: string) => Number(o.slice(0, 2)) * 60 + Number(o.slice(3, 5));
+/** La prenotazione di un evento (tipo "altro", con giorno e ora) che corrisponde a un luogo del parco, per nome. */
+export function eventoPer(nome: string, pren: Dati['prenotazioni']): { data: string; ora: number; durata?: number } | null {
+  const n = normaNome(nome);
+  if (n.length < 3) return null;
+  for (const p of pren) {
+    if (!p.confermata || p.tipo !== 'altro' || !p.partenza?.data || !p.partenza.ora || !/^\d\d:\d\d$/.test(p.partenza.ora)) continue;
+    const b = normaNome(p.partenza.luogo || p.titolo);
+    if (b.length < 3 || !(n.includes(b) || b.includes(n))) continue;
+    const fine = p.arrivo?.ora && /^\d\d:\d\d$/.test(p.arrivo.ora) ? hmMin(p.arrivo.ora) - hmMin(p.partenza.ora) : 0;
+    return { data: p.partenza.data, ora: hmMin(p.partenza.ora), ...(fine >= 15 && fine <= 480 ? { durata: fine } : {}) };
+  }
+  return null;
+}
 const minuti = (d: Date, fuso: string) => { const [h, m] = oraIn(d, fuso).split(':').map(Number); return h * 60 + m; };
 const giornoDi = (d: Date, fuso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: fuso }).format(d);
 
@@ -57,11 +82,19 @@ export function useCtx(dati: Dati, imp: Impostazioni): CtxPrepara | null {
     const [luoghi, idee, piano, ch, ri, bo, cr, rp, fu] = await Promise.all([leggiLuoghi(), leggiIdee(), leggiPiano(), ricorda<{ chiar: Chiarimento; parco: string }>('chiarimento'), ricorda<Record<string, Risposta>>('risposte'), ricorda<Proposta>('bozza'),
       ricorda<{ titolo: string; sotto: string }[]>('criteri'), ricorda<Record<string, Risposta>>('risposte-piano'), ricorda<{ luogoId: string; motivo: string }[]>('fuori')]);
     luoghi.sort((a, b) => a.aggiunto.localeCompare(b.aggiunto));
+    // un biglietto o un tavolo già prenotato (passo 2) fissa giorno e ora del luogo con lo stesso nome nel parco
+    for (const [i, l] of luoghi.entries()) {
+      if (l.stato !== 'parco' || l.fisso) continue;
+      const e = eventoPer(l.nome, dati.prenotazioni);
+      if (!e) continue;
+      luoghi[i] = { ...l, fisso: { data: e.data, ora: e.ora }, prenotare: false, ...(e.durata ? { durata: e.durata } : {}) };
+      await salvaLuogo(luoghi[i]);
+    }
     idee.sort((a, b) => a.aggiunta.localeCompare(b.aggiunta));
     setS((x) => ({ luoghi, idee, piano, chiar: ch?.valore.chiar ?? null, chiarParco: ch?.valore.parco ?? '', risposte: ri?.valore ?? {}, bozza: bo?.valore ?? null, meteo: x?.meteo ?? null,
       criteri: cr?.valore ?? null, risposteDelPiano: rp?.valore ?? null, fuori: fu?.valore ?? [] }));
   };
-  useEffect(() => { ricarica(); }, [v?.id]);
+  useEffect(() => { ricarica(); }, [v?.id, dati.prenotazioni]);
   // un cambio arrivato dall'altro telefono (fetta 5): si rilegge tutto
   useEffect(() => { const f = () => { ricarica(); }; addEventListener('viaggio-aggiornato', f); return () => removeEventListener('viaggio-aggiornato', f); }, [v?.id]);
   useEffect(() => {
@@ -102,7 +135,7 @@ export function useCtx(dati: Dati, imp: Impostazioni): CtxPrepara | null {
       luoghi: parco, idee: s.idee,
     });
     const oss = osserva({ luoghi: parco, idee: s.idee, alloggio: alloggioStimato ? undefined : alloggio, giorni: giorni.map((d) => ({ data: d, finestra: finestre[d], meteo: s.meteo?.giorni.find((g) => g.data === d) })) });
-    const firmaParco = parco.map((l) => `${l.id}:${l.durata}:${l.fisso?.ora ?? ''}`).join(',') + '|' + s.idee.map((i) => i.id).join(',');
+    const firmaParco = parco.map((l) => `${l.id}:${l.durata}:${l.fisso?.data ?? ''}${l.fisso?.ora ?? ''}:${l.nota?.length ?? 0}`).join(',') + '|' + s.idee.map((i) => i.id).join(',');
     return { ...s, dati, imp, v, dest, giorni, alloggio, alloggioStimato, finestre, mappa, contesto, quadro, oss, firmaParco, ricarica };
   }, [s, v, dest, dati.prenotazioni, dati.tratte, imp]);
 }
@@ -225,6 +258,22 @@ type FoglioR =
   | { k: 'luogo'; id: string }
   | { k: 'idea'; id: string };
 
+/** Già prenotato: giorno, ora e durata scelti a mano. */
+function FissaOrario(p: { giorni: string[]; durata: number; salva: (data: string, ora: number, durata: number) => void }) {
+  const [apri, setApri] = useState(false);
+  const [data, setData] = useState(p.giorni[0]);
+  const [ora, setOra] = useState('');
+  const [dur, setDur] = useState(String(p.durata));
+  if (!apri) return <button onClick={() => setApri(true)}><I.lock /><span>Già prenotato? Fissate giorno e ora<small>entra nel piano a quell'ora</small></span></button>;
+  const ok = /^\d\d:\d\d$/.test(ora) && Number(dur) >= 15;
+  return <div class="fissa" style="display:grid;gap:8px;padding:10px 0">
+    <label class="u-sec">Giorno<select class="inp" value={data} onChange={(e) => setData((e.target as HTMLSelectElement).value)}>{p.giorni.map((g) => <option value={g}>{nomeGiorno(g)}</option>)}</select></label>
+    <label class="u-sec">Ora<input class="inp" type="time" value={ora} onInput={(e) => setOra((e.target as HTMLInputElement).value)} /></label>
+    <label class="u-sec">Durata in minuti<input class="inp" type="number" min="15" max="480" step="15" value={dur} onInput={(e) => setDur((e.target as HTMLInputElement).value)} /></label>
+    <button class="pb tx" disabled={!ok} onClick={() => p.salva(data, Number(ora.slice(0, 2)) * 60 + Number(ora.slice(3)), Math.min(480, Math.round(Number(dur))))}>Fissa</button>
+  </div>;
+}
+
 function prenTesto(p: Prenotato): string {
   return `${p.data ? nomeGiorno(p.data) : ''}${p.ora !== null ? ` alle ${hm(p.ora)}` : ''}`.trim();
 }
@@ -235,6 +284,7 @@ function Raccogli(p: { ctx: CtxPrepara }) {
   const [inCorso, setInCorso] = useState<string | null>(null);
   const [nuovi, setNuovi] = useState<string[]>([]);
   const [scelti, setScelti] = useState<number[]>([]);
+  const ag = useAggiorna(ctx);
   const parco = ctx.luoghi.filter((l) => l.stato === 'parco');
   const scartati = ctx.luoghi.filter((l) => l.stato === 'scartato');
   const g = ctx.imp.chiaveGoogle;
@@ -264,6 +314,17 @@ function Raccogli(p: { ctx: CtxPrepara }) {
   async function invia(testo: string) {
     const link = leggiLinkMappe(testo);
     if (link === 'breve') { setFoglio({ k: 'conv', q: testo, r: 'Questo è un link breve: apritelo, poi copiate il link lungo dalla barra del browser. Oppure scrivete il nome del posto.' }); return; }
+    // un messaggio con più cose dentro: correzioni e idee, non un nome da cercare
+    if (!link && eMessaggioLungo(testo) && claudeDisponibile(ctx.imp)) { ag.invia(testo); return; }
+    // un genere di posto ("terme", "mercatini di Natale", "musei"): niente ricerca per nome su Google.
+    // Con Claude: opzioni diverse tra loro e la scelta di tenerla come idea aperta. Senza: idea aperta.
+    const generico = !link && eGenerico(testo);
+    if (generico && !claudeDisponibile(ctx.imp)) {
+      await salvaIdea({ id: nuovoId(), testo: maiusc(testo.trim()), aggiunta: new Date().toISOString(), nota: 'idea aperta: scelgo i posti migliori quando propongo il piano' });
+      await ctx.ricarica();
+      setFoglio({ k: 'conv', q: testo, r: `«${maiusc(testo.trim())}» è un genere di posto: lo tengo come idea aperta e scelgo i posti migliori quando propongo il piano.` });
+      return;
+    }
     setInCorso('Ci penso…');
     try {
       if (link) {
@@ -277,7 +338,7 @@ function Raccogli(p: { ctx: CtxPrepara }) {
       }
       const pren = leggiPrenotato(testo, ctx.giorni);
       const nome = pren?.nome ?? testo;
-      if (g) {
+      if (g && !generico) {
         try {
           const ris = await cercaLuoghi(g, `${nome} ${ctx.dest.nome}`, ctx.dest);
           if (ris.length) {
@@ -318,6 +379,15 @@ function Raccogli(p: { ctx: CtxPrepara }) {
       setFoglio(null); setScelti([]);
       toast(fatti.length ? `Nel parco: ${fatti.join('; ')}` : 'Era già nel parco');
     } finally { setInCorso(null); }
+  }
+
+  /** Né un posto preciso né "aggiungi tutti": l'idea resta aperta, con le opzioni trovate come esempi. */
+  async function tieniIdea(f: Extract<FoglioR, { k: 'scegli' }>) {
+    const nomi = f.cand.map((c) => c.t.nome).slice(0, 4);
+    const testo = f.genere === 'tipo' ? `${maiusc(f.q.trim())} (per esempio ${nomi.join(', ')})` : f.cand.length > 1 ? `${maiusc(f.q.trim())}: uno tra ${nomi.join(', ')}` : maiusc(f.q.trim());
+    await salvaIdea({ id: nuovoId(), testo, aggiunta: new Date().toISOString(), nota: f.cand.length > 1 ? 'opzioni da confrontare: scelgo la più comoda per il piano' : 'idea aperta' });
+    await ctx.ricarica(); setFoglio(null); setScelti([]);
+    toast(`Tra le idee: ${testo}`);
   }
 
   async function cambia(l: Luogo, c: Partial<Luogo>) { await salvaLuogo({ ...l, ...c }); await ctx.ricarica(); }
@@ -370,6 +440,7 @@ function Raccogli(p: { ctx: CtxPrepara }) {
       </div>
 
       {foglio?.k === 'conv' && <Foglio etichetta="Risposta del Consulente" chiudi={() => setFoglio(null)}><Conv q={foglio.q} r={foglio.r} chiudi={() => setFoglio(null)} /></Foglio>}
+      {ag.stato && <Foglio etichetta="Correzioni al parco" chiudi={() => ag.setStato(null)}><VistaAggiorna ctx={ctx} a={ag} chiudi={() => ag.setStato(null)} /></Foglio>}
       {foglio?.k === 'scegli' && (
         <Foglio etichetta="Cosa ho trovato" chiudi={() => setFoglio(null)}>
           <div class="conv"><div class="me">{foglio.q}</div><div class="say"><Firma /><p>{foglio.testo}</p>
@@ -392,7 +463,10 @@ function Raccogli(p: { ctx: CtxPrepara }) {
           </div>
           <div style="display:flex;gap:10px;margin-top:14px">
             <button class="pb ln" style="flex:1" onClick={() => setFoglio(null)}>Annulla</button>
-            <button class="pb tx" style="flex:2" disabled={!scelti.length || !!inCorso} onClick={() => aggiungiScelti(foglio)}>{scelti.length > 1 ? `Aggiungi ${scelti.length} al parco` : 'Aggiungi al parco'}</button>
+            <button class="pb ln" style="flex:2" disabled={!!inCorso} onClick={() => tieniIdea(foglio)}>{foglio.genere === 'tipo' ? 'Tienila come idea: sceglie il Consulente' : foglio.cand.length > 1 ? 'Uno di questi: decidiamo dopo' : 'Tienila come idea'}</button>
+          </div>
+          <div style="display:flex;gap:10px;margin-top:10px">
+            <button class="pb tx" style="flex:1" disabled={!scelti.length || !!inCorso} onClick={() => aggiungiScelti(foglio)}>{scelti.length > 1 ? `Aggiungi ${scelti.length} al parco` : 'Aggiungi al parco'}</button>
           </div>
           {!ctx.imp.chiaveGoogle && <p class="pnota">Posizione trovata dal Consulente, da verificare sulla mappa. Con la chiave di Google diventa verificata.</p>}
         </Foglio>
@@ -402,7 +476,8 @@ function Raccogli(p: { ctx: CtxPrepara }) {
         const gp = ctx.piano?.giorni.find((x) => x.voci.some((v) => v.luogoId === l.id));
         return (
           <>
-            {l.fisso && <button onClick={async () => { await cambia(l, { fisso: undefined }); setFoglio(null); toast(`${l.nome}: orario fisso tolto`); }}><I.lock /><span>Togli l'orario fisso<small>{nomeGiorno(l.fisso.data)} alle {hm(l.fisso.ora)}</small></span></button>}
+            {l.fisso ? <button onClick={async () => { await cambia(l, { fisso: undefined }); setFoglio(null); toast(`${l.nome}: orario fisso tolto`); }}><I.lock /><span>Togli l'orario fisso<small>{nomeGiorno(l.fisso.data)} alle {hm(l.fisso.ora)}</small></span></button>
+              : <FissaOrario giorni={ctx.giorni} durata={l.durata} salva={async (data, ora, durata) => { await cambia(l, { fisso: { data, ora }, durata, prenotare: false }); setFoglio(null); toast(`${l.nome}: ${nomeGiorno(data)} alle ${hm(ora)}, fisso nel piano`); }} />}
             {gp ? <p class="pnota">È nel piano di {nomeGiorno(gp.data)}: per scartarlo, toglietelo prima da quel giorno, dove vedete cosa cambia.</p>
               : <button onClick={async () => { await cambia(l, { stato: 'scartato' }); setFoglio(null); toast(`${l.nome} scartato: non ve lo ripropongo`); }}><I.out /><span>Scarta<small>lo annoto, così non ve lo ripropongo</small></span></button>}
           </>
@@ -501,6 +576,7 @@ function Chiarisci(p: { ctx: CtxPrepara }) {
   const [conv, setConv] = useState<{ q: string; r: string } | null>(null);
   const [convT, setConvT] = useState(false);
   const tc = useTurno({ imp: ctx.imp, memoria: 'chiarisci', contesto: () => contestoConsulente(ctx, 'Prepara · Chiarisci (prima delle domande)', 'chiarisci') });
+  const ag = useAggiorna(ctx);
   const parco = ctx.luoghi.filter((l) => l.stato === 'parco');
   const c = ctx.chiar;
   const vecchio = !c || ctx.chiarParco !== ctx.firmaParco;
@@ -538,11 +614,12 @@ function Chiarisci(p: { ctx: CtxPrepara }) {
       </div>
       <div class="u-piede foot">
         {inCorso && <div class="pensa" role="status">Leggo il parco e preparo le domande…</div>}
-        <Comp placeholder="Correggete o chiedete qualcosa…" onInvia={(t) => { setConvT(true); tc.invia(t); }} />
+        <Comp placeholder="Correggete o chiedete qualcosa…" onInvia={(t) => { if (eMessaggioLungo(t)) ag.invia(t); else { setConvT(true); tc.invia(t); } }} />
         <button class="pb as full" disabled={inCorso || !parco.length} onClick={vai}>Rispondi a {c?.domande.length ?? 5} domande</button>
       </div>
       {conv && <Foglio etichetta="Risposta del Consulente" chiudi={() => setConv(null)}><Conv q={conv.q} r={conv.r} chiudi={() => setConv(null)} /></Foglio>}
       {convT && <Foglio etichetta="Conversazione con il Consulente" chiudi={() => setConvT(false)}><VistaTurno ruolo="consulente" t={tc} anteprima={(ops, q) => anteprimaPiano(ctx, ops, q)} onCriterio={(x) => annotaCriterio(ctx, x)} /></Foglio>}
+      {ag.stato && <Foglio etichetta="Correzioni al parco" chiudi={() => ag.setStato(null)}><VistaAggiorna ctx={ctx} a={ag} chiudi={() => ag.setStato(null)} /></Foglio>}
     </>
   );
 }

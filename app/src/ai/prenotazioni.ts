@@ -21,7 +21,10 @@ Regole:
 - I nomi delle persone sono stati sostituiti da segnaposto come [NOME_1]: copia i segnaposto esatti nel campo "passeggeri".
 - I codici di prenotazione sono stati sostituiti da segnaposto come [CODICE_1]: copia il segnaposto esatto nel campo "codice". Non scrivere mai altri codici.
 - "titolo": breve e in italiano, per esempio "Volo Bari › Budapest" o "Appartamento in centro".
-- Una conferma può contenere più prenotazioni (andata e ritorno): restituiscile separate.`;
+- Una conferma può contenere più prenotazioni (andata e ritorno): restituiscile separate.
+- Visite, eventi, spettacoli e tavoli prenotati (tipo "altro"): in "partenza" metti il nome del posto in "luogo", la data e l'ora d'inizio; in "arrivo" lo stesso luogo con l'ora di fine, se è scritta o se si ricava dalla durata ("un'ora e mezza" dalle 11:30 = fine 13:00). "titolo": il nome del posto, per esempio "Zoo Café".
+- Bus e navette: tipo "bus". Se sono indicate più corse alternative (per esempio "alle 12:20 o alle 13:20"), usa la prima e scrivi le altre in "incerto". Se c'è solo la durata ("circa 40 minuti"), calcola l'ora d'arrivo dalla partenza.
+- Un volo da o per una città (per esempio "da Bari") parte dal suo aeroporto: metti il codice IATA in "codice" se lo conosci con sicurezza (Bari = BRI, Budapest = BUD).`;
 
 export type Origine = { tipo: 'testo'; testo: string } | { tipo: 'pdf'; testo: string } | { tipo: 'foto'; base64: string; media: 'image/jpeg' | 'image/png' | 'image/webp' };
 

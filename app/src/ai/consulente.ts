@@ -110,6 +110,52 @@ export async function capisci(o: { chiave: string; livello: Livello; citta: stri
   return r;
 }
 
+// ---------- 1c. correggere il parco a parole (Raccogli e Chiarisci) ----------
+// Un messaggio può contenere molte cose insieme: ogni cosa diventa una modifica, che l'app mostra in elenco e voi confermate.
+
+export type ModificaParco =
+  | { op: 'nota'; luogo_id: string; testo: string; durata: number | null; prenotare: boolean | null }
+  | { op: 'diventa_idea'; luogo_id: string; testo: string }
+  | { op: 'idea'; testo: string }
+  | { op: 'prenotato'; luogo_id: string; data: string; ora: string; durata: number | null }
+  | { op: 'togli'; luogo_id: string }
+  | { op: 'criterio'; testo: string };
+export interface Aggiornamento { risposta: string; modifiche: ModificaParco[] }
+const MOD = { type: 'object', additionalProperties: false, required: ['op', 'luogo_id', 'testo', 'data', 'ora', 'durata', 'prenotare'], properties: {
+  op: { type: 'string', enum: ['nota', 'diventa_idea', 'idea', 'prenotato', 'togli', 'criterio'] },
+  luogo_id: { type: N, description: 'id di un luogo del parco (nota, diventa_idea, prenotato, togli)' },
+  testo: { type: N, description: 'nota: come vogliono vivere il luogo (es. "solo da fuori, senza biglietto"); diventa_idea / idea: l\'idea aperta in poche parole (es. "Terme: scegliere quali"); criterio: la preferenza' },
+  data: { type: N, description: 'prenotato: AAAA-MM-GG' }, ora: { type: N, description: 'prenotato: HH:MM' },
+  durata: { type: ['integer', 'null'], description: 'minuti, se li dicono (es. "un\'ora e mezza" = 90)' },
+  prenotare: { type: ['boolean', 'null'], description: 'nota: false se non serve biglietto o prenotazione' } } };
+const SCHEMA_AGGIORNA = { type: 'object', additionalProperties: false, required: ['risposta', 'modifiche'], properties: {
+  risposta: { type: 'string', description: 'due-quattro frasi: cosa avete capito e, se hanno fatto domande, la risposta' },
+  modifiche: { type: 'array', items: MOD, description: 'una per ogni cosa da cambiare; vuoto se hanno solo chiesto qualcosa' } } };
+
+/** Legge un messaggio libero sul parco e lo traduce in modifiche. Non salva niente: le applica l'app dopo il vostro sì. */
+export async function aggiornaParco(o: { chiave: string; livello: Livello; quadro: Quadro; testo: string; giorniViaggio: string[] }): Promise<Aggiornamento> {
+  const r = await chiediJSON<Aggiornamento>({ chiave: o.chiave, livello: o.livello, compito: 'consulente', schema: SCHEMA_AGGIORNA, maxToken: 6000,
+    simulazione: { chiave: 'consulente.aggiorna', dati: { quadro: o.quadro, testo: o.testo } },
+    sistema: `${REGOLE}\nVi scrivono per correggere o completare il parco prima dell'itinerario. Un messaggio può contenere molte cose: traducetele TUTTE in modifiche, una per cosa.
+- Un luogo del parco che per loro era solo un esempio di qualcosa di più generale (es. "avevo scritto terme, va valutato quale") diventa un'idea aperta: op "diventa_idea".
+- Più sedi o più opzioni da valutare (es. "due sedi, scegliere la più comoda"): "diventa_idea" con il testo che lo dice.
+- Desideri nuovi, anche vaghi ("musei interessanti", "mercati", "opzioni che non abbiamo considerato"): op "idea", una per desiderio. Un luogo preciso nuovo (es. "il Mercato centrale") è anch'esso una "idea" con il suo nome.
+- Come vogliono vivere un luogo ("solo da fuori", "senza biglietto", "di sera"): op "nota".
+- Una prenotazione già fatta con giorno e ora: op "prenotato" sul luogo del parco; giorno tra ${o.giorniViaggio.join(', ')}.
+- Usate solo id del parco ricevuti.`,
+    contenuto: [{ type: 'text', text: `${quadroTesto(o.quadro)}\n\nHanno scritto: "${pulito(o.testo)}"` }] });
+  const ids = new Set(o.quadro.luoghi.map((l) => l.id));
+  const ora = /^([01]\d|2[0-3]):[0-5]\d$/;
+  r.modifiche = (r.modifiche ?? []).filter((m) => {
+    const x = m as Record<string, unknown>;
+    if (['nota', 'diventa_idea', 'prenotato', 'togli'].includes(m.op) && !ids.has(String(x.luogo_id))) return false;
+    if ((m.op === 'idea' || m.op === 'diventa_idea' || m.op === 'nota' || m.op === 'criterio') && !String(x.testo ?? '').trim()) return false;
+    if (m.op === 'prenotato' && (!o.giorniViaggio.includes(String(x.data)) || !ora.test(String(x.ora)))) return false;
+    return true;
+  }).slice(0, 12);
+  return r;
+}
+
 /** Orari "HH:MM" della ricerca in minuti; null se mancano o non tornano. */
 export function orariDaTrovato(t: Trovato): Luogo['orari'] {
   if (!t.orari?.length) return null;
@@ -175,7 +221,7 @@ const SCHEMA_PROPONI = { type: 'object', additionalProperties: false, required: 
   giorni: { type: 'array', items: GIORNO },
   fuori: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['luogo_id', 'motivo'], properties: { luogo_id: { type: 'string' }, motivo: { type: 'string' } } } },
   note: { type: 'array', items: { type: 'string' }, description: 'le scelte importanti spiegate in una riga ciascuna' },
-  nuovi_luoghi: { type: 'array', description: 'solo se mancano posti per ciò che hanno chiesto (es. locali per la sera): luoghi veri trovati con la ricerca, con id "web-..." da usare nelle voci', items: { type: 'object', additionalProperties: false,
+  nuovi_luoghi: { type: 'array', description: 'luoghi veri scelti per le idee aperte, o per ciò che manca (es. locali per la sera): luoghi veri trovati con la ricerca, con id "web-..." da usare nelle voci', items: { type: 'object', additionalProperties: false,
     required: ['id', 'nome', 'lat', 'lng', 'tipo', 'zona', 'durata', 'nota', 'fonte_url'], properties: { id: { type: 'string' }, nome: { type: 'string' }, lat: { type: 'number' }, lng: { type: 'number' }, tipo: { type: 'string', enum: TIPI }, zona: { type: N }, durata: { type: 'integer' }, nota: { type: 'string' }, fonte_url: { type: N } } } } } };
 
 const oraValida = (s: string | null) => (s && /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? Number(s.slice(0, 2)) * 60 + Number(s.slice(3)) : undefined);
@@ -215,7 +261,7 @@ export function rispettaFissi(p: Piano, luoghi: Luogo[], note: string[]): Piano 
 
 export async function proponi(o: { chiave: string; livello: Livello; quadro: Quadro; risposte: string; giorniViaggio: string[]; cercaSere?: boolean }): Promise<Proposta> {
   const chiedi = (correzioni?: string[]) => chiediJSON<PropostaAI>({ chiave: o.chiave, livello: o.livello, compito: 'proponi', schema: SCHEMA_PROPONI, flusso: true, maxToken: 16000,
-    ...(o.cercaSere ? { ricercaWeb: { maxUsi: 3 } } : {}),
+    ...(o.cercaSere || o.quadro.idee.length ? { ricercaWeb: { maxUsi: Math.min(8, (o.cercaSere ? 3 : 0) + 2 * o.quadro.idee.length) } } : {}),
     simulazione: { chiave: 'consulente.proponi', dati: { quadro: o.quadro, giorniViaggio: o.giorniViaggio, risposte: o.risposte, correzioni, cercaSere: o.cercaSere } },
     sistema: REGOLE,
     contenuto: [{ type: 'text', text: `${quadroTesto(o.quadro)}
@@ -223,7 +269,8 @@ export async function proponi(o: { chiave: string; livello: Livello; quadro: Qua
 Risposte alle vostre domande:
 ${o.risposte}
 
-Costruite l'itinerario: per ogni giorno del viaggio (${o.giorniViaggio.join(', ')}) un titolo, una riga di tema e le voci in ordine. Ogni luogo del parco al massimo una volta; quelli che non entrano vanno in "fuori" con il motivo. Nei giorni d'arrivo e di partenza tenete conto della nota del giorno. I luoghi GIÀ PRENOTATI vanno nel loro giorno con ora_fissa. Non mettete pranzi e cene: li inserisce l'app. Le voci della sera (locali, spettacoli, passeggiate dopo cena) hanno sera = true e vanno in fondo al giorno.${o.cercaSere ? '\nHanno chiesto vita notturna ma nel parco non ci sono locali: cercate 2-3 locali serali veri vicino all\'alloggio e metteteli in nuovi_luoghi.' : ''}${correzioni ? `\n\nLa proposta precedente non rispettava queste regole, correggetela:\n- ${correzioni.join('\n- ')}` : ''}` }] });
+Costruite l'itinerario: per ogni giorno del viaggio (${o.giorniViaggio.join(', ')}) un titolo, una riga di tema e le voci in ordine. Ogni luogo del parco al massimo una volta; quelli che non entrano vanno in "fuori" con il motivo. Nei giorni d'arrivo e di partenza tenete conto della nota del giorno. I luoghi GIÀ PRENOTATI vanno nel loro giorno con ora_fissa. Non mettete pranzi e cene: li inserisce l'app. Le voci della sera (locali, spettacoli, passeggiate dopo cena) hanno sera = true e vanno in fondo al giorno.${o.quadro.idee.length ? `
+Idee aperte: ognuna va trasformata in luoghi veri. Per ogni idea scegliete il posto più adatto (zona vicina al resto del giorno, orari aperti quel giorno, al chiuso se piove, gusti emersi dalle risposte); per desideri al plurale come mercatini, mercati o musei anche 2-3 posti, in giorni diversi. Se l'idea nomina un posto preciso (es. "Mercato centrale") è quel posto; se elenca alcune opzioni ("uno tra A, B"), sceglietene una. Cercate i posti sul web, metteteli in nuovi_luoghi con id "web-..." e usateli nelle voci. In "note" spiegate in una riga ogni scelta e perché avete preferito quell'opzione.` : ''}${o.cercaSere ? '\nHanno chiesto vita notturna ma nel parco non ci sono locali: cercate 2-3 locali serali veri vicino all\'alloggio e metteteli in nuovi_luoghi.' : ''}${correzioni ? `\n\nLa proposta precedente non rispettava queste regole, correggetela:\n- ${correzioni.join('\n- ')}` : ''}` }] });
   const giorniPiano = (r: PropostaAI): Piano => {
     const inizio = oraValida(r.inizio) ?? 9 * 60 + 30;
     const criteri: Criteri = { inizio: Math.min(Math.max(inizio, 7 * 60), 12 * 60), limitePiedi: Math.min(Math.max(r.limite_piedi, 8), 30), pranzo: true, cena: true };

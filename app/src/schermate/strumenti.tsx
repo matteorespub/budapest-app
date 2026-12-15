@@ -16,7 +16,7 @@ import { conAnticipo } from '../motore/giornata';
 import { inOrdine, type Prenotazione } from '../motore/prenotazioni';
 import { euro, fiorini, inEuro, inFiorini, leggiNumero } from '../motore/valuta';
 import { indirizzoUngherese, cambioDaFrankfurter, verificaPiano } from '../motore/strumenti';
-import { leggiFoto, salvaFoto } from '../dati/db';
+import { leggiImmagini, aggiungiImmagini } from '../dati/db';
 import { NoteViaggio } from './insieme';
 import type { Dati, Salva } from '../main';
 import type { Impostazioni } from '../dati/db';
@@ -122,9 +122,8 @@ function Documenti(p: { ctx: CtxPrepara }) {
 function Doc(p: { x: Prenotazione }) {
   const x = p.x;
   const [vedi, setVedi] = useState(false);
-  const [img, setImg] = useState<string | null>(null);
-  const chiave = `doc:${x.id}`;
-  const carica = () => leggiFoto(chiave).then((b) => setImg(b ? URL.createObjectURL(b) : null)).catch(() => {});
+  const [imm, setImm] = useState<string[]>([]);
+  const carica = () => leggiImmagini(x.id).then((bs) => setImm(bs.map((b) => URL.createObjectURL(b)))).catch(() => {});
   useEffect(() => { carica(); }, [x.id]);
   const I = ICONA_TIPO[x.tipo] ?? GI.doc;
   const pax = x.passeggeri ?? [];
@@ -134,10 +133,10 @@ function Doc(p: { x: Prenotazione }) {
     {x.codice && <div class="cod"><span><GI.lock />Codice</span><span class="v num">{vedi ? x.codice : '••••••'}</span><button onClick={() => setVedi(!vedi)} aria-pressed={vedi}>{vedi ? 'nascondi' : 'mostra'}</button></div>}
     {pax.length > 0 && <div class="cod"><span><GI.lock />{pax.length} {pax.length === 1 ? 'passeggero' : 'passeggeri'}</span><span style="font-size:14px;font-weight:600;text-align:right">{vedi ? pax.join(', ') : '••••'}</span>{!x.codice && <button onClick={() => setVedi(!vedi)}>{vedi ? 'nascondi' : 'mostra'}</button>}</div>}
     {x.tipo === 'alloggio' && x.alloggio?.indirizzo && <div class="cod"><span><GI.lock />Indirizzo</span><span style="font-size:14px;font-weight:600;text-align:right">{x.alloggio.indirizzo}</span></div>}
-    {img && <div class="imm"><img src={img} alt={`Immagine di ${x.titolo}`} /></div>}
+    {imm.map((u, k) => <a class="imm" href={u} target="_blank" rel="noopener"><img src={u} alt={`${x.tipo === 'volo' ? 'Carta d\'imbarco' : 'Immagine'} ${imm.length > 1 ? k + 1 : ''} di ${x.titolo}`} /></a>)}
     {imbarco && <label class="db ln sm full" style="cursor:pointer">
-      <input type="file" accept="image/*" style="display:none" onChange={async (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return; await salvaFoto(chiave, f); await carica(); toast('Immagine salvata sul telefono: si apre anche senza rete'); }} />
-      {img ? 'Sostituisci l\'immagine' : x.tipo === 'volo' ? 'Aggiungi la carta d\'imbarco (immagine)' : 'Aggiungi il biglietto (immagine)'}
+      <input type="file" accept="image/*" multiple style="display:none" onChange={async (e) => { const f = [...((e.target as HTMLInputElement).files ?? [])]; if (!f.length) return; await aggiungiImmagini(x.id, f); await carica(); toast('Immagine salvata sul telefono: si apre anche senza rete'); }} />
+      {imm.length ? 'Aggiungi un\'altra immagine' : x.tipo === 'volo' ? 'Aggiungi la carta d\'imbarco (immagine)' : 'Aggiungi il biglietto (immagine)'}
     </label>}
   </div>;
 }

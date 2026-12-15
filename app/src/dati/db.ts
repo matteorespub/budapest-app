@@ -102,7 +102,7 @@ export interface Viaggio {
   nomi?: string;
   /** indirizzo: classe "mai" per l'AI (all'AI va solo la zona). posizione: da dove è stata presa; confermata sulla mappa */
   alloggio?: { nome?: string; indirizzo?: string; lat?: number; lng?: number; zona?: string; posizione?: 'link' | 'google' | 'mappe' | 'via' ; confermata?: boolean };
-  trasferimento?: { andata?: string; ritorno?: string; google?: Record<string, { minuti: number; dettaglio: string }> };
+  trasferimento?: { andata?: string; ritorno?: string; google?: Record<string, { minuti: number; dettaglio: string }>; /** posizione dell'alloggio per cui valgono i tempi di Google */ googlePer?: string };
   stato: 'bozza' | 'pronto';
   creato: string;
 }
@@ -198,6 +198,17 @@ export async function leggiFoto(id: string): Promise<Blob | null> {
 export async function salvaFoto(id: string, b: Blob): Promise<void> {
   await (await apri()).put('foto', b, id);
   segnala('foto', id);
+}
+/** Immagini di un documento (carte d'imbarco, biglietti): "doc:<id>", poi "doc:<id>:2", "doc:<id>:3"… */
+const chiaveDoc = (id: string, n: number) => (n === 1 ? `doc:${id}` : `doc:${id}:${n}`);
+export async function leggiImmagini(id: string): Promise<Blob[]> {
+  const out: Blob[] = [];
+  for (let n = 1; n <= 8; n++) { const b = await leggiFoto(chiaveDoc(id, n)); if (!b) break; out.push(b); }
+  return out;
+}
+export async function aggiungiImmagini(id: string, nuove: Blob[]): Promise<void> {
+  const gia = (await leggiImmagini(id)).length;
+  for (const [k, b] of nuove.slice(0, 8 - gia).entries()) await salvaFoto(chiaveDoc(id, gia + k + 1), b);
 }
 
 // ---- Due telefoni (fetta 5) ----

@@ -9,13 +9,17 @@ const base = { fonti: [], opzioni: [], operazioni: [], ricerca: null, criterio: 
 
 describe('validazione del turno', () => {
   it('accetta una risposta semplice', () => { expect(validaTurno({ ...base, tipo: 'risposta', testo: 'Ok.' }).ok).toBe(true); });
-  it('rifiuta tipi sconosciuti, testo vuoto, domanda senza opzioni, proposta senza operazioni', () => {
+  it('rifiuta tipi sconosciuti e testo vuoto', () => {
     expect(validaTurno({ ...base, tipo: 'boh', testo: 'x' }).ok).toBe(false);
     expect(validaTurno({ ...base, tipo: 'risposta', testo: '  ' }).ok).toBe(false);
-    expect(validaTurno({ ...base, tipo: 'domanda', testo: 'Quale?', opzioni: ['A'] }).ok).toBe(false);
-    expect(validaTurno({ ...base, tipo: 'proposta', testo: 'Faccio' }).ok).toBe(false);
-    expect(validaTurno({ ...base, tipo: 'non_capito', testo: '?', esempi: ['uno'] }).ok).toBe(false);
     expect(validaTurno(null).ok).toBe(false);
+  });
+  it('un tipo incompleto diventa una risposta semplice, senza azioni (messaggi lunghi non vanno persi)', () => {
+    for (const x of [{ tipo: 'domanda', opzioni: ['A'] }, { tipo: 'proposta' }, { tipo: 'non_capito', esempi: ['uno'] }, { tipo: 'criterio' }]) {
+      const r = validaTurno({ ...base, ...x, testo: 'Ho capito questo.' });
+      expect(r.ok && r.turno.tipo).toBe('risposta');
+      expect(r.ok && r.turno.operazioni.length + r.turno.opzioni.length + r.turno.esempi.length).toBe(0);
+    }
   });
   it('pulisce fonti senza url e taglia le opzioni a 4', () => {
     const r = validaTurno({ ...base, tipo: 'domanda', testo: 'Quale?', opzioni: ['a', 'b', 'c', 'd', 'e'], fonti: [{ titolo: 'x', url: 'javascript:1', data: '2026-12-15' }] });

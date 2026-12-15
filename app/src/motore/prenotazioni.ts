@@ -126,10 +126,17 @@ export function unisciStessoVolo<T extends Estratta>(lista: T[]): T[] {
     const nomi = [...(gemello.passeggeri ?? [])];
     for (const n of p.passeggeri ?? []) if (!nomi.some((x) => x.toLowerCase() === n.toLowerCase())) nomi.push(n);
     const codici = [...new Set([gemello.codice, p.codice].filter((c): c is string => !!c).flatMap((c) => c.split(/,\s*/)))];
-    const ospiti = Math.max(nomi.length, (gemello.ospiti ?? 1) + (p.ospiti ?? 1));
+    // con i nomi si contano le persone (la stessa carta letta due volte non raddoppia); senza nomi ogni carta è una persona in più
+    const ospiti = nomi.length ? Math.max(nomi.length, gemello.ospiti ?? 0, p.ospiti ?? 0) : (gemello.ospiti ?? 1) + (p.ospiti ?? 1);
+    const imm = [...((gemello as { immagini?: Blob[] }).immagini ?? []), ...((p as { immagini?: Blob[] }).immagini ?? [])];
+    if (imm.length) (gemello as { immagini?: Blob[] }).immagini = imm;
     // se una delle due carte ha l'orario d'arrivo e l'altra no, si tiene quello letto
-    const arrivo = gemello.arrivo?.ora ? gemello.arrivo : p.arrivo ?? gemello.arrivo;
-    Object.assign(gemello, { passeggeri: nomi, ospiti, codice: codici.join(', ') || null, arrivo, incerto: [...new Set([...gemello.incerto, ...p.incerto])] });
+    // un orario letto vale più di uno stimato dalla tratta
+    const stimG = !!gemello.stimati?.includes('arrivo'), stimP = !!p.stimati?.includes('arrivo');
+    const prendiP = !!p.arrivo?.ora && (!gemello.arrivo?.ora || (stimG && !stimP));
+    const arrivo = prendiP ? p.arrivo : gemello.arrivo ?? p.arrivo;
+    const stimati = (prendiP ? p.stimati : gemello.stimati) ?? [];
+    Object.assign(gemello, { passeggeri: nomi, ospiti, codice: codici.join(', ') || null, arrivo, stimati, incerto: [...new Set([...gemello.incerto, ...p.incerto])] });
   }
   return out;
 }

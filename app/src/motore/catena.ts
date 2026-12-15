@@ -10,7 +10,7 @@ export interface DatiCatena {
   dal?: string;
   al?: string;
   alloggio?: { nome?: string; lat?: number; lng?: number };
-  trasferimento?: { andata?: string; ritorno?: string; google?: Record<string, { minuti: number; dettaglio: string }> };
+  trasferimento?: { andata?: string; ritorno?: string; google?: Record<string, { minuti: number; dettaglio: string }>; /** posizione dell'alloggio per cui valgono i tempi di Google */ googlePer?: string };
 }
 
 function km(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
@@ -45,11 +45,24 @@ export function opzioniTrasferimento(dest: Destinazione, alloggio?: { lat?: numb
 }
 
 /** Le opzioni con i tempi veri di Google al posto delle stime, quando ci sono. */
+/** Chiave della posizione dell'alloggio: i tempi di Google valgono solo per quella. */
+export const chiavePosizione = (a?: { lat?: number; lng?: number }) => (a?.lat != null && a.lng != null ? `${a.lat.toFixed(4)},${a.lng.toFixed(4)}` : '');
+
 export function opzioniVere(v: DatiCatena, dest: Destinazione, verso: 'andata' | 'ritorno') {
+  // tempi calcolati per una posizione vecchia dell'alloggio (corretta dopo) non valgono più
+  const validi = !!v.trasferimento?.google && v.trasferimento.googlePer === chiavePosizione(v.alloggio);
   return opzioniTrasferimento(dest, v.alloggio).map((o) => {
-    const g = v.trasferimento?.google?.[`${verso}-${o.id}`];
+    const g = validi ? v.trasferimento?.google?.[`${verso}-${o.id}`] : undefined;
     return g ? { ...o, minuti: g.minuti, attesaMedia: o.id === 'bus100e' ? o.attesaMedia : o.attesaMedia, stima: undefined, google: g.dettaglio } : { ...o, google: undefined as string | undefined };
   });
+}
+
+/** Il codice dell'aeroporto di una città ("Bari" → BRI), solo se la città ne ha uno solo nell'elenco. */
+function codiceCitta(luogo: string | null): string | null {
+  if (!luogo) return null;
+  const n = luogo.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(aeroporto( di)?|airport)\s+/, '').trim();
+  const x = SCALI.filter((a) => a.citta.toLowerCase() === n || a.nome.toLowerCase() === luogo.toLowerCase());
+  return x.length === 1 ? x[0].codice : null;
 }
 
 const tocca = (dest: Destinazione, luogo: string | null, codice: string | null) =>
@@ -68,7 +81,9 @@ export function tratteVoli(dest: Destinazione, prenotazioni: Prenotazione[], dat
         : meta ? (parte < meta ? 'andata' : 'ritorno') : 'andata';
       return {
         id: 'pren-' + p.id, verso, mezzo: p.tipo === 'volo' ? 'aereo' : p.tipo === 'treno' ? 'treno' : 'bus',
-        da: p.partenza!.codice || p.partenza!.luogo || '?', a: p.arrivo!.codice || p.arrivo!.luogo || '?',
+        // un volo "da Bari" parte dall'aeroporto di Bari: senza codice si ricava dalla città, così la catena si chiude
+        da: p.partenza!.codice || (p.tipo === 'volo' ? codiceCitta(p.partenza!.luogo) : null) || p.partenza!.luogo || '?',
+        a: p.arrivo!.codice || (p.tipo === 'volo' ? codiceCitta(p.arrivo!.luogo) : null) || p.arrivo!.luogo || '?',
         partenza: istante(p.partenza!.data!, p.partenza!.ora!, p.partenza!.fuso!).toISOString(),
         arrivo: istante(p.arrivo!.data!, p.arrivo!.ora!, p.arrivo!.fuso!).toISOString(),
         fisso: true, note: [p.compagnia, p.numero].filter(Boolean).join(' '), fusi: [p.partenza!.fuso!, p.arrivo!.fuso!] as [string, string],
