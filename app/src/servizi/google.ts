@@ -127,16 +127,18 @@ const CAMPI_MEZZI = 'routes.duration,routes.legs.steps.travelMode,routes.legs.st
  * Alternative con i mezzi pubblici per partire a un'ora ("parti") o arrivare entro un'ora ("arriva").
  * Due richieste: la più veloce e quella con meno cambi; ricordate per 6 ore per la stessa ora (a 15 minuti).
  */
-export async function soluzioniMezzi(chiave: string, da: Punto, a: Punto, quando: { parti?: Date; arriva?: Date }): Promise<Soluzione[]> {
+/** Un punto per Google Routes: l'indirizzo, se c'è (terminal di un aeroporto), altrimenti le coordinate. */
+export const puntoRoutes = (p: Punto & { indirizzo?: string }) => (p.indirizzo ? { address: p.indirizzo } : { location: { latLng: { latitude: p.lat, longitude: p.lng } } });
+
+export async function soluzioniMezzi(chiave: string, da: Punto & { indirizzo?: string }, a: Punto & { indirizzo?: string }, quando: { parti?: Date; arriva?: Date }): Promise<Soluzione[]> {
   const t = quando.arriva ?? quando.parti ?? new Date();
   const futuro = t.getTime() > Date.now() + 60000;
   const quarto = Math.round(t.getTime() / 900000);
-  const kk = `mezzi:${k(da)}>${k(a)}@${quando.arriva ? 'a' : 'p'}${futuro ? quarto : 'ora'}`;
+  const kk = `mezzi2:${k(da)}>${k(a)}@${quando.arriva ? 'a' : 'p'}${futuro ? quarto : 'ora'}`;
   const mem = await ricorda<Soluzione[]>(kk);
   if (mem && Date.now() - new Date(mem.quando).getTime() < 6 * 3600000) return mem.valore;
   const corpo = (pref: 'LESS_WALKING' | 'FEWER_TRANSFERS') => ({
-    origin: { location: { latLng: { latitude: da.lat, longitude: da.lng } } },
-    destination: { location: { latLng: { latitude: a.lat, longitude: a.lng } } },
+    origin: puntoRoutes(da), destination: puntoRoutes(a),
     travelMode: 'TRANSIT', computeAlternativeRoutes: true, languageCode: 'it', units: 'METRIC',
     transitPreferences: { routingPreference: pref },
     ...(futuro ? (quando.arriva ? { arrivalTime: t.toISOString() } : { departureTime: t.toISOString() }) : {}),
@@ -147,7 +149,10 @@ export async function soluzioniMezzi(chiave: string, da: Punto, a: Punto, quando
   ]);
   // con "arriva entro" non si scarta niente per l'ora di partenza
   const rif = quando.arriva ? new Date(0) : futuro ? t : new Date(Date.now() - 5 * 60000);
-  const out = ordina([...(x.routes ?? []), ...(y.routes ?? [])].map((r) => soluzioneDaGoogle(r, rif)).filter((s): s is Soluzione => !!s)).slice(0, 6);
+  const tutte = ordina([...(x.routes ?? []), ...(y.routes ?? [])].map((r) => soluzioneDaGoogle(r, rif)).filter((s): s is Soluzione => !!s));
+  // un primo tratto a piedi lunghissimo vuol dire partenza sbagliata o soluzione assurda: si tiene solo se non c'è altro
+  const sensate = tutte.filter((s) => !(s.passi[0]?.tipo === 'piedi' && s.passi[0].minuti > 25));
+  const out = (sensate.length ? sensate : tutte).slice(0, 6);
   await memorizza(kk, out);
   return out;
 }

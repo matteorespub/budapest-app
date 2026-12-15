@@ -1,7 +1,8 @@
 // Destinazioni conosciute dall'app senza servizi esterni. Dati stabili (coordinate, fuso, valuta, aeroporti).
 // Altre città arriveranno con Google Places; per ora l'app dice chiaramente che non le conosce.
 
-export interface Aeroporto { codice: string; nome: string; lat: number; lng: number }
+/** indirizzo: per i percorsi con i mezzi si parte dal terminal, non dal centro della pista (le coordinate dell'aeroporto stanno dentro il recinto) */
+export interface Aeroporto { codice: string; nome: string; lat: number; lng: number; indirizzo?: string }
 export interface Destinazione {
   id: string; nome: string; paese: string; lat: number; lng: number; fuso: string; valuta: 'HUF' | 'EUR' | 'CZK' | 'PLN' | 'GBP' | 'CHF' | 'DKK';
   aeroporti: Aeroporto[];
@@ -28,7 +29,7 @@ export function localeDi(d: { id?: string } | null | undefined): Locale {
 
 export const DESTINAZIONI: Destinazione[] = [
   { id: 'budapest', nome: 'Budapest', paese: 'Ungheria', lat: 47.4979, lng: 19.0402, fuso: 'Europe/Budapest', valuta: 'HUF',
-    aeroporti: [{ codice: 'BUD', nome: 'Aeroporto Ferenc Liszt', lat: 47.4369, lng: 19.2556 }] },
+    aeroporti: [{ codice: 'BUD', nome: 'Aeroporto Ferenc Liszt', lat: 47.4369, lng: 19.2556, indirizzo: 'Budapest Liszt Ferenc International Airport Terminal 2, Budapest' }] },
   { id: 'vienna', nome: 'Vienna', paese: 'Austria', lat: 48.2082, lng: 16.3738, fuso: 'Europe/Vienna', valuta: 'EUR',
     aeroporti: [{ codice: 'VIE', nome: 'Aeroporto di Vienna-Schwechat', lat: 48.1103, lng: 16.5697 }] },
   { id: 'praga', nome: 'Praga', paese: 'Repubblica Ceca', lat: 50.0755, lng: 14.4378, fuso: 'Europe/Prague', valuta: 'CZK',

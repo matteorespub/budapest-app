@@ -30,6 +30,21 @@ Google Routes in modo `TRANSIT`, con le alternative (`computeAlternativeRoutes`)
   - in Adesso, dalla mappa del tratto, con "Tutte le corse dei mezzi".
 - Prove: `npm test` (`mezzi.test.ts`) e `node e2e/mezzi.mjs` (Routes simulato).
 
+## Mezzi affidabili (15 dic, dopo la prova di Matteo delle 11:05)
+
+- **135 minuti a piedi dall'aeroporto:** il punto dell'aeroporto BUD stava dentro il sedime, e Google faceva il giro della recinzione a piedi. Ora le richieste a Routes partono dall'indirizzo del Terminal 2 (`Aeroporto.indirizzo`, `puntoRoutes`). Le soluzioni con più di 25 minuti a piedi all'inizio vengono scartate, se ce ne sono altre. È la causa più probabile anche delle 20:45 di Chiarisci. Ora può comparire anche il 100E.
+- **Biglietti** (`motore/biglietti.ts`, con i test): una tabella scritta a mano dalle pagine BKK, controllate il 15 dic 2026. Per ogni soluzione dice quale biglietto serve, il prezzo in fiorini con l'euro accanto, come comprarlo (Pay&GO, BudapestGO) e i link ufficiali. Regole:
+  - 100E: biglietto da 2.500 Ft, oppure supplemento da 1.000 Ft per chi ha l'abbonamento;
+  - una linea sola, o solo metro: singolo da 500 Ft;
+  - con cambi: 30 minuti (600 Ft) o 90 minuti (850 Ft).
+  - Vale solo per Budapest.
+- **Corsa consigliata e avvisi** (`consigliata`, `avvisiSoluzione` in `motore/mezzi.ts`): calcoli deterministici.
+  - La corsa consigliata pesa l'arrivo, i cambi, la strada a piedi e i cambi stretti.
+  - Ogni corsa segnala i cambi con meno di 3 minuti di margine, le attese oltre 20 minuti, più di 15 minuti a piedi e le corse di notte.
+- **Controllo online** (`ai/mezzi.ts`, compito "cercatore", ricerca web con al massimo 3 usi): parte solo con un tocco. Cerca le linee che Google non mostra e lavori o scioperi in quella data, con fonte e data. All'AI vanno solo nomi di fermate, aeroporto e città: "Alloggio" diventa "zona della fermata X".
+- La scheda delle corse si carica solo quando si apre (`ui/mezzi-pigro.tsx`), così il primo avvio resta leggero.
+- **Non provato dal vero:** la ricerca web di Claude sui trasporti, e Routes con l'indirizzo del Terminal 2. Matteo deve riaprire le corse dal passo 3.
+
 ## Punti aperti
 
 - **Non provato dal vero:**

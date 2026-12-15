@@ -55,7 +55,7 @@ export function soluzioneDaGoogle(r: RouteMezziG, partenzaRichiesta: Date): Solu
 export function ordina(s: Soluzione[]): Soluzione[] {
   const visti = new Set<string>();
   return [...s].sort((a, b) => a.arriva.localeCompare(b.arriva) || a.minuti - b.minuti).filter((x) => {
-    const k = x.passi.map((p) => (p.tipo === 'mezzo' ? `${p.linea}@${p.parte}` : '')).join('|');
+    const k = x.passi.map((p) => (p.tipo === 'mezzo' ? `${p.linea}@${p.parte.slice(0, 16)}` : '')).join('|') + `>${x.arriva.slice(0, 16)}`;
     if (visti.has(k)) return false; visti.add(k); return true;
   });
 }
@@ -66,3 +66,43 @@ export function riassunto(s: Soluzione, ora: (iso: string) => string): string {
   return `${m.map((p, i) => `${i ? 'poi ' : ''}${NOME_VEICOLO[p.veicolo]} ${p.linea}${i === 0 ? ` alle ${ora(p.parte)}` : ''}`).join(', ')}; arrivo ${ora(s.arriva)}`;
 }
 export const NOME_VEICOLO: Record<Veicolo, string> = { bus: 'bus', tram: 'tram', metro: 'metro', treno: 'treno', filobus: 'filobus', nave: 'battello', altro: 'linea' };
+
+type Mezzo = Extract<Passo, { tipo: 'mezzo' }>;
+const minTra = (a: string, b: string) => Math.round((new Date(b).getTime() - new Date(a).getTime()) / 60000);
+
+/** I cambi di una soluzione: quanto tempo c'è tra un mezzo e il successivo, tolto il tratto a piedi. */
+export function cambiDi(s: Soluzione): { dove: string; margine: number; piedi: number }[] {
+  const out: { dove: string; margine: number; piedi: number }[] = [];
+  let prec: Mezzo | null = null, piedi = 0;
+  for (const p of s.passi) {
+    if (p.tipo === 'piedi') { piedi += p.minuti; continue; }
+    if (prec) out.push({ dove: prec.a, margine: minTra(prec.arriva, p.parte) - piedi, piedi });
+    prec = p; piedi = 0;
+  }
+  return out;
+}
+
+/** Avvisi da leggere prima di scegliere: cambi stretti, attese lunghe, tanta strada a piedi, corse di notte. */
+export function avvisiSoluzione(s: Soluzione, richiesta: Date, ora: (iso: string) => string): string[] {
+  const a: string[] = [];
+  const attesa = minTra(richiesta.toISOString(), s.parte);
+  if (attesa > 20) a.push(`Si parte alle ${ora(s.parte)}, ${attesa} minuti dopo l'ora indicata.`);
+  for (const c of cambiDi(s)) if (c.margine < 3) a.push(`Cambio stretto a ${c.dove}: ${Math.max(0, c.margine)} min di margine${c.piedi ? ` oltre ai ${c.piedi} a piedi` : ''}. Se il primo mezzo ritarda si perde la coincidenza: la corsa dopo arriva più tardi.`);
+  if (s.piedi > 15) a.push(`In tutto ${s.piedi} minuti a piedi: con le valigie pesano.`);
+  const h = Number(ora(s.arriva).slice(0, 2));
+  if (h >= 23 || h < 5) a.push('Corsa di notte: alcune linee non circolano o cambiano percorso. Controllate alla fermata.');
+  return a;
+}
+
+/** La soluzione consigliata: conta l'arrivo, ma un cambio, un cambio stretto e la strada a piedi pesano. */
+export function consigliata(lista: Soluzione[]): { indice: number; motivo: string } | null {
+  if (!lista.length) return null;
+  const voto = (s: Soluzione) => new Date(s.arriva).getTime() / 60000 + 8 * s.cambi + 0.5 * s.piedi + 15 * cambiDi(s).filter((c) => c.margine < 3).length;
+  let i = 0;
+  lista.forEach((s, k) => { if (voto(s) < voto(lista[i])) i = k; });
+  const s = lista[i], prima = lista.reduce((m, x) => (x.arriva < m.arriva ? x : m), lista[0]);
+  const motivo = s === prima ? (s.cambi === 0 ? 'arriva prima e senza cambi' : 'arriva prima')
+    : s.cambi < prima.cambi ? `${prima.cambi - s.cambi === 1 ? 'un cambio' : `${prima.cambi - s.cambi} cambi`} in meno, ${minTra(prima.arriva, s.arriva)} min più tardi`
+    : 'meno strada a piedi e cambi più comodi';
+  return { indice: i, motivo };
+}

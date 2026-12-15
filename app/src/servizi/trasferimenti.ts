@@ -1,15 +1,14 @@
 // Tempi veri aeroporto-alloggio con Google Routes (se c'è la chiave): mezzi pubblici con le linee, e auto per taxi e transfer.
 // Senza chiave restano le stime dichiarate di motore/catena.ts.
-import { chiama, ROUTES } from './google';
+import { chiama, ROUTES, puntoRoutes } from './google';
 import { percorsoDaGoogle, type RouteGoogle } from '../motore/servizi';
 
-type Punto = { lat: number; lng: number };
+type Punto = { lat: number; lng: number; indirizzo?: string };
 const campi = 'routes.duration,routes.distanceMeters,routes.legs.steps.travelMode,routes.legs.steps.transitDetails.transitLine.name,routes.legs.steps.transitDetails.transitLine.nameShort';
 
 export async function tempiGoogle(chiave: string, da: Punto, a: Punto, quando: Date): Promise<Record<string, { minuti: number; dettaglio: string }>> {
   const corpo = (modo: 'TRANSIT' | 'DRIVE') => ({
-    origin: { location: { latLng: { latitude: da.lat, longitude: da.lng } } },
-    destination: { location: { latLng: { latitude: a.lat, longitude: a.lng } } },
+    origin: puntoRoutes(da), destination: puntoRoutes(a),
     travelMode: modo, languageCode: 'it', units: 'METRIC',
     ...(quando.getTime() > Date.now() ? (modo === 'TRANSIT' ? { departureTime: quando.toISOString() } : {}) : {}),
   });

@@ -63,9 +63,14 @@ await p.goto(URL + '#/crea/3'); await p.reload({ waitUntil: 'networkidle' }); aw
 await p.click('button:has-text("Corse dei mezzi")'); await p.waitForSelector('.mz-sol', { timeout: 8000 }); await pausa(300);
 ok('due corse con linee e orari', (await p.locator('.mz-sol').count()) === 2 && (await testo()).includes('17:40 → 18:36'), (await p.locator('.mz').textContent()).slice(0, 300));
 ok('la prima è aperta con i passi', (await p.locator('.mz-passi li').count()) >= 4 && (await testo()).includes('scendete a Deák Ferenc tér'));
+ok('biglietto del 100E con prezzo in fiorini ed euro', await p.locator('.mz-sol.on .mz-big').textContent().then((x) => x.includes('Biglietto del bus 100E') && x.includes('2.500 Ft') && x.includes('€') && x.includes('BKK')));
 await foto('corse');
 await p.click('.mz-sol >> nth=1 >> .mz-testa'); await pausa(200);
 ok('si apre la seconda', (await p.locator('.mz-sol.on').count()) === 1 && (await p.locator('.mz-sol.on').textContent()).includes('200E'));
+ok('200E + M3 + tram: biglietto 90 minuti', (await p.locator('.mz-sol.on .mz-big').textContent()).includes('Biglietto 90 minuti'));
+await p.click('button:has-text("Controlla online")'); await p.waitForSelector('.mz-ver [role=status]', { timeout: 8000 });
+ok('verifica online con fonte', (await p.locator('.mz-ver').textContent()).includes('Controllo online') && (await p.locator('.mz-ver a').count()) >= 1);
+await foto('verifica');
 await p.click('.mz-sol >> nth=0 >> .mz-testa'); await pausa(200);
 await p.click('button:has-text("Scegli questa corsa")'); await pausa(600);
 const t = await testo();

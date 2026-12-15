@@ -15,7 +15,7 @@ import { catena, nomePosto } from '../motore/catena';
 import { scalo } from '../motore/aeroporti';
 import { controllaCatena, type Tratta } from '../motore/logistica';
 import { istante, oraIn, sposta, notti } from '../motore/date';
-import { SoluzioniMezzi } from '../ui/mezzi';
+import { SoluzioniMezzi } from '../ui/mezzi-pigro';
 import { distanzaKm } from '../motore/mappe';
 import { albaTramonto } from '../motore/tramonto';
 import { temaDa } from '../motore/tema';
@@ -598,7 +598,7 @@ function MappaPiena(p: { ctx: CtxPrepara; calc: Calcolo | null; piena: RigaS | '
       <Passi s={r} t={p.t} verso={verso} />
       <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse(true)}>Tutte le corse dei mezzi, con gli orari</button>
       <div class="u-did" style="margin-top:8px">{r.s.fonte === 'google' ? 'Percorso di Google.' : 'Tracciato in linea retta e tempo stimato: con la chiave di Google, percorso e linee vere.'}</div></div>
-    {corse && <Foglio etichetta="Corse dei mezzi" chiudi={() => setCorse(false)}><SoluzioniMezzi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} fuso={p.ctx.dest.fuso} quando={{ parti: istante(p.data, hm(Math.max(p.t, r.ora) % (24 * 60)), p.ctx.dest.fuso) }} /></Foglio>}</div>;
+    {corse && <Foglio etichetta="Corse dei mezzi" chiudi={() => setCorse(false)}><SoluzioniMezzi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} fuso={p.ctx.dest.fuso} quando={{ parti: istante(p.data, hm(Math.max(p.t, r.ora) % (24 * 60)), p.ctx.dest.fuso) }} citta={p.ctx.dest} imp={p.ctx.imp} /></Foglio>}</div>;
 }
 
 

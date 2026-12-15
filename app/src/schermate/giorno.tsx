@@ -9,7 +9,7 @@ import { oraIn } from '../motore/date';
 import { salvaPiano, salvaLuogo, memorizza, ricorda } from '../dati/db';
 import { percorsi as chiediPercorsi, chiavePercorso, ErroreGoogle } from '../servizi/google';
 import { istante } from '../motore/date';
-import { SoluzioniMezzi } from '../ui/mezzi';
+import { SoluzioniMezzi } from '../ui/mezzi-pigro';
 import { useTurno, VistaTurno, anteprimaPiano, annotaCriterio, contestoConsulente } from '../ui/turno';
 import { Top, Comp, Foglio, Conv, Firma, Foto, SchedaLuogo, I, toast, NOMI_TIPO, type CtxPrepara } from './prepara';
 
@@ -421,7 +421,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
       )}
       {foglio?.k === 'cambia' && <Foglio etichetta="Cosa cambia" chiudi={() => setFoglio(null)}><CosaCambia c={foglio.c} ctx={ctx} conferma={applica} annulla={() => setFoglio(null)} inCorso={salvando} /></Foglio>}
       {foglio?.k === 'conv' && <Foglio etichetta="Risposta del Consulente" chiudi={() => setFoglio(null)}><Conv q={foglio.q} r={foglio.r} chiudi={() => setFoglio(null)} azione={foglio.azione} /></Foglio>}
-      {foglio?.k === 'corse' && <Foglio etichetta="Corse dei mezzi" chiudi={() => setFoglio(null)}><SoluzioniMezzi chiave={ctx.imp.chiaveGoogle} da={foglio.da} a={foglio.a} daNome={foglio.daNome} aNome={foglio.aNome} fuso={ctx.dest.fuso} quando={{ parti: istante(p.data, hm(foglio.ora), ctx.dest.fuso) }} /></Foglio>}
+      {foglio?.k === 'corse' && <Foglio etichetta="Corse dei mezzi" chiudi={() => setFoglio(null)}><SoluzioniMezzi chiave={ctx.imp.chiaveGoogle} da={foglio.da} a={foglio.a} daNome={foglio.daNome} aNome={foglio.aNome} fuso={ctx.dest.fuso} quando={{ parti: istante(p.data, hm(foglio.ora), ctx.dest.fuso) }} citta={ctx.dest} imp={ctx.imp} /></Foglio>}
       {convT && <Foglio etichetta="Conversazione con il Consulente" chiudi={() => setConvT(false)}><VistaTurno ruolo="consulente" t={tc} anteprima={(ops, q) => anteprimaPiano(ctx, ops, q, g.data)} onCriterio={(c) => annotaCriterio(ctx, c)} /></Foglio>}
     </>
   );

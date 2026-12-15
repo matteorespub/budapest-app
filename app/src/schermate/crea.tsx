@@ -18,7 +18,7 @@ import { verificaChiave, pulisciChiave } from '../ai/chiave';
 import { ErroreAI } from '../ai/claude';
 import { trovaAlloggio, type Posizione } from '../servizi/posizione';
 import { tempiGoogle } from '../servizi/trasferimenti';
-import { SoluzioniMezzi } from '../ui/mezzi';
+import { SoluzioniMezzi } from '../ui/mezzi-pigro';
 import { riassunto, type Soluzione } from '../motore/mezzi';
 import { MARGINE } from '../motore/logistica';
 import { Mappa } from '../ui/mappa';
@@ -601,7 +601,7 @@ function Passo3(p: PP) {
           ? { parti: voloAndata ? new Date(new Date(voloAndata.arrivo).getTime() + MARGINE.uscitaDopoAtterraggio * 60000) : istante(v.dal, '18:00', dest.fuso) }
           : { arriva: voloRitorno ? new Date(new Date(voloRitorno.partenza).getTime() - MARGINE.arrivoInAeroporto * 60000) : istante(v.al, '10:00', dest.fuso) };
         return <FoglioBase chiudi={() => setCorse(null)} etichetta={andata ? "Mezzi dall'aeroporto all'alloggio" : "Mezzi dall'alloggio all'aeroporto"}>
-          <SoluzioniMezzi chiave={p.imp.chiaveGoogle} da={andata ? aer : casa} a={andata ? casa : aer} daNome={andata ? aer.nome : 'Alloggio'} aNome={andata ? 'Alloggio' : aer.nome} fuso={dest.fuso} quando={quando}
+          <SoluzioniMezzi chiave={p.imp.chiaveGoogle} da={andata ? aer : casa} a={andata ? casa : aer} daNome={andata ? aer.nome : 'Alloggio'} aNome={andata ? 'Alloggio' : aer.nome} fuso={dest.fuso} quando={quando} citta={dest} imp={p.imp}
             scegli={{ testo: 'Scegli questa corsa', fn: (s) => scegliCorsa(corse, s) }} />
         </FoglioBase>;
       })()}

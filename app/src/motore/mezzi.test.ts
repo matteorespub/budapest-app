@@ -32,3 +32,21 @@ describe('soluzioni con i mezzi', () => {
     expect(riassunto(s, (iso) => iso.slice(11, 16))).toBe('bus 100E alle 16:42, poi metro M2; arrivo 17:36');
   });
 });
+
+import { avvisiSoluzione, consigliata, cambiDi } from './mezzi';
+describe('affidabilità delle corse', () => {
+  const mz = (linea: string, a: string, parte: string, arriva: string) => ({ tipo: 'mezzo' as const, veicolo: 'bus' as const, linea, da: 'X', a, parte: `2026-12-15T${parte}:00Z`, arriva: `2026-12-15T${arriva}:00Z` });
+  const ora = (iso: string) => iso.slice(11, 16);
+  const diretta = { parte: '2026-12-15T16:40:00Z', arriva: '2026-12-15T17:30:00Z', minuti: 50, cambi: 0, piedi: 6, passi: [mz('100E', 'Deák', '16:43', '17:25')] };
+  const stretta = { parte: '2026-12-15T16:40:00Z', arriva: '2026-12-15T17:22:00Z', minuti: 42, cambi: 1, piedi: 8, passi: [mz('200E', 'Kőbánya', '16:42', '17:00'), { tipo: 'piedi' as const, minuti: 3, metri: 200 }, mz('M3', 'Corvin', '17:04', '17:18')] };
+  it('trova il cambio stretto', () => {
+    expect(cambiDi(stretta)).toEqual([{ dove: 'Kőbánya', margine: 1, piedi: 3 }]);
+    expect(avvisiSoluzione(stretta, new Date('2026-12-15T16:40:00Z'), ora).join(' ')).toContain('Cambio stretto a Kőbánya');
+  });
+  it('avvisa di attesa lunga', () => {
+    expect(avvisiSoluzione(diretta, new Date('2026-12-15T16:00:00Z'), ora)[0]).toContain('40 minuti dopo');
+  });
+  it('consiglia la diretta anche se arriva 8 minuti dopo una con cambio stretto', () => {
+    expect(consigliata([stretta, diretta])).toEqual({ indice: 1, motivo: 'un cambio in meno, 8 min più tardi' });
+  });
+});
