@@ -51,4 +51,19 @@ I colori sono quelli della tavola 3, in `stile.css`: `--bg --card --sf2 --tx --m
 4. Togliete emoji, iniziali in gradiente, sfondi colorati degli assistenti e il testo che spiega l'app.
 5. Cancellate le regole CSS locali rimaste senza uso.
 
-Migrate: Cerca, Adesso (`giornata.tsx`, sotto `.gd.ad`), Prepara (`prepara.tsx`, `giorno.tsx`: i fogli locali e la barra del Consulente richiamano `Foglio` e `BarraAssistente`; le foto mancanti mostrano l'icona del luogo, mai iniziali). Da migrare: Crea, Avvisi, Strumenti, Impostazioni (le loro regole restano in `giornata.css` sotto `.gd`). Il conflitto `.meteo` è risolto: in `stile.css` la classe si chiama `.meteo-ore`.
+## Stato della migrazione (15 dicembre, design3)
+| Area | File | Stato |
+|---|---|---|
+| Cerca | `cerca.tsx`, `cerca.css` | migrata (design1) |
+| Adesso durante il viaggio | `giornata.tsx` (`.gd.ad`) | migrata (design2) |
+| Prepara e giorno | `prepara.tsx`, `giorno.tsx` | migrata (design2) |
+| Benvenuto, Home prima della partenza | `home.tsx`, `crea.css` | migrata: `Testata` con lo stato ("si parte tra…"), cartolina con foto vera (città senza foto: foto generica del benvenuto), riepilogo in una riga, `RigaLuogo` per il primo passo e "Il viaggio completo". Niente tasto del tema |
+| Creare il viaggio | `crea.tsx`, `crea.css` | migrata: `Testata` con la domanda del passo e "passo N di 5", `Piede` con un tasto primario, `Foglio` del sistema (con la classe `sheet` per le prove), prenotazioni come righe, Consulente con `Firma` |
+| Strumenti | `strumenti.tsx`, `strumenti.css` | migrata: lista di righe (titolo, valore, chevron); ogni pagina ha la riga di scopo. Valuta e sicurezza dipendono dalla destinazione |
+| Impostazioni | `impostazioni.tsx` | migrata: gruppi stile iOS (Assistente AI e spesa, Servizi, Telefoni, Aspetto, Privacy e diario, Info); tabella dei modelli e flussi dei dati in "dettagli" richiudibili; crediti delle foto in Info |
+| Avvisi | `avvisi.tsx`, `avvisi.css` | testata e tasti del sistema; il corpo (schede degli avvisi, proposte) usa ancora le sue classi `.sv`: da rifinire |
+| Unisciti | `insieme.tsx` | migrata (testata, piede) |
+
+CSS: le regole usate solo da Strumenti, Impostazioni, Avvisi e Telefoni sono passate da `giornata.css` a `strumenti.css`. La radice di queste pagine è `.gd.st`: sotto `.st` i vecchi nomi (`.db`, `.avv`, `.grp`, `.sec`) prendono l'aspetto del sistema. In `giornata.css` resta la base `.gd` (usata anche da Adesso).
+Attenzione ai nomi: una classe di schermata `.sec` si scontrava con il tasto secondario `.u-tasto.sec`; ora le sezioni sono `div.sec`. I segnaposti della mappa (`.mk`) centrano il numero da soli, anche dentro schermate che azzerano i tasti.
+Fuori da Budapest: `sicurezzaDi(dest)` e `NOME_VALUTA` in `motore/destinazioni.ts` (112, frase per il taxi nella lingua del posto, ambasciata nella città giusta; città non nota: "da verificare" con un link di ricerca). Le simulazioni del Consulente leggono la città dal messaggio e non usano il catalogo di Budapest altrove.

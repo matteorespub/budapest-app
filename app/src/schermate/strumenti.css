@@ -97,7 +97,7 @@
 .st div.sec { margin: var(--s8) 0 var(--s3) }
 .st div.sec h3 { font: var(--f-t2); letter-spacing: -.015em }
 .st div.sec span { font: var(--f-sec) }
-.st .lbl { font: var(--f-did); text-transform: none; letter-spacing: 0 }
+.gd.st .lbl { font: var(--f-did); text-transform: none; letter-spacing: 0 }
 .st .qk button, .st .qk a { border: 0; background: var(--card); font: var(--f-sec); font-weight: 600 }
 .st .qk .on { background: var(--tx); color: var(--bg) }
 /* gruppi stile iOS: titolo piccolo sopra, righe da 52 px, separatori sottili */
