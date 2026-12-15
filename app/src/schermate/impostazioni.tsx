@@ -1,6 +1,10 @@
 // Impostazioni (nessun prototipo: stile 3 e linguaggio di giornata/prepara). Le voci di prima, in ordine:
 // assistenti e spesa, servizi, aspetto, cosa esce dal telefono, preferenze imparate, viaggio, app, versione in fondo.
 import './giornata.css';
+import './strumenti.css';
+import { Testata } from '../ui/sistema';
+import { Icone } from '../ui/icone';
+import { DESTINAZIONI } from '../motore/destinazioni';
 import { useEffect, useState } from 'preact/hooks';
 import { LIVELLI, sceltaPer, nomeBreve, type Livello } from '../motore/modelli';
 import { totaleDelMese, totaleDelGiorno, giornoDi, dollari, EURO_PER_DOLLARO, costoTipicoEuro, circaEuro, type VoceSpesa } from '../motore/spesa';
@@ -26,7 +30,8 @@ function Seg<T extends string>(p: { valore: T; opzioni: { id: T; nome: string }[
   return <div class="seg2" role="group" aria-label={p.etichetta}>{p.opzioni.map((o) => <button type="button" aria-pressed={o.id === p.valore} onClick={() => p.onScegli(o.id)}>{o.nome}</button>)}</div>;
 }
 const COSTI: [Compito, string][] = [['proponi', 'Costruire l\'itinerario (Proponi)'], ['consulente', 'Chiarisci, Rivedi, schede dei luoghi'], ['cercatore', 'Una ricerca in Cerca'], ['guida', 'Un racconto della Guida'], ['sentinella', 'Proposte su un avviso'], ['sistema', 'Leggere una prenotazione']];
-const Sez = (p: { t: string; children: ComponentChildren; nota?: string }) => <><div class="sec"><h3>{p.t}</h3>{p.nota && <span>{p.nota}</span>}</div>{p.children}</>;
+/** Un gruppo stile iOS: titolo piccolo sopra, righe dentro un solo riquadro. */
+const Sez = (p: { t: string; children: ComponentChildren; nota?: string }) => <section aria-label={p.t}><h2 class="gtit">{p.t}{p.nota && <span> · {p.nota}</span>}</h2>{p.children}</section>;
 
 const TESTO_ESITO: Record<EsitoChiave, [string, string]> = {
   verificata: ['ok', 'Chiave verificata'],
@@ -134,18 +139,16 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
   const tot = totaleDelMese(spese, mese);
   const quota = Math.min(1, tot.dollari / imp.tettoMeseDollari);
   const oggiDollari = totaleDelGiorno(spese, giornoDi(new Date()));
-  const oggi = albaTramonto(new Date(), BUDAPEST);
+  const dest = DESTINAZIONI.find((d) => d.id === p.dati.viaggio?.destinazione) ?? null;
+  const oggi = albaTramonto(new Date(), dest ?? BUDAPEST);
   const sim = simulatoAttivo(imp);
   const bloccato = !imp.chiave;
   const liv = LIVELLI.find((l) => l.id === imp.livello)!;
 
-  return <div class="gd">
-    <div class="top">
-      <button class="ib" aria-label="Indietro" onClick={() => { location.hash = p.indietro ?? '#/adesso'; }}><GI.back /></button>
-      <div class="tt"><h1>Impostazioni</h1><div class="sub">Assistenti, servizi, dati</div></div>
-    </div>
+  return <div class="gd st">
+    <Testata titolo="Impostazioni" sotto="Assistente, servizi, telefoni e privacy" indietro={() => { location.hash = p.indietro ?? '#/adesso'; }} />
     <div class="pg">
-      <Sez t="Assistenti AI" nota={sim ? 'simulato, gratis' : 'Claude vero, a pagamento'}>
+      <Sez t="Assistente AI e spesa" nota={sim ? 'simulato, gratis' : 'Claude vero, a pagamento'}>
         <div class="grp" style="margin-top:0">
           <ChiaveClaude imp={imp} salva={salva} />
           <label class="ri interruttore">
@@ -165,15 +168,11 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
             <b style="display:block;font-size:15px;font-weight:600">Livello</b>
             <div class="seg2" role="radiogroup" aria-label="Livello dell'AI">{LIVELLI.map((l) => <button type="button" role="radio" aria-checked={imp.livello === l.id} aria-pressed={imp.livello === l.id} onClick={() => salva((i) => ({ ...i, livello: l.id as Livello }))}>{l.nome}</button>)}</div>
             <p class="dnota" style="margin-top:8px">{liv.testo}</p>
-            <div style="display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:13px;margin-top:8px">
+            <details class="dett"><summary>Modelli usati</summary>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:2px 12px;font:var(--f-sec)">
               {([['proponi', 'Costruire l\'itinerario'], ['consulente', 'Consulente'], ['guida', 'Guida'], ['cercatore', 'Cercatore'], ['sentinella', 'Sentinella'], ['sistema', 'Letture e smistamento']] as const).map(([c, n]) => <><span class="mu">{n}</span><b>{nomeBreve(sceltaPer(c, imp.livello).modello)}</b></>)}
-            </div>
+            </div></details>
           </div>
-        </div>
-      </Sez>
-
-      <Sez t="Spesa" nota="calcolata sui token">
-        <div class="grp" style="margin-top:0">
           <div class="blk">
             <div style="display:flex;justify-content:space-between;align-items:baseline"><b class="num" style="font-size:22px;letter-spacing:-.02em">{tot.dollari > 0 && tot.dollari < 0.01 ? 'meno di 0,01 $' : dollari(tot.dollari)}</b><span class="mu" style="font-size:13px">del mese, su un tetto di {dollari(imp.tettoMeseDollari)}</span></div>
             <div class={`bar2 ${quota >= 0.8 ? 'alto' : ''}`} role="meter" aria-valuemin={0} aria-valuemax={imp.tettoMeseDollari} aria-valuenow={tot.dollari} aria-label="Spesa del mese"><i style={{ width: `${Math.max(quota * 100, tot.dollari > 0 ? 2 : 0)}%` }} /></div>
@@ -191,28 +190,25 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
         <div class="grp" style="margin-top:0">
           <ChiaveGoogle imp={imp} salva={salva} />
           <Servizio imp={imp} salva={salva} />
+          {p.dati.viaggio && <a class="ri" href="#/adesso/avvisi/impostazioni"><span class="c"><b>Avvisi della Sentinella</b><small>Cosa controlla, notifiche, storico</small></span><Icone.avanti /></a>}
         </div>
       </Sez>
 
-      <Sez t="Telefoni collegati" nota="un viaggio, due telefoni">
+      <Sez t="Telefoni">
         <div class="grp" style="margin-top:0"><TelefoniCollegati imp={imp} dati={p.dati} /></div>
       </Sez>
-
-      {p.dati.viaggio && <Sez t="Avvisi" nota="Sentinella">
-        <div class="grp" style="margin-top:0"><a class="ri" href="#/adesso/avvisi/impostazioni"><span class="c"><b>Cosa controlla e quando vi avvisa</b><small>meteo, aperture, mezzi, voli; notifiche e notifica di prova</small></span><span class="v">›</span></a>
-          <a class="ri" href="#/adesso/avvisi"><span class="c"><b>Avvisi e storico</b><small>le decisioni prese, con "Ripensaci"</small></span><span class="v">›</span></a></div>
-      </Sez>}
 
       <Sez t="Aspetto">
         <div class="grp" style="margin-top:0"><div class="blk">
           <b style="display:block;font-size:15px;font-weight:600">Tema</b>
           <Seg etichetta="Tema" valore={imp.tema} opzioni={[{ id: 'auto', nome: 'Automatico' }, { id: 'chiaro', nome: 'Chiaro' }, { id: 'notte', nome: 'Notte' }] as { id: SceltaTema; nome: string }[]} onScegli={(v) => salva((i) => ({ ...i, tema: v }))} />
-          <p class="dnota" style="margin-top:8px">Automatico: notte dal tramonto all'alba.{oggi && <> Oggi a Budapest il sole tramonta alle <b class="num">{oraLocale(oggi.tramonto, 'Europe/Budapest')}</b>.</>}</p>
+          <p class="dnota" style="margin-top:8px">Automatico: notte dal tramonto all'alba.{oggi && <> Oggi a {dest?.nome ?? 'Budapest'} il sole tramonta alle <b class="num">{oraLocale(oggi.tramonto, dest?.fuso ?? 'Europe/Budapest')}</b>.</>}</p>
         </div></div>
       </Sez>
 
-      <Sez t="Cosa esce dal telefono">
+      <Sez t="Privacy e diario">
         <div class="grp" style="margin-top:0">
+          <div class="blk"><details class="dett"><summary>Cosa esce dal telefono, e verso chi</summary>
           {[
             ['Claude (Anthropic)', 'piano, luoghi, domande', 'La zona dell\'alloggio solo se serve, mai l\'indirizzo. Con Claude simulato non parte nulla.'],
             ['Google', 'posizioni di luoghi e tappe', 'Solo con la vostra chiave: per orari, foto e percorsi.'],
@@ -221,17 +217,11 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
             ['BCE (Frankfurter)', 'nulla di vostro', 'Solo la richiesta del cambio, quando toccate "Aggiorna".'],
             ['Servizio in rete', 'copia cifrata del viaggio', 'Solo se attivo. La chiave di cifratura resta sui telefoni. Per gli avvisi: città, orari dei trasferimenti, voli, luoghi del giorno.'],
           ].map(([a, b, c]) => <div class="flusso"><b>{a}</b><span class="a">{b}</span><small>{c}</small></div>)}
-          <div class="flusso" style="background:var(--okBg)"><b>Mai, a nessuno</b><span class="a" style="color:var(--ok)">restano qui</span><small>Chiavi, codici di prenotazione, documenti e carte d'imbarco, nomi completi, indirizzo esatto.</small></div>
+          <div class="flusso"><b>Mai, a nessuno</b><span class="a" style="color:var(--ok)">restano qui</span><small>Chiavi, codici di prenotazione, documenti e carte d'imbarco, nomi completi, indirizzo esatto.</small></div>
+          </details></div>
+          {prefs.length > 0 && <a class="ri" href="#/prepara/capito"><span class="c"><b>Preferenze imparate</b><small>{prefs.slice(0, 3).map((x) => x.titolo).join(', ')}{prefs.length > 3 ? '…' : ''}</small></span><Icone.avanti /></a>}
+          <DiarioUso imp={imp} salva={salva} />
         </div>
-      </Sez>
-
-      {prefs.length > 0 && <Sez t="Preferenze imparate" nota="da Chiarisci">
-        <div class="grp" style="margin-top:0">{prefs.map((x) => <div class="ri"><span class="c"><b>{x.titolo}</b><small>{x.sotto}</small></span></div>)}
-          <a class="ri" href="#/prepara/capito"><span class="c"><b>Modificale in Prepara</b><small>ogni risposta si riapre e mostra cosa cambia</small></span><span class="v">›</span></a></div>
-      </Sez>}
-
-      <Sez t="Diario d'uso" nota="solo su questo telefono">
-        <div class="grp" style="margin-top:0"><DiarioUso imp={imp} salva={salva} /></div>
       </Sez>
 
       {p.dati.viaggio && <Sez t="Viaggio">
@@ -244,11 +234,15 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
         </div></div>
       </Sez>}
 
-      <Sez t="App sul telefono">
-        <div class="grp" style="margin-top:0"><div class="blk"><InstallaRiga i={p.installa} /></div></div>
+      <Sez t="Info">
+        <div class="grp" style="margin-top:0">
+          <div class="blk"><InstallaRiga i={p.installa} /></div>
+          <div class="blk"><details class="dett"><summary>Crediti delle foto</summary>
+            <p class="dnota" style="margin-top:0">Benvenuto: aussiegall, CC BY 2.0. Ponte delle Catene: Wilfredo Rodríguez, CC0. Luoghi: autori indicati su Wikimedia Commons. Mappe: OpenFreeMap, © OpenStreetMap.</p></details></div>
+        </div>
       </Sez>
 
-      <p class="ver">Viaggio · fette 0-7, anteprima · versione {__VERSIONE__} UTC</p>
+      <p class="ver">Viaggio · versione {__VERSIONE__} UTC</p>
     </div>
   </div>;
 }

@@ -14,9 +14,13 @@ const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${St
 
 // ---------- scheda di un luogo ----------
 
+/** La città del viaggio, scritta nel messaggio ("Città: Lisbona."). Il catalogo simulato conosce solo Budapest. */
+const cittaDi = (testo: string) => testo.match(/Città: ([^.\n]+)/)?.[1]?.trim() ?? 'Budapest';
+const aBudapest = (testo: string) => /^budapest$/i.test(cittaDi(testo));
+
 registraSimulazione('consulente.scheda', (r) => {
   const d = r.dati as { nome: string; daGoogle: boolean };
-  const c = cercaNelCatalogo(d.nome, 1)[0];
+  const c = aBudapest(r.testo) ? cercaNelCatalogo(d.nome, 1)[0] : undefined;
   if (!c) return { trovato: false, nome: d.nome, lat: null, lng: null, tipo: 'altro', durata: 60, all_aperto: false, prenotare: false, zona: null, nota: 'Non sono sicuro di quale luogo si tratti: provate con il nome completo o un link di Google Maps.' };
   return { trovato: true, nome: c.nome, lat: d.daGoogle ? null : c.lat, lng: d.daGoogle ? null : c.lng, tipo: c.tipo, durata: c.durata, all_aperto: c.allAperto, prenotare: c.prenotare, zona: c.zona, nota: c.nota };
 });
@@ -39,6 +43,13 @@ const ore = (o: { giorno: number; apre: number; chiude: number }[]) => o.map((x)
 registraSimulazione('consulente.capisci', (r) => {
   const { testo, parco } = r.dati as { testo: string; parco: string[] };
   const t = testo.toLowerCase().trim();
+  const citta = cittaDi(r.testo);
+  // fuori da Budapest le risposte registrate non hanno posti: niente terme di Budapest a Lisbona
+  if (!aBudapest(r.testo)) {
+    return t.split(/\s+/).length >= 3
+      ? { genere: 'idea', risposta: `Non è un luogo preciso: l'ho messo tra le idee da chiarire per ${citta}. Ne parliamo nelle domande.`, risultati: [] }
+      : { genere: 'nessuno', risposta: `Con le risposte registrate conosco solo posti di Budapest: «${testo}» a ${citta} lo cerco sul web quando usate Claude vero. Intanto potete incollare il link di Google Maps.`, risultati: [] };
+  }
   const web = SOLO_WEB.find((x) => x.chiavi.some((k) => t.includes(k)));
   if (web) {
     return { genere: 'luogo', risposta: `«${testo}» non è tra i posti più noti: l'ho cercato sul web e ho trovato ${web.risultati.length} posti con questo nome. Scegliete quello giusto, poi controllate la posizione sulla mappa.`,
@@ -62,7 +73,7 @@ registraSimulazione('consulente.capisci', (r) => {
     return { genere: 'luogo', risposta: lista.length === 1 ? `Trovato: ${lista[0].nome}, ${lista[0].zona}. Controllate la posizione sulla mappa e aggiungetelo.` : `Con «${testo}» trovo ${lista.length} posti diversi: scegliete quello giusto.`,
       risultati: lista.map((c) => comeRisultato(c, lista.length > 1 ? c.nota : null)) };
   }
-  return { genere: 'nessuno', risposta: `Ho cercato «${testo}» sul web e tra i posti che conosco, ma non trovo niente di sicuro a ${'Budapest'}. Provate con il nome completo, o incollate il link di Google Maps.`, risultati: [] };
+  return { genere: 'nessuno', risposta: `Ho cercato «${testo}» sul web e tra i posti che conosco, ma non trovo niente di sicuro a ${citta}. Provate con il nome completo, o incollate il link di Google Maps.`, risultati: [] };
 });
 
 // ---------- Chiarisci ----------
@@ -173,14 +184,14 @@ registraSimulazione('consulente.proponi', (r) => {
   const nuovi_luoghi: { id: string; nome: string; lat: number; lng: number; tipo: TipoLuogo; zona: string | null; durata: number; nota: string; fonte_url: string | null }[] = [];
   if (sere) {
     const locali: { id: string; durata: number }[] = L.filter((l) => serali(l)).map((l) => ({ id: l.id, durata: l.durata }));
-    if (notte && !locali.length && cercaSere) {
+    if (notte && !locali.length && cercaSere && aBudapest(r.testo)) {
       for (const c of CATALOGO.filter((x) => x.sera && x.tipo === 'locale' && !/new york/i.test(x.nome)).slice(0, 2)) {
         nuovi_luoghi.push({ id: `web-${c.id.replace('cat-', '')}`, nome: c.nome, lat: c.lat, lng: c.lng, tipo: c.tipo, zona: c.zona, durata: c.durata, nota: c.nota, fonte_url: 'https://www.budapestinfo.hu/' });
         locali.push({ id: `web-${c.id.replace('cat-', '')}`, durata: c.durata });
       }
       if (nuovi_luoghi.length) note.push(`Nel parco non c'erano locali per la sera: ho cercato e propongo ${nuovi_luoghi.map((x) => x.nome).join(' e ')}, a pochi minuti dall'alloggio.`);
     }
-    const passeggiate = notte ? ['Passeggiata sul Danubio illuminato'] : /mercatini/.test(R) ? ['Mercatino di Natale con vin brulé', 'Passeggiata sul Danubio illuminato'] : ['Passeggiata sul Danubio illuminato'];
+    const passeggiate = !aBudapest(r.testo) ? ['Passeggiata serale in centro'] : notte ? ['Passeggiata sul Danubio illuminato'] : /mercatini/.test(R) ? ['Mercatino di Natale con vin brulé', 'Passeggiata sul Danubio illuminato'] : ['Passeggiata sul Danubio illuminato'];
     let k = 0;
     giorniPieni.forEach((d, i) => {
       if (notte && locali[k] && i % 2 === 0) { voci.get(d)!.push({ luogo_id: locali[k].id, testo: null, durata: locali[k].durata, ora_fissa: null, sera: true }); k++; }

@@ -7,6 +7,8 @@ import qrcode from 'qrcode-generator';
 import { GI } from './giornata';
 import { useCtx, toast } from './prepara';
 import { IC } from './crea';
+import { Testata, Piede } from '../ui/sistema';
+import './strumenti.css';
 import { DESTINAZIONI } from '../motore/destinazioni';
 import { cosaCambia, hm } from '../motore/piano';
 import { fa, risolvi } from '../motore/condiviso';
@@ -145,20 +147,14 @@ export function Unisciti(p: { dati: Dati; imp: Imp }) {
   }
   const data = (d?: string) => (d ? new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) : '');
   return (
-    <div class="nv">
-      <div class="ntop" style="border:0">
-        <a class="ib" href={p.dati.viaggio && fase === 'fatto' ? '#/adesso' : '#/adesso'} aria-label="Indietro"><IC.back /></a>
-        <div class="tt"><div class="sub">Unisciti a un viaggio</div></div>
-      </div>
+    <div class="nv crea">
+      <Testata titolo={fase === 'fatto' && esito ? `Siete nel viaggio di ${esito.da}` : 'Unisciti a un viaggio'} sotto={fase === 'fatto' ? 'Due telefoni, lo stesso viaggio' : "Inquadrate il codice dell'altro telefono"} indietro="#/adesso" />
       <div class="pg">
         {fase === 'fatto' && esito ? <>
-          <h1 class="h1x">Vi siete uniti al viaggio di {esito.da}</h1>
-          <div class="lead">{esito.dest}{esito.dal ? `, dal ${data(esito.dal)} al ${data(esito.al)}` : ''}. Da adesso i due telefoni vedono lo stesso viaggio: un cambio fatto su uno arriva sull'altro in pochi secondi.</div>
+          <div class="lead">{esito.dest}{esito.dal ? `, dal ${data(esito.dal)} al ${data(esito.al)}` : ''}. Un cambio fatto su un telefono arriva sull'altro in pochi secondi.</div>
           <div class="avv info"><span class="ic"><IC.lock /></span><span><b>Restano su questo telefono</b>Chiavi di Claude e Google, tema, posizione e stato di Adesso non arrivano dall'altro telefono e non ci vanno.</span></div>
-          <div style="height:110px" />
         </> : <>
-          <h1 class="h1x">Inquadrate il codice dell'altro telefono</h1>
-          <div class="lead">Sul telefono che ha già il viaggio aprite Impostazioni › Telefoni collegati: compare un codice QR. Inquadratelo qui, oppure incollate il link che vi ha mandato.</div>
+          <div class="lead">Sull'altro telefono: Impostazioni › Telefoni › codice QR.</div>
           {!statoRete(p.imp.servizioUrl).attivo && fase === 'scegli' && <p class="nnota" style="margin-top:10px">Non serve configurare nulla qui: l'indirizzo del servizio è dentro il codice.</p>}
           {fase === 'camera' && <Camera letto={letto} errore={(m) => { setErr(m); setFase('scegli'); }} />}
           {fase === 'incolla' && <div style="margin-top:14px">
@@ -169,15 +165,14 @@ export function Unisciti(p: { dati: Dati; imp: Imp }) {
           {fase === 'scarico' && <div class="avv info" style="margin-top:14px" role="status"><span class="ic"><IC.info /></span><span><b>Scarico il viaggio…</b>Lo decifro su questo telefono.</span></div>}
           {fase === 'scegli' && <div class="qr-box" aria-hidden="true"><span /><span /><span /><span /></div>}
           {err && <div class="avv" role="alert" style="margin-top:14px"><span class="ic"><IC.warn /></span><span>{err}</span></div>}
-          <div style="height:160px" />
         </>}
-      </div>
-      <div class="cta">
+      <Piede>
         {fase === 'fatto' && <a class="nb tx full" href="#/adesso">Apri il viaggio</a>}
         {fase === 'scegli' && <><button class="nb tx full" onClick={() => { setErr(null); setFase('camera'); }}>Inquadra il codice</button><button class="nb ln full" style="margin-top:8px" onClick={() => setFase('incolla')}>Incolla il link</button></>}
         {fase === 'camera' && <button class="nb ln full" onClick={() => setFase('incolla')}>Incolla il link invece</button>}
         {fase === 'incolla' && <><button class="nb tx full" disabled={!testo.trim()} onClick={() => letto(testo)}>Continua</button><button class="nb ln full" style="margin-top:8px" onClick={() => setFase('scegli')}>Indietro</button></>}
         {(fase === 'conferma' || fase === 'scarico') && <><button class="nb tx full" disabled={fase === 'scarico'} onClick={unisciti}>{fase === 'scarico' ? 'Un momento…' : 'Unisciti al viaggio'}</button><button class="nb ln full" style="margin-top:8px" onClick={() => { setC(null); setFase('scegli'); }}>Annulla</button></>}
+      </Piede>
       </div>
     </div>
   );

@@ -2,6 +2,9 @@
 // Una schermata, un compito: indice a schede grandi, ogni strumento nella sua pagina (#/strumenti/<nome>).
 // Documenti, piano e sicurezza si leggono dal telefono: funzionano senza rete.
 import './giornata.css';
+import './strumenti.css';
+import { Testata, RigaLuogo, Vuoto } from '../ui/sistema';
+import { sicurezzaDi, NOME_VALUTA, type Destinazione } from '../motore/destinazioni';
 import { useEffect, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { useCtx, toast, type CtxPrepara } from './prepara';
@@ -29,11 +32,8 @@ const STRUMENTI = [
 ] as const;
 
 function Top(p: { titolo: string; sub: string; indietro?: string }) {
-  return <div class="top">
-    {p.indietro && <a class="ib" href={p.indietro} aria-label="Indietro"><GI.back /></a>}
-    <div class="tt"><h1>{p.titolo}</h1><div class="sub">{p.sub}</div></div>
-    <a class="ib" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
-  </div>;
+  return <Testata titolo={p.titolo} sotto={p.sub} indietro={p.indietro}
+    azione={p.indietro ? undefined : <a class="u-icona" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>} />;
 }
 
 export function Strumenti(p: { dati: Dati; imp: Impostazioni; salva: Salva; percorso: string }) {
@@ -41,22 +41,32 @@ export function Strumenti(p: { dati: Dati; imp: Impostazioni; salva: Salva; perc
   const sez = p.percorso.replace('#/strumenti', '').split('/').filter(Boolean)[0];
   const s = STRUMENTI.find((x) => x.id === sez);
   // senza viaggio funziona solo la valuta (non dipende dal viaggio)
-  if (!p.dati.viaggio && sez === 'valuta') return <div class="gd"><Top titolo="Valuta" sub="Disponibile anche senza rete" indietro="#/strumenti" /><div class="pg"><Valuta imp={p.imp} salva={p.salva} /></div></div>;
-  if (!p.dati.viaggio) return <div class="gd"><Top titolo="Strumenti" sub="Funzionano anche senza rete" /><div class="pg"><div class="dstato" style="font-size:28px">Prima il viaggio<small>Create il viaggio da Adesso: qui troverete documenti, sicurezza, mappa e meteo dei vostri giorni.</small></div>
-    <div class="tcards"><a class="tcard" href="#/strumenti/valuta"><span class="ic"><GI.eur /></span><span class="off">senza rete</span><b>Valuta</b><small class="num">1 € = {String(p.imp.cambio.ftPerEuro).replace('.', ',')} Ft</small></a></div></div></div>;
-  if (!ctx) return <div class="gd"><Top titolo="Strumenti" sub="Carico…" /></div>;
+  if (!p.dati.viaggio && sez === 'valuta') return <div class="gd st"><Top titolo="Valuta" sub="Disponibile anche senza rete" indietro="#/strumenti" /><div class="pg"><Valuta imp={p.imp} salva={p.salva} /></div></div>;
+  if (!p.dati.viaggio) return <div class="gd st"><Top titolo="Strumenti" sub="Funzionano anche senza rete" /><div class="pg"><Vuoto titolo="Prima il viaggio" testo="Qui troverete documenti, sicurezza, mappa e meteo dei vostri giorni."><a class="u-tasto pri" href="#/crea/1">Crea il viaggio</a></Vuoto></div></div>;
+  if (!ctx) return <div class="gd st"><Top titolo="Strumenti" sub="Carico…" /></div>;
   if (!s) return <Indice ctx={ctx} imp={p.imp} />;
   const corpo: Record<string, () => ComponentChildren> = {
     documenti: () => <Documenti ctx={ctx} />,
-    valuta: () => <Valuta imp={p.imp} salva={p.salva} />,
+    valuta: () => ctx.dest.valuta === 'HUF' ? <Valuta imp={p.imp} salva={p.salva} /> : <AltraValuta dest={ctx.dest} />,
     sicurezza: () => <Sicurezza ctx={ctx} />,
     mappa: () => <MappaGiorno ctx={ctx} />,
     meteo: () => <MeteoGiorni ctx={ctx} />,
     verifica: () => <Verifica ctx={ctx} />,
     note: () => <NoteViaggio />,
   };
-  return <div class="gd"><Top titolo={s.nome} sub={s.offline ? 'Disponibile anche senza rete' : 'Serve la rete per aggiornarsi'} indietro="#/strumenti" /><div class="pg">{corpo[s.id]()}<div style="height:24px" /></div></div>;
+  return <div class="gd st"><Top titolo={s.nome} sub={SCOPO[s.id](ctx)} indietro="#/strumenti" /><div class="pg">{corpo[s.id]()}<div style="height:24px" /></div></div>;
 }
+
+/** La riga sotto il titolo di ogni strumento: a cosa serve (e se funziona senza rete). */
+const SCOPO: Record<string, (ctx: CtxPrepara) => string> = {
+  documenti: () => 'Biglietti e prenotazioni, anche senza rete',
+  valuta: (c) => c.dest.valuta === 'HUF' ? 'Fiorini ed euro, anche senza rete' : `A ${c.dest.nome} si paga in ${NOME_VALUTA[c.dest.valuta]}`,
+  sicurezza: (c) => `Emergenze e alloggio, ${c.dest.nome} · anche senza rete`,
+  mappa: () => 'Le tappe di un giorno sulla mappa',
+  meteo: () => 'Previsioni ora per ora, giorno per giorno',
+  verifica: () => "Chiusure, orari fissi e pioggia, controllati dall'app",
+  note: () => 'Appunti comuni ai due telefoni',
+};
 
 function oggiNelViaggio(ctx: CtxPrepara): string {
   const oggi = dataIn(new Date(), ctx.dest.fuso);
@@ -74,22 +84,19 @@ function Indice(p: { ctx: CtxPrepara; imp: Impostazioni }) {
   const c = p.imp.cambio;
   const sotto: Record<string, string> = {
     documenti: docs ? `${docs} ${docs === 1 ? 'prenotazione' : 'prenotazioni'}, codici coperti` : 'nessuna prenotazione ancora',
-    valuta: `1 € = ${String(c.ftPerEuro).replace('.', ',')} Ft · ${new Date(c.data + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}`,
-    sicurezza: '112, alloggio per il taxi, ambasciata',
+    valuta: ctx.dest.valuta === 'HUF' ? `1 € = ${String(c.ftPerEuro).replace('.', ',')} Ft · ${new Date(c.data + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}` : `Si paga in ${NOME_VALUTA[ctx.dest.valuta]}`,
+    sicurezza: `${sicurezzaDi(ctx.dest).emergenze ?? 'Emergenze'}, alloggio per il taxi, ambasciata`,
     mappa: tappe ? `${tappe} ${tappe === 1 ? 'tappa' : 'tappe'} · ${dataLunga(data).replace(/ \w+$/, '')}` : 'il giorno sulla mappa',
     meteo: ctx.meteo ? `${ctx.meteo.giorni.length} giorni, ora per ora` : 'previsioni non ancora disponibili',
     verifica: !ver ? 'nessun piano ancora' : gravi ? `${gravi} ${gravi === 1 ? 'cosa' : 'cose'} da sistemare` : 'tutto in regola',
     note: 'appunti per tutti e due',
   };
-  return <div class="gd">
-    <Top titolo="Strumenti" sub={`${ctx.dest.nome} · ${dataLunga(ctx.v.dal).replace(/ \w+$/, '')} – ${dataLunga(ctx.v.al)}`} />
+  return <div class="gd st">
+    <Top titolo="Strumenti" sub="Quello che serve sul posto, anche senza rete" />
     <div class="pg">
-      <div class="dstato" style="font-size:28px">Quello che serve sul posto<small>Documenti, valuta e sicurezza restano sul telefono e si aprono anche senza rete.</small></div>
-      <div class="tcards">
-        {STRUMENTI.map((s) => <a class="tcard" href={`#/strumenti/${s.id}`}>
-          <span class="ic"><s.I /></span>{s.offline && <span class="off">senza rete</span>}
-          <b>{s.nome}</b><small class={s.id === 'verifica' && gravi ? 'num' : 'num'} style={s.id === 'verifica' && gravi ? 'color:var(--warn)' : undefined}>{sotto[s.id]}</small>
-        </a>)}
+      <div class="u-lista">
+        {STRUMENTI.map((s) => <RigaLuogo piccola href={`#/strumenti/${s.id}`} icona={s.I} nome={s.nome}
+          meta={<span class="num" style={s.id === 'verifica' && gravi ? 'color:var(--warn)' : undefined}>{sotto[s.id]}</span>} destra={<Icone.avanti />} />)}
       </div>
       <div style="height:24px" />
     </div>
@@ -106,8 +113,7 @@ function quandoDoc(x: Prenotazione): string {
 function Documenti(p: { ctx: CtxPrepara }) {
   const lista = inOrdine(p.ctx.dati.prenotazioni.filter((x) => x.confermata));
   return <>
-    <p class="lead">Restano su questo telefono, anche senza rete. Codici e nomi non vanno mai all'AI: toccate "mostra" per vederli.</p>
-    {!lista.length && <div class="avv info" style="margin-top:14px"><span class="ic"><GI.info /></span><div><b>Nessuna prenotazione</b>Aggiungetele in Adesso › Il viaggio completo › Prenotazioni.</div></div>}
+    {!lista.length && <Vuoto icona={GI.doc} titolo="Nessun documento ancora" testo="Aggiungete voli, alloggio e biglietti: qui si aprono anche senza rete."><a class="u-tasto pri" href="#/crea/2">Aggiungi le prenotazioni</a></Vuoto>}
     <div class="lista">{lista.map((x) => <Doc x={x} />)}</div>
     {lista.length > 0 && <a class="db ln full" style="margin-top:14px" href="#/crea/2">Aggiungi o correggi le prenotazioni</a>}
   </>;
@@ -136,6 +142,15 @@ function Doc(p: { x: Prenotazione }) {
 }
 
 // ---------- Valuta ----------
+/** Fuori dall'Ungheria: in euro non serve un convertitore; per le altre valute lo diciamo, senza inventare un cambio. */
+function AltraValuta(p: { dest: Destinazione }) {
+  const d = p.dest;
+  if (d.valuta === 'EUR') return <Vuoto icona={GI.eur} titolo="Si paga in euro" testo={`A ${d.nome} i prezzi sono già in euro: non c'è niente da cambiare.`} />;
+  return <Vuoto icona={GI.eur} titolo={`Si paga in ${NOME_VALUTA[d.valuta]}`} testo="Il convertitore per ora c'è solo per i fiorini. Il cambio di riferimento lo trovate sul sito della BCE.">
+    <a class="u-tasto sec" href={`https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/eurofxref-graph-${d.valuta.toLowerCase()}.it.html`} target="_blank" rel="noopener">Cambio della BCE</a>
+  </Vuoto>;
+}
+
 function Valuta(p: { imp: Impostazioni; salva: Salva }) {
   const c = p.imp.cambio;
   const [ft, setFt] = useState('5.000');
@@ -157,7 +172,6 @@ function Valuta(p: { imp: Impostazioni; salva: Salva }) {
     } catch { setStato('La fonte del cambio non risponde: resta quello salvato. Potete inserirlo a mano.'); }
   }
   return <>
-    <p class="lead">Scrivete in fiorini o in euro: il conto lo fa l'app, anche senza rete, con l'ultimo cambio salvato.</p>
     <div class="cvt">
       <label><input id="ft" aria-label="Fiorini" inputMode="numeric" value={ft} onInput={(e) => daFt((e.target as HTMLInputElement).value)} /><span>Ft</span></label>
       <label><input id="eu" aria-label="Euro" inputMode="decimal" value={eu} onInput={(e) => daEu((e.target as HTMLInputElement).value)} /><span>€</span></label>
@@ -180,24 +194,29 @@ function Valuta(p: { imp: Impostazioni; salva: Salva }) {
 function Sicurezza(p: { ctx: CtxPrepara }) {
   const a = p.ctx.v.alloggio;
   const pren = p.ctx.dati.prenotazioni.find((x) => x.confermata && x.tipo === 'alloggio')?.alloggio;
-  const ind = indirizzoUngherese(a?.indirizzo ?? pren?.indirizzo ?? undefined);
+  const sic = sicurezzaDi(p.ctx.dest);
+  const budapest = p.ctx.dest.id === 'budapest';
+  const grezzo = a?.indirizzo ?? pren?.indirizzo ?? undefined;
+  const ind = budapest ? indirizzoUngherese(grezzo) : grezzo ? { testo: grezzo, ungherese: true } : null;
   return <>
     <div class="sos" style="margin-top:0">
-      <a href="tel:112"><span><span style="font-weight:600">Emergenze</span><small>polizia, ambulanza, vigili del fuoco · si parla anche inglese</small></span><b class="num">112</b></a>
+      {sic.emergenze
+        ? <a href={`tel:${sic.emergenze.split(' ')[0]}`}><span><span style="font-weight:600">Emergenze</span><small>Polizia, ambulanza, vigili del fuoco</small></span><b class="num">{sic.emergenze}</b></a>
+        : <a href={`https://www.google.com/search?q=${encodeURIComponent(`numero emergenze ${p.ctx.dest.paese}`)}`} target="_blank" rel="noopener"><span><span style="font-weight:600">Emergenze</span><small>Numero da verificare prima di partire</small></span><span class="mu"><Icone.avanti /></span></a>}
     </div>
     <div class="sec"><h3>Da mostrare al taxi</h3></div>
-    {ind ? <div class="taxi" role="region" aria-label="Indirizzo dell'alloggio in ungherese">
-      <div class="k">Kérem, vigyen el erre a címre:</div>
+    {ind ? <div class="taxi" role="region" aria-label="Indirizzo dell'alloggio da mostrare al taxi">
+      {sic.taxi && <div class="k">{sic.taxi.frase}</div>}
       <div class="a">{ind.testo}</div>
       {a?.nome && <div class="f">{a.nome}</div>}
-      <div class="f" style="font-size:13px">«Per favore, mi porti a questo indirizzo»</div>
-    </div> : <div class="avv"><span class="ic"><GI.warn /></span><div><b>Manca l'indirizzo dell'alloggio</b>Aggiungetelo in Prenotazioni: qui comparirà scritto grande, da mostrare al taxi.</div></div>}
-    {ind && !ind.ungherese && <p class="dnota">L'indirizzo è scritto come l'avete inserito: controllate che sia quello in ungherese della conferma di prenotazione.</p>}
-    <div class="sec"><h3>Ambasciata d'Italia</h3></div>
-    <div class="sos" style="margin-top:0">
-      <div><span><span style="font-weight:600">Ambasciata d'Italia a Budapest</span><small>Indirizzo e telefono: da verificare sul sito ufficiale prima di partire. Non li scrivo a memoria.</small></span><span class="mu"><GI.info /></span></div>
+      {sic.taxi && sic.taxi.lingua !== 'inglese' && <div class="f" style="font-size:13px">«Per favore, mi porti a questo indirizzo»</div>}
+    </div> : <Vuoto icona={GI.warn} titolo="Manca l'indirizzo dell'alloggio" testo="Aggiungetelo: qui compare scritto grande, da mostrare al taxi."><a class="u-tasto sec" href="#/crea/2">Aggiungi l'alloggio</a></Vuoto>}
+    {ind && budapest && !ind.ungherese && <p class="dnota">L'indirizzo è come l'avete scritto: controllate che sia quello in ungherese della prenotazione.</p>}
+    <div class="sec"><h3>Ambasciata</h3></div>
+    <div class="u-lista">
+      <RigaLuogo piccola icona={GI.info} nome={sic.ambasciata} meta="Indirizzo e telefono da verificare sul sito ufficiale" href={sic.cerca} destra={<Icone.avanti />} />
+      <RigaLuogo piccola icona={GI.sos} nome="Viaggiare Sicuri" meta="Avvisi della Farnesina e Unità di crisi" href="https://www.viaggiaresicuri.it/" destra={<Icone.avanti />} />
     </div>
-    <p class="dnota">Il sito delle ambasciate d'Italia è sotto esteri.it (Ministero degli Esteri). Per le emergenze all'estero c'è anche l'Unità di crisi della Farnesina.</p>
   </>;
 }
 

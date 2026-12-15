@@ -58,3 +58,43 @@ export function cercaDestinazione(testo: string): Destinazione | null {
   const id = ALIAS[t] ?? t;
   return DESTINAZIONI.find((d) => d.id === id || pulisci(d.nome) === id) ?? null;
 }
+
+// ---------- sicurezza: numero d'emergenza, frase per il taxi, ambasciata (Strumenti → Sicurezza) ----------
+export interface Sicurezza {
+  /** numero unico d'emergenza; null = da verificare */
+  emergenze: string | null;
+  /** la frase da mostrare al taxi nella lingua del posto, con la traduzione; null se non la conosciamo */
+  taxi: { frase: string; lingua: string } | null;
+  /** "Ambasciata d'Italia a Budapest"; per le città non capitali l'ambasciata sta nella capitale */
+  ambasciata: string;
+  /** ricerca da aprire per indirizzo e telefono (non li scriviamo a memoria) */
+  cerca: string;
+}
+const TAXI: Record<string, [string, string]> = {
+  budapest: ['Kérem, vigyen el erre a címre:', 'ungherese'],
+  vienna: ['Bitte bringen Sie mich zu dieser Adresse:', 'tedesco'],
+  berlino: ['Bitte bringen Sie mich zu dieser Adresse:', 'tedesco'],
+  praga: ['Prosím, odvezte mě na tuto adresu:', 'ceco'],
+  cracovia: ['Proszę mnie zawieźć pod ten adres:', 'polacco'],
+  parigi: ["Pouvez-vous m'emmener à cette adresse, s'il vous plaît ?", 'francese'],
+  lisbona: ['Por favor, leve-me a esta morada:', 'portoghese'],
+  londra: ['Please take me to this address:', 'inglese'],
+  amsterdam: ['Wilt u mij naar dit adres brengen?', 'olandese'],
+  copenaghen: ['Vil du køre mig til denne adresse?', 'danese'],
+};
+const SEDE_AMBASCIATA: Record<string, string> = { cracovia: 'a Varsavia', amsterdam: "all'Aia" };
+/** Dati di sicurezza della destinazione. Il 112 vale in tutta l'Unione europea; nel Regno Unito anche il 999. Fuori da qui: "da verificare". */
+export function sicurezzaDi(d: { id?: string; nome: string; paese?: string } | null | undefined): Sicurezza {
+  const UE = ['budapest', 'vienna', 'praga', 'cracovia', 'berlino', 'parigi', 'lisbona', 'amsterdam', 'copenaghen'];
+  const id = d?.id ?? '';
+  const t = TAXI[id];
+  const dove = SEDE_AMBASCIATA[id] ?? (d?.nome ? `a ${d.nome}` : '');
+  return {
+    emergenze: UE.includes(id) ? '112' : id === 'londra' ? '999 o 112' : null,
+    taxi: t ? { frase: t[0], lingua: t[1] } : null,
+    ambasciata: id in TAXI ? `Ambasciata d'Italia ${dove}` : "Ambasciata d'Italia",
+    cerca: `https://www.google.com/search?q=${encodeURIComponent(`Ambasciata d'Italia ${d?.paese ?? d?.nome ?? ''}`.trim())}`,
+  };
+}
+/** Nome della valuta per le frasi ("si paga in euro"). */
+export const NOME_VALUTA: Record<Destinazione['valuta'], string> = { HUF: 'fiorini', EUR: 'euro', CZK: 'corone ceche', PLN: 'złoty', GBP: 'sterline', CHF: 'franchi svizzeri', DKK: 'corone danesi' };

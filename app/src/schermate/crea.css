@@ -1,7 +1,7 @@
 /* Creare il viaggio e Home prima della partenza: nasce dal CSS del prototipo approvato (percorsi/nuovo), token della tavola 3.
    Tutto sta sotto .nv; i nomi che esistono già in stile.css sono rinominati con una n davanti (nb, ncampo, ncart, nlav, nmini, nopz, nnota, nstato, ntop, ndate, nspin, ntoast).
    Generato dal prototipo e poi ritoccato a mano in fondo al file. */
-.nv{--sf:var(--card);--as:var(--cons);--asBg:var(--consBg);--okBg:rgba(19,137,95,.1);--warnBg:#FFF4E5;--shf:0 -4px 24px rgba(16,24,40,.12);margin:-6px -16px 0}
+.nv{--sf:var(--card);--as:var(--cons);--asBg:var(--consBg);--okBg:rgba(19,137,95,.1);--warnBg:#FFF4E5;--shf:0 -4px 24px rgba(16,24,40,.12)}
 .B .nv{--okBg:rgba(95,211,164,.12);--warnBg:rgba(255,178,63,.12);--shf:0 -4px 24px rgba(0,0,0,.5)}
 .nv button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
 .nv img{display:block;width:100%;object-fit:cover;background:var(--sf2)}
@@ -152,7 +152,8 @@
 .nv .ndate input{min-width:0;max-width:100%;-webkit-appearance:none;appearance:none}
 
 /* ---- sistema di design (design3): token di ui/sistema.css, un solo colore d'azione, righe invece di riquadri ---- */
-.nv{--as:var(--tx);margin:0 calc(-1 * var(--margine))}
+.nv{--as:var(--tx)}
+main > .nv{margin:0 calc(-1 * var(--margine))}
 .nv .pg{padding:var(--s2) var(--margine) 0}
 .nv .step{padding:0 var(--margine)}
 .nv .prog2{margin-top:2px}
@@ -222,3 +223,11 @@
 .nv.crea .pg{min-height:calc(100svh - 96px - env(safe-area-inset-top));display:flex;flex-direction:column}
 .nv.crea .pg > .u-piede{margin-top:auto}
 .nv.crea .pg > *{flex:none}
+/* Unisciti (insieme.tsx): stesso schema di Crea */
+.nv .qr-box{width:220px;height:220px;margin:var(--s8) auto var(--s3);border-radius:var(--r-scheda);background:var(--card);position:relative}
+.nv .qr-box span{position:absolute;width:44px;height:44px;border:4px solid var(--tx)}
+.nv .qr-box span:nth-child(1){left:22px;top:22px;border-right:0;border-bottom:0;border-radius:12px 0 0 0}
+.nv .qr-box span:nth-child(2){right:22px;top:22px;border-left:0;border-bottom:0;border-radius:0 12px 0 0}
+.nv .qr-box span:nth-child(3){left:22px;bottom:22px;border-right:0;border-top:0;border-radius:0 0 0 12px}
+.nv .qr-box span:nth-child(4){right:22px;bottom:22px;border-left:0;border-top:0;border-radius:0 0 12px 0}
+.nv .u-piede .nb.full{width:100%}

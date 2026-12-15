@@ -2,7 +2,8 @@
 // risolti = storico con "Ripensaci"), dettaglio (cosa è successo, fonte e ora, tappe toccate, 2-3 proposte con pro e
 // contro, testo libero, "Vedi cosa cambia", "Decido dopo"), impostazioni degli avvisi con le notifiche.
 // Claude (compito 'sentinella') propone SOLO quando aprite un avviso o scrivete "Altro?".
-import { Prova } from '../ui/sistema';
+import { Prova, Testata } from '../ui/sistema';
+import './strumenti.css';
 import './giornata.css';
 import './avvisi.css';
 import { useEffect, useState } from 'preact/hooks';
@@ -67,7 +68,7 @@ export function DaSapere(p: { oggi: string; altri: { tipo: 'warn' | 'info'; tito
   const resto = p.altri.slice(0, Math.max(0, 2 - sent.length));
   if (!sent.length && !resto.length) return null;
   return <>
-    <div class="sec"><h3>Da sapere</h3>{sent.length > 0 && <a class="lnk" style="font-size:14px;font-weight:600;color:var(--sent)" href="#/adesso/avvisi">Tutti gli avvisi</a>}</div>
+    <div class="sec"><h3>Da sapere</h3>{sent.length > 0 && <a class="lnk" href="#/adesso/avvisi">Tutti gli avvisi</a>}</div>
     {sent.map((a) => <a class={`avv sv-da ${a.dec ? '' : 'info'}`} href={`#/adesso/avvisi/${a.id}`}>
       <span class="ic">{a.dec ? <p.Ic.warn /> : <p.Ic.info />}</span>
       <span><b>{a.breve}</b>{a.dec ? 'La Sentinella vi propone cosa fare.' : a.testo}<span class="lnk" style="display:block;margin-top:4px;color:var(--warn);font-weight:600">{a.dec ? 'Decidi' : 'Apri'} ›</span></span>
@@ -98,26 +99,20 @@ export function SentinellaDiFondo(p: { dati: Dati; imp: Imp }) {
 export function Avvisi(p: { dati: Dati; imp: Imp; salva: Salva; hash: string }) {
   const ctx = useCtx(p.dati, p.imp);
   const l = useAvvisi();
-  salvaTema = p.salva;
+
   const parte = p.hash.split('/')[3];
   useEffect(() => { registraEvento('schermata', parte === 'impostazioni' ? 'avvisi/impostazioni' : parte ? 'avvisi/dettaglio' : 'avvisi'); }, [parte]);
-  if (!ctx || !l) return <div class="gd sv"><div class="pg"><p class="mu">Carico gli avvisi…</p></div></div>;
+  if (!ctx || !l) return <div class="gd sv st"><div class="pg"><p class="mu">Carico gli avvisi…</p></div></div>;
   if (parte === 'impostazioni') return <ImpostazioniAvvisi imp={p.imp} />;
   const a = parte ? l.find((x) => x.id === parte) : null;
-  if (parte && !a) return <div class="gd sv"><Barra t="Avviso" indietro="#/adesso/avvisi" /><div class="pg"><div class="vuoto">Questo avviso non c'è più.</div></div></div>;
+  if (parte && !a) return <div class="gd sv st"><Barra t="Avviso" indietro="#/adesso/avvisi" /><div class="pg"><div class="vuoto">Questo avviso non c'è più.</div></div></div>;
   if (a) return <Dettaglio a={a} ctx={ctx} imp={p.imp} />;
   return <Lista l={l} ctx={ctx} imp={p.imp} />;
 }
 
-let salvaTema: Salva | null = null;
+
 function Barra(p: { t: string; sub?: string; indietro?: string; altro?: ComponentChildren }) {
-  const notte = document.documentElement.classList.contains('B');
-  return <div class="top">
-    {p.indietro && <a class="ib" href={p.indietro} aria-label="Indietro"><GI.back /></a>}
-    <div class="tt"><h1>{p.t}</h1>{p.sub && <div class="sub">{p.sub}</div>}</div>
-    {p.altro}
-    {salvaTema && <button class="ib" aria-label={notte ? 'Tema chiaro' : 'Tema notte'} onClick={() => salvaTema!((i) => ({ ...i, tema: notte ? 'chiaro' : 'notte' }))}>{notte ? <GI.sun /> : <GI.moon />}</button>}
-  </div>;
+  return <Testata titolo={p.t} sotto={p.sub} indietro={p.indietro} azione={p.altro} />;
 }
 
 function Lista(p: { l: Avviso[]; ctx: CtxPrepara; imp: Imp }) {
@@ -137,8 +132,8 @@ function Lista(p: { l: Avviso[]; ctx: CtxPrepara; imp: Imp }) {
     toast(`Avviso arrivato: ${a.breve}`);
   }
   const col = collegamento();
-  return <div class="gd sv">
-    <Barra t="Avvisi" sub="La Sentinella controlla il piano per voi" indietro="#/adesso" altro={<a class="ib" href="#/adesso/avvisi/impostazioni" aria-label="Impostazioni degli avvisi"><SI.gear /></a>} />
+  return <div class="gd sv st">
+    <Barra t="Avvisi" sub="La Sentinella controlla il piano per voi" indietro="#/adesso" altro={<a class="u-icona" href="#/adesso/avvisi/impostazioni" aria-label="Impostazioni degli avvisi"><SI.gear /></a>} />
     {simulatoAttivo(p.imp) && <Prova riassunto="fai arrivare un avviso"><div class="dsim"><div class="ch">{PROVE.map((x) => <a href="javascript:void 0" role="button" onClick={(e) => { e.preventDefault(); prova(x.id); }}>{x.nome}</a>)}</div></div></Prova>}
     <div class="pg">
       <div class="stato2"><span class={`pul ${dec.length ? 'w' : ''}`}><SI.shield /></span><div>
@@ -213,7 +208,7 @@ function Dettaglio(p: { a: Avviso; ctx: CtxPrepara; imp: Imp }) {
   const notaTocca = a.tipo === 'meteo' ? 'all\'aperto, sotto la pioggia' : a.tipo === 'chiusura' ? 'chiude prima' : 'toccata';
   const scelta = r ? r.proposte[sc ?? Math.max(0, r.proposte.findIndex((x) => x.consiglio))] : null;
 
-  if (!a.dec) return <div class="gd sv">
+  if (!a.dec) return <div class="gd sv st">
     <Barra t="Avviso" indietro="#/adesso/avvisi" />
     <div class="pg">
       <div class="hd2"><Ic a={a} /><div><Sn /><div class="mu" style="font-size:13px">{quando(a.creato)}</div></div></div>
@@ -224,7 +219,7 @@ function Dettaglio(p: { a: Avviso; ctx: CtxPrepara; imp: Imp }) {
     </div>
   </div>;
 
-  return <div class="gd sv">
+  return <div class="gd sv st">
     <Barra t="Avviso" indietro="#/adesso/avvisi" />
     <div class="pg">
       <div class="hd2"><Ic a={a} /><div><Sn /><div class="mu" style="font-size:13px">{quando(a.creato)} · {cap(nomeGiorno(a.data))}{giorno ? ` · ${giorno.titolo}` : ''}</div></div></div>
@@ -328,7 +323,7 @@ function ImpostazioniAvvisi(p: { imp: Imp }) {
     try { const r = await notificaDiProva(col, questoTelefono()!.id); setMsg(r === 'inviata' ? 'Notifica di prova inviata: dovrebbe arrivare tra pochi secondi.' : r === 'scaduta' ? 'Iscrizione scaduta: toccate di nuovo "Attiva le notifiche".' : 'Il servizio non è riuscito a mandarla. Riprovate tra poco.'); }
     catch (e) { setMsg((e as Error).message); } finally { setInCorso(false); }
   }
-  return <div class="gd sv">
+  return <div class="gd sv st">
     <Barra t="La Sentinella" sub="Cosa controlla e quando vi avvisa" indietro="#/adesso/avvisi" />
     <div class="pg">
       <div class="ragion" style="margin-top:4px"><Sn /><p style="margin-top:6px">Controllo il piano mentre siete in giro. Non cambio mai niente da sola: vi avviso, vi propongo, e decidete voi.</p></div>

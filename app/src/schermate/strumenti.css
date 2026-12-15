@@ -1,0 +1,123 @@
+/* Strumenti, Impostazioni, Avvisi e Telefoni collegati (migrati al sistema di design, design3).
+   Le regole qui erano in giornata.css: servono solo a queste aree. Base: token di ui/sistema.css.
+   La radice di queste pagine è ".gd.st": sotto .st i vecchi tasti e avvisi prendono l'aspetto del sistema. */
+/* Strumenti e Impostazioni: indice a schede grandi, una pagina per strumento */
+.gd .tit2 { font-size: 28px; font-weight: 800; letter-spacing: -.04em; line-height: 1.08; margin: 6px 0 4px }
+.gd .lead { font-size: 15px; color: var(--mu) }
+.gd .tcards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px }
+.gd .tcard { background: var(--sf); border-radius: var(--r-scheda); padding: 14px; min-height: 128px; display: flex; flex-direction: column; gap: 8px; position: relative }
+.gd .tcard .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--sf2); display: flex; align-items: center; justify-content: center; color: var(--tx) }
+.gd .tcard .ic svg { width: 22px; height: 22px }
+.gd .tcard b { font-size: 16px; letter-spacing: -.015em; margin-top: auto }
+.gd .tcard small { font: var(--f-sec); color: var(--mu); line-height: 1.35 }
+.gd .tcard .off { position: absolute; right: 12px; top: 14px; font-size: 11px; font-weight: 700; color: var(--ok); background: var(--okBg); border-radius: 99px; padding: 2px 8px }
+.gd .tcard.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center }
+.gd .tcard.wide b { margin: 0 }
+.gd .lista { display: grid; gap: 8px; margin-top: 12px }
+.gd .doc { background: var(--sf); border-radius: var(--r-scheda); padding: 12px 14px; display: grid; gap: 8px }
+.gd .doc .r { display: flex; gap: 12px; align-items: center }
+.gd .doc .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--sf2); display: flex; align-items: center; justify-content: center; flex: none; color: var(--tx) }
+.gd .doc .ic svg { width: 20px; height: 20px }
+.gd .doc b { display: block; font-size: 16px; letter-spacing: -.015em }
+.gd .doc small { display: block; font: var(--f-sec); color: var(--mu) }
+.gd .cod { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 12px; padding: 4px 4px 4px 12px; font-size: 14px }
+.gd .cod span:first-child { color: var(--mu); display: flex; gap: 6px; align-items: center }
+.gd .cod span:first-child svg { width: 14px; height: 14px }
+.gd .cod .v { font: 700 20px/1 'Geist Variable', monospace; letter-spacing: .08em }
+.gd .cod button { min-height: 44px; padding: 0 12px; font-weight: 600; font-size: 14px; color: var(--as) }
+.gd .doc .imm img { border-radius: 12px; max-height: 360px; object-fit: contain; background: #fff }
+.gd .cvt { display: grid; gap: 8px; margin-top: 14px }
+.gd .cvt label { display: flex; align-items: center; gap: 10px; background: var(--sf); border-radius: var(--r-campo); padding: 6px 14px }
+.gd .cvt input { flex: 1; border: 0; background: transparent; font: 700 28px/1.2 var(--font); color: var(--tx); padding: 8px 0; outline: none; min-width: 0; letter-spacing: -.02em; font-variant-numeric: tabular-nums }
+.gd .cvt span { font-weight: 700; color: var(--mu) }
+.gd .sos { display: grid; gap: 8px; margin-top: 12px }
+.gd .sos > a, .gd .sos > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--sf); border-radius: var(--r-scheda); padding: 14px }
+.gd .sos b { font-size: 30px; letter-spacing: -.03em; font-weight: 800 }
+.gd .sos small { display: block; color: var(--mu); font-size: 13px }
+.gd .taxi { background: var(--tx); color: var(--bg); border-radius: 22px; padding: 18px; margin-top: 12px }
+.gd .taxi .k { font-size: 13px; opacity: .7; font-weight: 600 }
+.gd .taxi .a { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.12; margin-top: 6px; word-break: break-word }
+.gd .taxi .f { font-size: 15px; margin-top: 12px; opacity: .85 }
+.gd .gm { display: grid; gap: 8px; margin-top: 12px }
+.gd .gm > div { display: grid; grid-template-columns: 88px 1fr auto; gap: 10px; align-items: center; background: var(--sf); border-radius: var(--r-campo); padding: 12px 14px; font-size: 14px }
+.gd .gm b { font-size: 15px }
+.gd .gm .t { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
+.gd .chk { display: grid; gap: 8px; margin-top: 12px }
+.gd .chk > div { display: flex; gap: 12px; align-items: flex-start; background: var(--sf); border-radius: var(--r-scheda); padding: 12px 14px; font-size: 14px }
+.gd .chk .ic { flex: none; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--okBg); color: var(--ok) }
+.gd .chk .ic.w { background: var(--warnBg); color: var(--warn) }
+.gd .chk .ic svg { width: 16px; height: 16px }
+.gd .chk b { display: block; font-size: 15px }
+/* impostazioni */
+.gd .grp { background: var(--sf); border-radius: var(--r-scheda); margin-top: 10px; overflow: hidden }
+.gd .grp > .ri { display: flex; gap: 12px; align-items: center; padding: 12px 14px; min-height: 56px; border-bottom: .5px solid var(--ln); width: 100% }
+.gd .grp > .ri:last-child { border-bottom: 0 }
+.gd .grp .ri .c { flex: 1; min-width: 0 }
+.gd .grp .ri b { display: block; font: var(--f-forte) }
+.gd .grp .ri small { display: block; font: var(--f-sec); color: var(--mu) }
+.gd .grp .ri .v { font-size: 14px; color: var(--mu); font-weight: 600; white-space: nowrap }
+.gd .grp .blk { padding: 14px; border-bottom: .5px solid var(--ln) }
+.gd .grp .blk:last-child { border-bottom: 0 }
+.gd .fld { width: 100%; border: 1.5px solid var(--ln); border-radius: 12px; background: var(--bg); padding: 11px 12px; font-size: 16px; color: var(--tx); outline: none }
+.gd .fld:focus { border-color: var(--as) }
+.gd .seg2 { display: flex; background: var(--sf2); border-radius: 12px; padding: 3px; gap: 3px; margin-top: 8px }
+.gd .seg2 button { flex: 1; min-height: 40px; border-radius: 10px; text-align: center; font-size: 14px; font-weight: 600; color: var(--mu) }
+.gd .seg2 button[aria-pressed='true'] { background: var(--bg); color: var(--tx); box-shadow: 0 1px 3px rgba(0,0,0,.12) }
+.gd .sw { width: 50px; height: 30px; border-radius: 99px; background: var(--sf2); position: relative; flex: none; appearance: none; -webkit-appearance: none; cursor: pointer; border: 0 }
+.gd .sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s }
+.gd .sw:checked { background: var(--ok) }
+.gd .sw:checked::after { left: 23px }
+.gd .sw:disabled { opacity: .5 }
+.gd .bar2 { height: 8px; border-radius: 9px; background: var(--sf2); overflow: hidden; margin-top: 8px }
+.gd .bar2 i { display: block; height: 100%; background: var(--ok); border-radius: 9px }
+.gd .bar2.alto i { background: var(--warn) }
+.gd .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--sf2); color: var(--mu) }
+.gd .pill.ok { background: var(--okBg); color: var(--ok) }
+.gd .pill.w { background: var(--warnBg); color: var(--warn) }
+.gd .flusso { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; padding: 10px 14px; border-bottom: .5px solid var(--ln) }
+.gd .flusso:last-child { border-bottom: 0 }
+.gd .flusso b { font-size: 15px }
+.gd .flusso .a { color: var(--mu); text-align: right }
+.gd .flusso small { grid-column: 1 / -1; color: var(--mu); font-size: 13px }
+.gd .ver { text-align: center; font-size: 12px; color: var(--mu); margin: 28px 0 8px }
+
+
+
+/* ---- .st: i vecchi nomi con l'aspetto del sistema (un solo colore d'azione, niente fondi pieni) ---- */
+.gd.st { --as: var(--tx); margin: 0 calc(-1 * var(--margine)) }
+.st .pg { padding: var(--s1) var(--margine) 0 }
+.st .db { min-height: var(--h-tasto); border-radius: var(--r-tasto); font: var(--f-forte); border: 0 }
+.st .db.tx, .st .db.as, .st .db.ac { background: var(--ac); color: var(--acTx) }
+.st .db.ln { background: var(--sf2); color: var(--tx); border: 0 }
+.st .db.sm { min-height: 44px; font: var(--f-sec); font-weight: 600 }
+.st .lead { font: var(--f-sec); color: var(--mu); margin-top: var(--s1) }
+.st .dnota { font: var(--f-did); color: var(--mu); margin-top: var(--s4) }
+.st .avv, .st .avv.info { background: none; border-radius: 0; padding: var(--s2) 0; font: var(--f-sec); display: flex; gap: 10px }
+.st .avv b { font: var(--f-forte) }
+.st div.sec { margin: var(--s8) 0 var(--s3) }
+.st div.sec h3 { font: var(--f-t2); letter-spacing: -.015em }
+.st div.sec span { font: var(--f-sec) }
+.st .lbl { font: var(--f-did); text-transform: none; letter-spacing: 0 }
+.st .qk button, .st .qk a { border: 0; background: var(--card); font: var(--f-sec); font-weight: 600 }
+.st .qk .on { background: var(--tx); color: var(--bg) }
+/* gruppi stile iOS: titolo piccolo sopra, righe da 52 px, separatori sottili */
+.st .gtit { font: var(--f-did); color: var(--mu); margin: var(--s6) 0 var(--s2) var(--s1) }
+.st .grp { margin-top: 0; border-radius: var(--r-scheda) }
+.st .grp > .ri { min-height: 52px; padding: 10px 16px; border-bottom: 0; position: relative }
+.st .grp > .ri + .ri::before, .st .grp > .blk + .ri::before, .st .grp > .ri + .blk::before, .st .grp > .blk + .blk::before { content: ''; position: absolute; top: 0; left: 16px; right: 0; border-top: .5px solid var(--ln) }
+.st .grp > .blk { position: relative; border-bottom: 0 }
+.st .grp .ri b { font: var(--f-forte) }
+.st .grp .ri small { font: var(--f-sec); color: var(--mu) }
+.st .grp .ri .v { font: var(--f-sec); color: var(--mu) }
+.st .grp a.ri { color: var(--tx) }
+.st .grp .ri > svg { width: 18px; height: 18px; color: var(--mu); flex: none }
+.st .pill, .st .pill.ok, .st .pill.w { background: none; padding: 0; font: var(--f-sec); font-weight: 600 }
+.st .pill.ok { color: var(--ok) } .st .pill.w { color: var(--warn) }
+.st details.dett > summary { list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; font: var(--f-sec); color: var(--mu); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ln) }
+.st details.dett > summary::-webkit-details-marker { display: none }
+/* strumenti: valuta e sicurezza */
+.st .cvt label { background: var(--card) }
+.st .sos > a, .st .sos > div { background: var(--card) }
+.st .taxi { border-radius: var(--r-scheda) }
+.st .doc, .st .gm > div, .st .chk > div { background: var(--card) }
+.st .chk .ic, .st .chk .ic.w { background: none }

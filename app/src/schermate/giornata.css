@@ -1,4 +1,4 @@
-/* Strumenti e Impostazioni (sotto .gd, dal prototipo percorsi/giornata) e, in fondo, Adesso durante il viaggio (sotto .gd.ad),
+/* Base comune (.gd) e, in fondo, Adesso durante il viaggio (sotto .gd.ad),
    migrato al sistema di design (ui/sistema.css): testata, tasti, firma, righe, foglio e piede sono i componenti condivisi. */
 .gd { --sf: var(--card); --as: var(--guida); --asBg: var(--guidaBg); --okBg: rgba(19,137,95,.1); --warnBg: #FFF4E5;
   --shf: 0 -4px 24px rgba(16,24,40,.12); --piede: calc(65px + env(safe-area-inset-bottom)); margin: -6px -16px 0 }
@@ -101,87 +101,6 @@
 .gd .qk { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px }
 .gd .qk button, .gd .qk a { border: 1.5px solid var(--ln); border-radius: 99px; padding: 0 14px; min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600 }
 .gd .qk .on { background: var(--tx); color: var(--bg); border-color: var(--tx) }
-
-
-/* Strumenti e Impostazioni: indice a schede grandi, una pagina per strumento */
-.gd .tit2 { font-size: 28px; font-weight: 800; letter-spacing: -.04em; line-height: 1.08; margin: 6px 0 4px }
-.gd .lead { font-size: 15px; color: var(--mu) }
-.gd .tcards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px }
-.gd .tcard { background: var(--sf); border-radius: 18px; padding: 14px; min-height: 128px; display: flex; flex-direction: column; gap: 8px; position: relative }
-.gd .tcard .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--sf2); display: flex; align-items: center; justify-content: center; color: var(--tx) }
-.gd .tcard .ic svg { width: 22px; height: 22px }
-.gd .tcard b { font-size: 16px; letter-spacing: -.015em; margin-top: auto }
-.gd .tcard small { font-size: 13px; color: var(--mu); line-height: 1.35 }
-.gd .tcard .off { position: absolute; right: 12px; top: 14px; font-size: 11px; font-weight: 700; color: var(--ok); background: var(--okBg); border-radius: 99px; padding: 2px 8px }
-.gd .tcard.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center }
-.gd .tcard.wide b { margin: 0 }
-.gd .lista { display: grid; gap: 8px; margin-top: 12px }
-.gd .doc { background: var(--sf); border-radius: 16px; padding: 12px 14px; display: grid; gap: 8px }
-.gd .doc .r { display: flex; gap: 12px; align-items: center }
-.gd .doc .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--sf2); display: flex; align-items: center; justify-content: center; flex: none; color: var(--tx) }
-.gd .doc .ic svg { width: 20px; height: 20px }
-.gd .doc b { display: block; font-size: 16px; letter-spacing: -.015em }
-.gd .doc small { display: block; font-size: 13px; color: var(--mu) }
-.gd .cod { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--bg); border-radius: 12px; padding: 4px 4px 4px 12px; font-size: 14px }
-.gd .cod span:first-child { color: var(--mu); display: flex; gap: 6px; align-items: center }
-.gd .cod span:first-child svg { width: 14px; height: 14px }
-.gd .cod .v { font: 700 20px/1 'Geist Variable', monospace; letter-spacing: .08em }
-.gd .cod button { min-height: 44px; padding: 0 12px; font-weight: 600; font-size: 14px; color: var(--as) }
-.gd .doc .imm img { border-radius: 12px; max-height: 360px; object-fit: contain; background: #fff }
-.gd .cvt { display: grid; gap: 8px; margin-top: 14px }
-.gd .cvt label { display: flex; align-items: center; gap: 10px; background: var(--sf); border-radius: 14px; padding: 6px 14px }
-.gd .cvt input { flex: 1; border: 0; background: transparent; font: 700 26px 'Geist Variable', sans-serif; color: var(--tx); padding: 8px 0; outline: none; min-width: 0; letter-spacing: -.02em; font-variant-numeric: tabular-nums }
-.gd .cvt span { font-weight: 700; color: var(--mu) }
-.gd .sos { display: grid; gap: 8px; margin-top: 12px }
-.gd .sos > a, .gd .sos > div { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--sf); border-radius: 16px; padding: 14px }
-.gd .sos b { font-size: 30px; letter-spacing: -.03em; font-weight: 800 }
-.gd .sos small { display: block; color: var(--mu); font-size: 13px }
-.gd .taxi { background: var(--tx); color: var(--bg); border-radius: 22px; padding: 18px; margin-top: 12px }
-.gd .taxi .k { font-size: 13px; opacity: .7; font-weight: 600 }
-.gd .taxi .a { font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.12; margin-top: 6px; word-break: break-word }
-.gd .taxi .f { font-size: 15px; margin-top: 12px; opacity: .85 }
-.gd .gm { display: grid; gap: 8px; margin-top: 12px }
-.gd .gm > div { display: grid; grid-template-columns: 88px 1fr auto; gap: 10px; align-items: center; background: var(--sf); border-radius: 14px; padding: 12px 14px; font-size: 14px }
-.gd .gm b { font-size: 15px }
-.gd .gm .t { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap }
-.gd .chk { display: grid; gap: 8px; margin-top: 12px }
-.gd .chk > div { display: flex; gap: 12px; align-items: flex-start; background: var(--sf); border-radius: 16px; padding: 12px 14px; font-size: 14px }
-.gd .chk .ic { flex: none; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: var(--okBg); color: var(--ok) }
-.gd .chk .ic.w { background: var(--warnBg); color: var(--warn) }
-.gd .chk .ic svg { width: 16px; height: 16px }
-.gd .chk b { display: block; font-size: 15px }
-/* impostazioni */
-.gd .grp { background: var(--sf); border-radius: 18px; margin-top: 10px; overflow: hidden }
-.gd .grp > .ri { display: flex; gap: 12px; align-items: center; padding: 12px 14px; min-height: 56px; border-bottom: 1px solid var(--ln); width: 100% }
-.gd .grp > .ri:last-child { border-bottom: 0 }
-.gd .grp .ri .c { flex: 1; min-width: 0 }
-.gd .grp .ri b { display: block; font-size: 15px; font-weight: 600 }
-.gd .grp .ri small { display: block; font-size: 13px; color: var(--mu) }
-.gd .grp .ri .v { font-size: 14px; color: var(--mu); font-weight: 600; white-space: nowrap }
-.gd .grp .blk { padding: 14px; border-bottom: 1px solid var(--ln) }
-.gd .grp .blk:last-child { border-bottom: 0 }
-.gd .fld { width: 100%; border: 1.5px solid var(--ln); border-radius: 12px; background: var(--bg); padding: 11px 12px; font-size: 16px; color: var(--tx); outline: none }
-.gd .fld:focus { border-color: var(--as) }
-.gd .seg2 { display: flex; background: var(--sf2); border-radius: 12px; padding: 3px; gap: 3px; margin-top: 8px }
-.gd .seg2 button { flex: 1; min-height: 40px; border-radius: 10px; text-align: center; font-size: 14px; font-weight: 600; color: var(--mu) }
-.gd .seg2 button[aria-pressed='true'] { background: var(--bg); color: var(--tx); box-shadow: 0 1px 3px rgba(0,0,0,.12) }
-.gd .sw { width: 50px; height: 30px; border-radius: 99px; background: var(--sf2); position: relative; flex: none; appearance: none; -webkit-appearance: none; cursor: pointer; border: 0 }
-.gd .sw::after { content: ''; position: absolute; left: 3px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .15s }
-.gd .sw:checked { background: var(--ok) }
-.gd .sw:checked::after { left: 23px }
-.gd .sw:disabled { opacity: .5 }
-.gd .bar2 { height: 8px; border-radius: 9px; background: var(--sf2); overflow: hidden; margin-top: 8px }
-.gd .bar2 i { display: block; height: 100%; background: var(--ok); border-radius: 9px }
-.gd .bar2.alto i { background: var(--warn) }
-.gd .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--sf2); color: var(--mu) }
-.gd .pill.ok { background: var(--okBg); color: var(--ok) }
-.gd .pill.w { background: var(--warnBg); color: var(--warn) }
-.gd .flusso { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 14px; padding: 10px 14px; border-bottom: 1px solid var(--ln) }
-.gd .flusso:last-child { border-bottom: 0 }
-.gd .flusso b { font-size: 15px }
-.gd .flusso .a { color: var(--mu); text-align: right }
-.gd .flusso small { grid-column: 1 / -1; color: var(--mu); font-size: 13px }
-.gd .ver { text-align: center; font-size: 12px; color: var(--mu); margin: 28px 0 8px }
 
 
 /* ================= Adesso (.gd.ad): lo stato del momento, poi "Poi", "Da sapere", "Oggi", meteo ================= */

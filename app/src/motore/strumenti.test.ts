@@ -24,3 +24,20 @@ describe('Strumenti', () => {
     expect(r.errori).toEqual([]);
   });
 });
+
+import { sicurezzaDi, DESTINAZIONI } from './destinazioni';
+describe('sicurezza per destinazione', () => {
+  it('Budapest: 112, frase in ungherese, ambasciata a Budapest', () => {
+    const s = sicurezzaDi(DESTINAZIONI.find((d) => d.id === 'budapest'));
+    expect(s.emergenze).toBe('112'); expect(s.taxi?.lingua).toBe('ungherese'); expect(s.ambasciata).toBe("Ambasciata d'Italia a Budapest");
+  });
+  it('Lisbona: niente dati di Budapest', () => {
+    const s = sicurezzaDi(DESTINAZIONI.find((d) => d.id === 'lisbona'));
+    expect(s.taxi?.lingua).toBe('portoghese'); expect(s.ambasciata).toContain('Lisbona'); expect(JSON.stringify(s)).not.toMatch(/Budapest|Kérem/);
+  });
+  it('Cracovia: ambasciata nella capitale', () => { expect(sicurezzaDi(DESTINAZIONI.find((d) => d.id === 'cracovia')).ambasciata).toContain('Varsavia'); });
+  it('città sconosciuta: da verificare', () => {
+    const s = sicurezzaDi({ id: 'xyz', nome: 'Tbilisi', paese: 'Georgia' });
+    expect(s.emergenze).toBeNull(); expect(s.taxi).toBeNull(); expect(s.cerca).toContain('Georgia');
+  });
+});

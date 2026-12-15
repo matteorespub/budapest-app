@@ -94,7 +94,7 @@ export async function rispostaSimulata<T>(o: {
 export function fontiSimulate(argomento: string): { titolo: string; url: string; data: string }[] {
   const oggi = new Date().toISOString().slice(0, 10);
   return [
-    { titolo: `${argomento} · Budapest Info (simulato)`, url: 'https://www.budapestinfo.hu/', data: oggi },
+    { titolo: `${argomento} · Wikipedia (simulato)`, url: 'https://it.wikipedia.org/', data: oggi },
     { titolo: `${argomento} · Google Maps (simulato)`, url: 'https://www.google.com/maps', data: oggi },
   ];
 }
