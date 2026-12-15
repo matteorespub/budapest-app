@@ -9,6 +9,7 @@ import { oraIn } from '../motore/date';
 import { salvaPiano, salvaLuogo, memorizza, ricorda } from '../dati/db';
 import { percorsi as chiediPercorsi, chiavePercorso, ErroreGoogle } from '../servizi/google';
 import { istante } from '../motore/date';
+import { SoluzioniMezzi } from '../ui/mezzi';
 import { useTurno, VistaTurno, anteprimaPiano, annotaCriterio, contestoConsulente } from '../ui/turno';
 import { Top, Comp, Foglio, Conv, Firma, Foto, SchedaLuogo, I, toast, NOMI_TIPO, type CtxPrepara } from './prepara';
 
@@ -200,7 +201,8 @@ export function Proponi(p: { ctx: CtxPrepara }) {
 // ---------- 4. Rivedi: il giorno ----------
 
 type FoglioG = null | { k: 'tappa'; voce: string } | { k: 'luogo'; id: string } | { k: 'sposta'; voce: string } | { k: 'durata'; voce: string } | { k: 'aggiungi' }
-  | { k: 'cambia'; nuovo: Piano; c: Cambio; testo: string; da: 'voi' | 'consulente' } | { k: 'conv'; q: string; r: string; azione?: { testo: string; fn: () => void } };
+  | { k: 'cambia'; nuovo: Piano; c: Cambio; testo: string; da: 'voi' | 'consulente' } | { k: 'conv'; q: string; r: string; azione?: { testo: string; fn: () => void } }
+  | { k: 'corse'; da: { lat: number; lng: number }; a: { lat: number; lng: number }; daNome: string; aNome: string; ora: number };
 const fasciaDi = (m: number) => (m < 13 * 60 ? 'MATTINA' : m < 18 * 60 ? 'POMERIGGIO' : 'SERA');
 
 /** Le tratte del viaggio di quel giorno (arrivo o partenza), dalla catena della fetta 1. */
@@ -294,9 +296,11 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
     if (r.t === 'casa') righe.push(<div class="tp casa"><div class="ph"><I.ca /></div><div class="c"><div class="o num">{hm(r.ora)}</div><div class="t">{r.testo === 'Partenza dall\'alloggio' && i === giorni.length - 1 && ritorni.length ? 'Check-out' : r.testo}</div></div></div>);
     else if (r.t === 'spost') {
       const s = r.s;
-      righe.push(<div class={`leg ${s.modo === 'mezzi' ? 'mz' : ''}`}><span class="ic">{s.modo === 'mezzi' ? <I.bu /> : <I.wk />}</span>
+      const prec = [...calc.righe.slice(0, calc.righe.indexOf(r))].reverse().find((x) => x.t === 'voce' || x.t === 'casa');
+      const daNome = prec?.t === 'voce' ? nomeVoce(prec.voce, ctx.mappa) : 'Alloggio';
+      righe.push(<div role="button" tabIndex={0} aria-label={`Corse dei mezzi verso ${r.verso}`} onClick={() => setFoglio({ k: 'corse', da: r.da, a: r.a, daNome, aNome: r.verso, ora: r.ora })} class={`leg ${s.modo === 'mezzi' ? 'mz' : ''}`} style="cursor:pointer"><span class="ic">{s.modo === 'mezzi' ? <I.bu /> : <I.wk />}</span>
         {s.modo === 'mezzi' ? <>{(s.linee ?? []).map((l) => <span class="linea" style={{ background: l.colore ?? 'var(--sf2)', color: l.testo ?? (l.colore ? '#fff' : 'var(--tx)') }}>{l.nome}</span>)}<span><b>{s.linee?.at(-1)?.fermata ? `fino a ${s.linee.at(-1)!.fermata}` : 'con i mezzi'}</b> · {s.minuti} min</span></> : <span>{s.minuti} min a piedi{meteo?.pioggia.includes(Math.floor(r.ora / 60)) && s.minuti > 10 ? ' · con la pioggia' : ''}</span>}
-        {s.fonte === 'stima' && <span class="st">stima</span>}</div>);
+        {s.fonte === 'stima' && <span class="st">stima</span>}<span class="st">corse ›</span></div>);
     } else if (r.t === 'libero') righe.push(<div class="tp gap"><div class="c"><div class="t">Tempo libero · {durataTesto(r.minuti)}</div></div></div>);
     else if (r.t === 'pasto') righe.push(<div class="tp lib"><div class="ph"><I.fork /></div><div class="c"><div class="o num">{hm(r.ora)}</div><div class="t">{r.tipo === 'pranzo' ? 'Pranzo' : 'Cena'}</div><div class="d">{r.veloce ? 'poco tempo: qualcosa al volo' : 'si sceglie con Cerca, anche sul posto'}</div></div></div>);
     else {
@@ -417,6 +421,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
       )}
       {foglio?.k === 'cambia' && <Foglio etichetta="Cosa cambia" chiudi={() => setFoglio(null)}><CosaCambia c={foglio.c} ctx={ctx} conferma={applica} annulla={() => setFoglio(null)} inCorso={salvando} /></Foglio>}
       {foglio?.k === 'conv' && <Foglio etichetta="Risposta del Consulente" chiudi={() => setFoglio(null)}><Conv q={foglio.q} r={foglio.r} chiudi={() => setFoglio(null)} azione={foglio.azione} /></Foglio>}
+      {foglio?.k === 'corse' && <Foglio etichetta="Corse dei mezzi" chiudi={() => setFoglio(null)}><SoluzioniMezzi chiave={ctx.imp.chiaveGoogle} da={foglio.da} a={foglio.a} daNome={foglio.daNome} aNome={foglio.aNome} fuso={ctx.dest.fuso} quando={{ parti: istante(p.data, hm(foglio.ora), ctx.dest.fuso) }} /></Foglio>}
       {convT && <Foglio etichetta="Conversazione con il Consulente" chiudi={() => setConvT(false)}><VistaTurno ruolo="consulente" t={tc} anteprima={(ops, q) => anteprimaPiano(ctx, ops, q, g.data)} onCriterio={(c) => annotaCriterio(ctx, c)} /></Foglio>}
     </>
   );

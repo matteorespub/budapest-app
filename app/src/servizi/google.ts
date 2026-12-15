@@ -5,6 +5,7 @@ import { orariDaGoogle, tipoDaGoogle, percorsoDaGoogle, type PostoGoogle, type R
 import type { Luogo, Punto, PercorsiNoti } from '../motore/piano';
 import { ricorda, memorizza, salvaFoto } from '../dati/db';
 import type { EsitoChiave } from '../dati/db';
+import { soluzioneDaGoogle, ordina, type Soluzione, type RouteMezziG } from '../motore/mezzi';
 
 export const TETTO_GIORNO = 300; // chiamate al giorno, ben dentro le soglie gratuite mensili
 
@@ -117,4 +118,36 @@ export async function percorsi(chiave: string, a: Punto, b: Punto, partenza?: Da
   const v: PercorsiNoti = { piedi: percorsoDaGoogle(p.routes?.[0]), mezzi: m ? percorsoDaGoogle(m.routes?.[0]) : undefined };
   if (m) await memorizza(chiavePercorso(a, b), v);
   return v;
+}
+
+// ---------- soluzioni con i mezzi (alternative, orari, fermate) ----------
+const CAMPI_MEZZI = 'routes.duration,routes.legs.steps.travelMode,routes.legs.steps.staticDuration,routes.legs.steps.distanceMeters,routes.legs.steps.transitDetails';
+
+/**
+ * Alternative con i mezzi pubblici per partire a un'ora ("parti") o arrivare entro un'ora ("arriva").
+ * Due richieste: la più veloce e quella con meno cambi; ricordate per 6 ore per la stessa ora (a 15 minuti).
+ */
+export async function soluzioniMezzi(chiave: string, da: Punto, a: Punto, quando: { parti?: Date; arriva?: Date }): Promise<Soluzione[]> {
+  const t = quando.arriva ?? quando.parti ?? new Date();
+  const futuro = t.getTime() > Date.now() + 60000;
+  const quarto = Math.round(t.getTime() / 900000);
+  const kk = `mezzi:${k(da)}>${k(a)}@${quando.arriva ? 'a' : 'p'}${futuro ? quarto : 'ora'}`;
+  const mem = await ricorda<Soluzione[]>(kk);
+  if (mem && Date.now() - new Date(mem.quando).getTime() < 6 * 3600000) return mem.valore;
+  const corpo = (pref: 'LESS_WALKING' | 'FEWER_TRANSFERS') => ({
+    origin: { location: { latLng: { latitude: da.lat, longitude: da.lng } } },
+    destination: { location: { latLng: { latitude: a.lat, longitude: a.lng } } },
+    travelMode: 'TRANSIT', computeAlternativeRoutes: true, languageCode: 'it', units: 'METRIC',
+    transitPreferences: { routingPreference: pref },
+    ...(futuro ? (quando.arriva ? { arrivalTime: t.toISOString() } : { departureTime: t.toISOString() }) : {}),
+  });
+  const [x, y] = await Promise.all([
+    chiama<{ routes?: RouteMezziG[] }>(ROUTES, chiave, CAMPI_MEZZI, corpo('LESS_WALKING')),
+    chiama<{ routes?: RouteMezziG[] }>(ROUTES, chiave, CAMPI_MEZZI, corpo('FEWER_TRANSFERS')).catch(() => ({ routes: [] as RouteMezziG[] })),
+  ]);
+  // con "arriva entro" non si scarta niente per l'ora di partenza
+  const rif = quando.arriva ? new Date(0) : futuro ? t : new Date(Date.now() - 5 * 60000);
+  const out = ordina([...(x.routes ?? []), ...(y.routes ?? [])].map((r) => soluzioneDaGoogle(r, rif)).filter((s): s is Soluzione => !!s)).slice(0, 6);
+  await memorizza(kk, out);
+  return out;
 }

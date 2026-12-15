@@ -18,6 +18,9 @@ import { verificaChiave, pulisciChiave } from '../ai/chiave';
 import { ErroreAI } from '../ai/claude';
 import { trovaAlloggio, type Posizione } from '../servizi/posizione';
 import { tempiGoogle } from '../servizi/trasferimenti';
+import { SoluzioniMezzi } from '../ui/mezzi';
+import { riassunto, type Soluzione } from '../motore/mezzi';
+import { MARGINE } from '../motore/logistica';
 import { Mappa } from '../ui/mappa';
 import { Testata, Piede, Tasto, Foglio, Firma, RigaLuogo, avvisa } from '../ui/sistema';
 import { Icone } from '../ui/icone';
@@ -484,6 +487,22 @@ function Passo3(p: PP) {
   const { v, dest, c, orari } = datiCatena(p.dati);
   const [buco, setBuco] = useState<Extract<Nodo, { k: 'buco' }> | null>(null);
   const [foglio, setFoglio] = useState<Foglio | null>(null);
+  const [corse, setCorse] = useState<'andata' | 'ritorno' | null>(null);
+  const voloAndata = c.andata.find((n): n is Extract<Nodo, { k: 'tratta' }> => n.k === 'tratta' && n.t.mezzo === 'aereo')?.t;
+  const voloRitorno = c.ritorno.find((n): n is Extract<Nodo, { k: 'tratta' }> => n.k === 'tratta' && n.t.mezzo === 'aereo')?.t;
+  /** Una corsa scelta diventa il trasferimento con i mezzi: i minuti sono calcolati perché la catena dia gli stessi orari. */
+  async function scegliCorsa(verso: 'andata' | 'ritorno', s: Soluzione) {
+    const o = opzioniVere(v, dest, verso).find((x) => x.id === 'bus100e');
+    const att = o?.attesaMedia ?? 0;
+    const minuti = verso === 'andata' && voloAndata
+      ? Math.round((new Date(s.arriva).getTime() - new Date(voloAndata.arrivo).getTime()) / 60000) - MARGINE.uscitaDopoAtterraggio - att
+      : verso === 'ritorno' && voloRitorno
+        ? Math.round((new Date(voloRitorno.partenza).getTime() - MARGINE.arrivoInAeroporto * 60000 - new Date(s.parte).getTime()) / 60000) - att
+        : s.minuti;
+    const dettaglio = `Mezzi scelti: ${riassunto(s, (iso) => oraIn(new Date(iso), dest.fuso))}`;
+    await salvaViaggio({ ...v, trasferimento: { ...v.trasferimento, [verso]: 'bus100e', google: { ...v.trasferimento?.google, [`${verso}-bus100e`]: { minuti: Math.max(s.minuti, minuti), dettaglio } }, googlePer: v.trasferimento?.googlePer ?? chiavePosizione(v.alloggio) } });
+    await p.dati.ricarica(); setCorse(null); toast('Corsa scelta: entra nel viaggio');
+  }
   const voli = c.andata.some((n) => n.k === 'tratta' && n.t.mezzo === 'aereo') || c.ritorno.some((n) => n.k === 'tratta' && n.t.mezzo === 'aereo');
   const pronto = voli || v.alloggio?.confermata;
   // con la chiave di Google: tempi veri aeroporto-alloggio (una volta, poi restano nel viaggio)
@@ -517,7 +536,7 @@ function Passo3(p: PP) {
     const ft = o.prezzo.valuta === 'HUF';
     return (
       <button class={v.trasferimento?.[verso] === o.id ? 'on' : ''} role="radio" aria-checked={v.trasferimento?.[verso] === o.id} onClick={() => scegli(verso, o.id)}>
-        <span><b>{verso === 'ritorno' && o.id === 'bus100e' ? o.nome.replace(/Bus 100E fino a Deák, poi (\d+) min a piedi/, '$1 min a piedi fino a Deák, poi bus 100E') : o.nome}</b><small>{o.google ?? `${o.stima ? 'stima: ' : ''}circa ${o.minuti + o.attesaMedia} min in tutto`}</small></span>
+        <span><b>{o.google?.startsWith('Mezzi scelti') ? 'Con i mezzi, corsa scelta' : verso === 'ritorno' && o.id === 'bus100e' ? o.nome.replace(/Bus 100E fino a Deák, poi (\d+) min a piedi/, '$1 min a piedi fino a Deák, poi bus 100E') : o.nome}</b><small>{o.google?.replace(/^Mezzi scelti: /, '') ?? `${o.stima ? 'stima: ' : ''}circa ${o.minuti + o.attesaMedia} min in tutto`}</small></span>
         <span class="pr">{ft ? fiorini(tot) : euro(tot)}<br /><small>{ft ? euro(inEuro(tot, cambio)) : ''}{o.prezzo.per === 'testa' && v.persone > 1 ? ` in ${v.persone}` : ' in tutto'}</small></span>
       </button>
     );
@@ -541,7 +560,8 @@ function Passo3(p: PP) {
       <div class="buco" key={i}><span class="h num">{n.dopo ? oraIn(new Date(n.dopo), 'Europe/Rome') : ''}</span>
         <button class="bc" onClick={() => (n.azione === 'volo' ? setFoglio('volo') : setBuco(n))}><span class="t"><IC.warn /> {n.testo}</span><span class="az">{n.azione === 'volo' ? 'Aggiungi il volo' : 'Aggiungi come ci arrivate'}</span></button></div>
     );
-    if (n.k === 'scelta') return <div class="scegli" key={i}><div class="t"><IC.spark /> Da scegliere: {n.verso === 'andata' ? "dall'aeroporto all'alloggio" : "dall'alloggio all'aeroporto"}</div><div class="alt" role="radiogroup" aria-label={n.verso === 'andata' ? "Dall'aeroporto all'alloggio" : "Dall'alloggio all'aeroporto"}>{Alt(n.verso)}</div></div>;
+    if (n.k === 'scelta') return <div class="scegli" key={i}><div class="t"><IC.spark /> Da scegliere: {n.verso === 'andata' ? "dall'aeroporto all'alloggio" : "dall'alloggio all'aeroporto"}</div><div class="alt" role="radiogroup" aria-label={n.verso === 'andata' ? "Dall'aeroporto all'alloggio" : "Dall'alloggio all'aeroporto"}>{Alt(n.verso)}</div>
+      {v.alloggio?.lat != null && <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse(n.verso)}>Corse dei mezzi con orari e linee</button>}</div>;
     // alloggio
     const nome = v.alloggio?.zona ? `Alloggio, ${v.alloggio.zona.replace(/^Quartiere /, 'Quartiere ')}` : v.alloggio?.nome ? `Alloggio, ${v.alloggio.nome}` : 'Alloggio';
     if (n.verso === 'ritorno') return <div class="ln2" key={i}><span class="h num">{n.quando ? oraIn(new Date(n.quando), dest.fuso) : orari.checkout ?? ''}</span><span class="ic"><IC.bed /></span><span><b>{n.quando ? 'Partenza dall\'alloggio' : 'Check-out'}</b><small>{orari.checkout ? `check-out entro le ${orari.checkout}` : 'orario del check-out da aggiungere'}</small></span></div>;
@@ -574,6 +594,17 @@ function Passo3(p: PP) {
       {buco && <FoglioTratta buco={buco} viaggio={v} chiudi={() => setBuco(null)} salvata={p.dati.ricarica} />}
       {foglio && foglio !== 'casa' && <FoglioLettura tipo={foglio} dati={p.dati} imp={p.imp} chiudi={() => setFoglio(null)} />}
       {foglio === 'casa' && <FoglioAlloggio dati={p.dati} imp={p.imp} chiudi={() => setFoglio(null)} />}
+      {corse && v.alloggio?.lat != null && (() => {
+        const aer = dest.aeroporti[0], casa = { lat: v.alloggio!.lat!, lng: v.alloggio!.lng! };
+        const andata = corse === 'andata';
+        const quando = andata
+          ? { parti: voloAndata ? new Date(new Date(voloAndata.arrivo).getTime() + MARGINE.uscitaDopoAtterraggio * 60000) : istante(v.dal, '18:00', dest.fuso) }
+          : { arriva: voloRitorno ? new Date(new Date(voloRitorno.partenza).getTime() - MARGINE.arrivoInAeroporto * 60000) : istante(v.al, '10:00', dest.fuso) };
+        return <FoglioBase chiudi={() => setCorse(null)} etichetta={andata ? "Mezzi dall'aeroporto all'alloggio" : "Mezzi dall'alloggio all'aeroporto"}>
+          <SoluzioniMezzi chiave={p.imp.chiaveGoogle} da={andata ? aer : casa} a={andata ? casa : aer} daNome={andata ? aer.nome : 'Alloggio'} aNome={andata ? 'Alloggio' : aer.nome} fuso={dest.fuso} quando={quando}
+            scegli={{ testo: 'Scegli questa corsa', fn: (s) => scegliCorsa(corse, s) }} />
+        </FoglioBase>;
+      })()}
     </>
   );
 }

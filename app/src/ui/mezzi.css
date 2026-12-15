@@ -1,0 +1,20 @@
+/* Soluzioni con i mezzi (ui/mezzi.tsx): elenco compatto, una soluzione aperta alla volta. */
+.mz { display: grid; gap: var(--s3) }
+.mz-da { display: grid; gap: 2px; font: var(--f-sec) }
+.mz-lista { display: grid; gap: var(--s2) }
+.mz-sol { border-radius: var(--r-scheda); background: var(--card); box-shadow: inset 0 0 0 1px var(--ln); padding: var(--s3) var(--s4) }
+.mz-sol.on { box-shadow: inset 0 0 0 1.5px var(--tx) }
+.mz-testa { all: unset; display: grid; gap: 6px; width: 100%; cursor: pointer }
+.mz-ore { display: flex; justify-content: space-between; align-items: baseline; font: var(--f-forte) }
+.mz-ore span { font: var(--f-sec); color: var(--mu) }
+.mz-catena { display: flex; flex-wrap: wrap; align-items: center; gap: 4px }
+.mz-sep { color: var(--mu); font-size: 12px }
+.mz-linea { display: inline-flex; align-items: center; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 6px; font: 700 13px/1 var(--font); justify-content: center }
+.mz-piedi { display: inline-flex; align-items: center; gap: 1px; font: 500 13px/1 var(--font); color: var(--mu) }
+.mz-passi { list-style: none; margin: var(--s3) 0 0; padding: var(--s3) 0 0; border-top: 1px solid var(--ln); display: grid; gap: var(--s3) }
+.mz-passi li { display: grid; grid-template-columns: 40px 1fr; gap: var(--s2); font: var(--f-sec) }
+.mz-passi li small { display: block; color: var(--mu); margin-top: 2px; font: var(--f-sec) }
+.mz-passi li.pd { color: var(--mu) }
+.mz-passi .ic { display: flex; justify-content: center; padding-top: 1px }
+.mz-az { display: flex; flex-wrap: wrap; gap: var(--s2) }
+.mz-az .u-tasto { flex: 1 1 auto; min-height: 44px; font: var(--f-sec); font-weight: 600 }
