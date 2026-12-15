@@ -2,6 +2,7 @@
 // risolti = storico con "Ripensaci"), dettaglio (cosa è successo, fonte e ora, tappe toccate, 2-3 proposte con pro e
 // contro, testo libero, "Vedi cosa cambia", "Decido dopo"), impostazioni degli avvisi con le notifiche.
 // Claude (compito 'sentinella') propone SOLO quando aprite un avviso o scrivete "Altro?".
+import { Prova } from '../ui/sistema';
 import './giornata.css';
 import './avvisi.css';
 import { useEffect, useState } from 'preact/hooks';
@@ -136,7 +137,7 @@ function Lista(p: { l: Avviso[]; ctx: CtxPrepara; imp: Imp }) {
   const col = collegamento();
   return <div class="gd sv">
     <Barra t="Avvisi" sub="La Sentinella controlla il piano per voi" indietro="#/adesso" altro={<a class="ib" href="#/adesso/avvisi/impostazioni" aria-label="Impostazioni degli avvisi"><SI.gear /></a>} />
-    {simulatoAttivo(p.imp) && <div class="dsim"><div class="h"><span>Prova: fai arrivare un avviso · solo in anteprima</span></div><div class="ch">{PROVE.map((x) => <a href="javascript:void 0" role="button" onClick={(e) => { e.preventDefault(); prova(x.id); }}>{x.nome}</a>)}</div></div>}
+    {simulatoAttivo(p.imp) && <Prova riassunto="fai arrivare un avviso"><div class="dsim"><div class="ch">{PROVE.map((x) => <a href="javascript:void 0" role="button" onClick={(e) => { e.preventDefault(); prova(x.id); }}>{x.nome}</a>)}</div></div></Prova>}
     <div class="pg">
       <div class="stato2"><span class={`pul ${dec.length ? 'w' : ''}`}><SI.shield /></span><div>
         <b>{dec.length ? `${dec.length} ${dec.length === 1 ? 'decisione vi aspetta' : 'decisioni vi aspettano'}` : 'Tutto sotto controllo'}</b>

@@ -7,18 +7,21 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { Map as MLMap, Marker } from 'maplibre-gl';
 import { useCtx, toast, type CtxPrepara } from './prepara';
-import { GI, minutiIn, dataIn, dataLunga, iconaMeteo, tramontoMin } from './giornata';
-import { Icone } from '../ui/icone';
+import { minutiIn, dataIn, dataLunga } from './giornata';
+import { Icone, Mezzi } from '../ui/icone';
+import { Testata, Tasto, Firma, BarraAssistente, RigaLuogo, Vuoto, Foglio, Piede, Prova } from '../ui/sistema';
+import { Segmenti } from '../ui/componenti';
+import { localeDi } from '../motore/destinazioni';
 import { stileBase, ricolora } from '../ui/mappa';
 import { calcolaGiorno, cosaCambia, hm, nomeVoce, type Riga, type Giorno, type Cambio, type Luogo, type Punto } from '../motore/piano';
 import { conAnticipo, statoAdesso, prossimaVoce, ultimaVoce, fineRiga } from '../motore/giornata';
-import { CAT, criteriBase, valuta, ordina, allargamento, migliore, capisci, affina, etichetta, fasciaTesto, prezzoDoppio, proposta, momentoPer, conIlPosto, cucinaDa,
+import { CAT, catPer, criteriBase, valuta, ordina, allargamento, migliore, capisci, affina, fasciaTesto, prezzoDoppio, proposta, momentoPer, conIlPosto, cucinaDa,
   type TipoCerca, type Criteri, type Posto, type Risultato, type Escluso, type Ordine, type Momento } from '../motore/cerca';
 import { fiorini, euro, inEuro } from '../motore/valuta';
 import { cercaPosti, type Fonte } from '../servizi/posti';
 import { parere as chiediParere, leggiFoto, chiediInfo, type Parere, type LetturaFoto, type RispostaInfo } from '../ai/cercatore';
 import { ErroreAI } from '../ai/errore';
-import { simulatoAttivo, modoSimulato } from '../ai/simulato';
+import { simulatoAttivo } from '../ai/simulato';
 import { salvaPiano, salvaLuogo, ricorda, memorizza } from '../dati/db';
 import type { Dati, Salva } from '../main';
 import type { Impostazioni } from '../dati/db';
@@ -26,27 +29,19 @@ import type { Impostazioni } from '../dati/db';
 type RigaV = Extract<Riga, { t: 'voce' }>;
 // "al Parlamento", "alla Basilica", "alle Terme" (come in Adesso)
 const alA = (nome: string) => (/^(Parlamento|Mercato|Museo|Castello|Bastione|Ponte|Teatro)/.test(nome) ? `al ${nome}` : /^(Opera|Isola|Basilica|Grande|Chiesa|Casa|Cittadella|Piazza|Crociera|Funicolare|Pasticceria|Sinagoga)/.test(nome) ? `alla ${nome}` : /^(Terme|Scarpe)/.test(nome) ? `alle ${nome}` : `a ${nome}`);
-const CK = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10" /></svg>;
-const EDIT = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>;
-const FLAG = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 21V4h11l-2 4 2 4H5" /></svg>;
-const BIG = () => <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 12l5 5 9-10" /></svg>;
 
-export function FirmaC(p: { t?: string }) {
-  return <span class="firma"><i aria-hidden="true"><Icone.cercatore /></i>{p.t ?? 'Cercatore'}{modoSimulato() && p.t !== '' && <span class="sim-tag" title="Claude simulato: risposte registrate, nessuna spesa">simulato</span>}</span>;
-}
 
 /** "#/cerca/2026-12-16/1240": giorno e ora di prova (solo in anteprima, come in Adesso). */
 function leggiProva(hash: string): { data: string; min: number } | null {
   const m = hash.match(/^#\/cerca\/(\d{4}-\d\d-\d\d)(?:\/(\d\d):?(\d\d))?/);
   return m ? { data: m[1], min: m[2] ? Number(m[2]) * 60 + Number(m[3]) : 12 * 60 + 40 } : null;
 }
-const iniziali = (n: string) => n.split(' ').filter((w) => /^[A-ZÁÉÍÓÖŐÚÜŰ]/.test(w)).slice(0, 2).map((w) => w[0]).join('') || n[0];
-const voto = (x: Posto) => (x.voto ? <><span class="stelle">★ {String(x.voto).replace('.', ',')}</span>{x.recensioni ? <span class="mu"> ({x.recensioni.toLocaleString('it-IT')})</span> : null}</> : null);
+const voto = (x: Posto) => (x.voto ? <span class="stelle"><Icone.stella />{String(x.voto).replace('.', ',')}{x.recensioni ? <span class="mu"> ({x.recensioni.toLocaleString('it-IT')})</span> : null}</span> : null);
 const comeArrivo = (x: Risultato) => `${x.min} min ${x.modo === 'mezzi' ? 'coi mezzi' : 'a piedi'}`;
 const portami = (x: Punto, modo: 'piedi' | 'mezzi' = 'piedi') => `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=${modo === 'mezzi' ? 'transit' : 'walking'}`;
 
 type Scr = 'home' | 'criteri' | 'ris' | 'info' | 'foto' | 'fatto';
-type Sh = { k: 'scheda'; id: string } | { k: 'confronto' } | { k: 'cambia'; x: Risultato; nuovo: Giorno[]; luogo: Luogo; c: Cambio; tit: string } | { k: 'pref' } | { k: 'citta' };
+type Sh = { k: 'scheda'; id: string } | { k: 'confronto' } | { k: 'affina' } | { k: 'cambia'; x: Risultato; nuovo: Giorno[]; luogo: Luogo; c: Cambio; tit: string } | { k: 'pref' } | { k: 'citta' };
 interface Fatto { tit: string; sub: string; x: Risultato; luogoId: string; giorno: Giorno | null }
 interface Pref { noTur: boolean; max: number }
 
@@ -78,6 +73,8 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
   const fileRef = useRef<HTMLInputElement>(null);
   useEffect(() => { ricorda<Pref>('cerca-pref').then((r) => r && setPref(r.valore)); }, []);
   useEffect(() => { scrollTo(0, 0); }, [scr]);
+  // riaprendo la scheda (o cambiando l'ora di prova) si riparte dalla pagina principale di Cerca
+  useEffect(() => { setScr('home'); setSh(null); }, [p.hash]);
 
   const v = p.dati.viaggio;
   const fuso = ctx?.dest.fuso ?? 'Europe/Budapest';
@@ -188,121 +185,108 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
     setFatto({ tit: cat === 'mangiare' ? `${m.slot?.tipo === 'cena' ? 'Cena' : 'Pranzo'} da ${s.x.nome}` : s.x.nome, sub, x: s.x, luogoId: s.luogo.id, giorno });
     setSh(null); setScr('fatto'); toast('Fatto. Da qui cambia solo se lo decidete voi.');
   }
-  const tema = () => p.salva((i) => ({ ...i, tema: document.documentElement.classList.contains('B') ? 'chiaro' : 'notte' }));
-  const notte = typeof document !== 'undefined' && document.documentElement.classList.contains('B');
-
-  // ---------- barra in alto ----------
-  const meteoG = ctx.meteo?.giorni.find((x) => x.data === data);
-  const oraMeteo = meteoG?.ore?.find((o) => o.ora === Math.floor(t / 60));
-  const tram = tramontoMin(data, casa, fuso);
-  const Top = (q: { t: string; sub?: string; back?: () => void }) => (
-    <div class="top">
-      {q.back && <button class="ib" aria-label="Indietro" onClick={q.back}><GI.back /></button>}
-      <div class="tt"><h1>{q.t}</h1>{q.sub && <div class="sub">{q.sub}</div>}</div>
-      {!q.back && (oraMeteo || meteoG) && (() => { const I = iconaMeteo(oraMeteo?.c ?? 0, tram !== undefined && t >= tram); return <a class="wx num" href="#/strumenti/meteo" aria-label="Meteo"><I />{oraMeteo ? oraMeteo.t : meteoG!.max}°</a>; })()}
-      <button class="ib" aria-label={notte ? 'Tema chiaro' : 'Tema notte'} onClick={tema}>{notte ? <GI.sun /> : <GI.moon />}</button>
-    </div>
-  );
 
   // ---------- schermate ----------
+  const CATd = catPer(localeDi(ctx.dest));
+  const val = ctx.dest.valuta;
+  const esempi = [ctx.dest.id === 'budapest' ? 'gulasch buono e non caro' : 'cucina tipica non cara', 'farmacia aperta', 'si lascia la mancia?'];
   let corpo: ComponentChildren;
   if (scr === 'home') {
     corpo = <>
-      <Top t="Cerca" sub={`${dataLunga(data)} · ${hm(t)}`} />
+      <Testata titolo="Cerca" sotto="Posti, menu e domande, vicino a dove siete" />
       {anteprima && <ProvaMomento data={data} t={t} v={v} />}
-      <div class="pg">
-        {!inRete && <div class="avv" role="alert"><span class="ic"><GI.warn /></span><div><b>Senza rete Cerca non funziona</b> Per trovare posti e rispondere serve internet. Il piano, i documenti e la scheda sicurezza si aprono lo stesso.</div></div>}
-        <div class="ctx"><span class="ic"><GI.pin /></span><div><b>{dove.titolo}</b><span class="mu">{dove.piano}</span></div></div>
+      <div class="u-pagina">
+        {!inRete && <p class="u-nota warn" role="alert"><Icone.avviso /><span><b>Senza rete Cerca non funziona.</b> Piano, documenti e sicurezza si aprono lo stesso.</span></p>}
         <form class="big" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get('q') ?? '').trim(); if (q) barra(q); }}>
-          <input name="q" aria-label="Cosa cercate" placeholder="Cosa cercate?" autocomplete="off" enterkeyhint="search" />
-          <button type="button" class="ic2" aria-label="Fotografate un menu, un monumento o un cartello" onClick={() => fileRef.current?.click()}><Icone.fotocamera /></button>
-          <button type="button" class="ic2" aria-label="Dite cosa cercate" onClick={voce}><Icone.voce /></button>
-          <button type="submit" aria-label="Cerca"><GI.srch /></button>
+          <span class="lente" aria-hidden="true"><Icone.cerca /></span>
+          <input name="q" aria-label="Cosa cercate" placeholder="Posto, piatto o domanda" autocomplete="off" enterkeyhint="search" />
+          <button type="button" class="u-icona" aria-label="Fotografate un menu, un monumento o un cartello" onClick={() => fileRef.current?.click()}><Icone.fotocamera /></button>
+          <button type="button" class="u-icona" aria-label="Dite cosa cercate" onClick={voce}><Icone.voce /></button>
+          <button type="submit" class="invio" aria-label="Cerca"><Icone.invia /></button>
         </form>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden aria-label="Foto da spiegare" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) fotografa(f); (e.target as HTMLInputElement).value = ''; }} />
-        <div class="hint">Per esempio: «gulasch buono e non caro», «farmacia aperta», «si lascia la mancia?». Con la fotocamera vi spiego un menu o un cartello.</div>
-        <div class="now"><FirmaC /><h2>{pr.titolo}</h2><p>{pr.testo}</p><button class="cb as full" onClick={() => apriCat(pr.cat)}>{pr.bottone}</button></div>
-        <div class="sec"><h3>Cosa cercate</h3></div>
-        <div class="tipi">
-          {(['mangiare', 'caffe', 'bere', 'servizi'] as TipoCerca[]).map((k) => <button class="tipo" onClick={() => apriCat(k)}><span class="ic" style={{ background: CAT[k].col }} aria-hidden="true">{CAT[k].em}</span><span><b>{CAT[k].n}</b><small>{CAT[k].d}</small></span></button>)}
-          <button class="tipo wide" onClick={() => setScr('info')}><span class="ic" style="background:var(--as)" aria-hidden="true">?</span><span><b>Informazioni e curiosità</b><small>mance, biglietti, cosa c'è dietro un palazzo</small></span></button>
+        <div class="u-suggerimenti">{esempi.map((q) => <button type="button" onClick={() => barra(q)}>{q}</button>)}</div>
+        <section class="ora">
+          <p class="dove u-sec"><Icone.luogo /><span><b>{dove.titolo}</b> · {dove.piano}</span></p>
+          <h2>{pr.titolo}</h2>
+          <p class="u-detto">{pr.testo}</p>
+          <Tasto largo onClick={() => apriCat(pr.cat)}>{pr.bottone}</Tasto>
+        </section>
+        <h2 class="u-sezione">Cosa cercate</h2>
+        <div class="u-lista">
+          {(['mangiare', 'caffe', 'bere', 'servizi'] as TipoCerca[]).map((k) => <RigaLuogo piccola icona={ICONA[k]} nome={CATd[k].n} meta={CATd[k].d} etichetta={`${CATd[k].n} ${CATd[k].d}`} onApri={() => apriCat(k)} destra={<Icone.avanti />} />)}
+          <RigaLuogo piccola icona={Icone.info} nome="Informazioni e curiosità" meta="mance, biglietti, cosa c'è dietro un palazzo" etichetta="Informazioni e curiosità" onApri={() => setScr('info')} destra={<Icone.avanti />} />
         </div>
-        <div class="sec"><h3>Cosa so di voi</h3><button class="lnk" onClick={() => setSh({ k: 'pref' })}>Modifica</button></div>
-        <div class="pref">{preferenze(pref, ctx).map((x) => <span>{x}</span>)}</div>
-        <div class="cnota">L'ho imparato in Prepara e dalle vostre scelte. È il punto di partenza di ogni ricerca: nelle domande potete sempre cambiarlo.</div>
-        <div class="cnota">{ctx.imp.chiaveGoogle ? 'I posti arrivano da Google Places, con voti e orari aggiornati.' : 'Senza la chiave di Google uso il catalogo dell\'app (orari e prezzi stimati, da verificare) e, se non basta, la ricerca web del Cercatore, sempre con la fonte.'} Distanze e tempi sono stime in linea retta.</div>
-        <div class="spacer" />
+        <p class="u-did piede-nota">{ctx.imp.chiaveGoogle ? 'Posti da Google Places.' : 'Senza Google: catalogo dell\'app e ricerca web del Cercatore, con la fonte.'} Tempi stimati in linea retta. <button type="button" class="u-tasto ter piccolo" onClick={() => setSh({ k: 'pref' })}>Preferenze</button></p>
       </div>
     </>;
   } else if (scr === 'criteri') {
-    const c = CAT[cat];
+    const c = CATd[cat];
     const n = fonte ? ris.out.length : null;
+    const alla0 = n === 0 && fonte ? allargamento(fonte.posti, cat, cr, m) : null;
     const gia = cat === 'bere' ? [`Per stasera: dopo la cena, verso le ${hm(m.ora)}`, `Partite da ${dove.zona(m.qui)}`] : cat === 'mangiare' && m.slot ? [`${dove.titolo}`, `Tempo: dalle ${hm(m.slot.da)} alle ${hm(m.slot.a)}${m.dopo ? `, poi ${m.dopo.nome} alle ${hm(m.dopo.ora)}` : ''}`, 'Solo posti aperti quando arrivate'] : [dove.titolo, 'Solo posti aperti quando arrivate'];
+    const filtro = (on: boolean, nome: string, sotto: string | undefined, f: () => void) => <button type="button" class="u-filtro" aria-pressed={on} onClick={f}>{nome}{sotto && <small>{sotto}</small>}</button>;
     corpo = <>
-      <Top t={titoloCat(cat, m)} back={() => setScr('home')} />
-      <div class="pg">
-        <FirmaC /><div style="font-size:15px;margin-top:6px">{msg ?? 'Vi chiedo solo quello che non so già. Potete scegliere più risposte, o scrivermi in fondo.'}</div>
-        <div class="ccard" style="margin-top:12px"><div class="lbl">Già so</div><div class="gia">{gia.map((x) => <div><span><CK /></span><span>{x}</span></div>)}</div></div>
-        {c.gruppi.map((gr) => <div class="grp"><h4>{gr.n}<small>{gr.multi ? 'anche più di una' : 'una sola'}</small></h4>
-          <div class="copz">{gr.opz.map(([id, nome, sotto]) => {
+      <Testata titolo={titoloCat(cat, m)} sotto="Due scelte e vi mostro i posti" indietro={() => setScr('home')} />
+      <div class="u-pagina">
+        {msg && <div class="detto"><Firma ruolo="cercatore" /><p class="u-detto">{msg}</p></div>}
+        <div class="gia"><div class="u-etichetta">Già so</div>{gia.map((x) => <p class="u-sec"><Icone.ok />{x}</p>)}</div>
+        {c.gruppi.map((gr) => <div class="grp"><h3>{gr.n}<small>{gr.multi ? 'anche più di una' : 'una sola'}</small></h3>
+          <div class="u-filtri">{gr.opz.map(([id, nome, sotto]) => {
             const on = cr[gr.id].includes(id);
-            const s2 = gr.id === 'prezzo' ? fasciaTesto(cat, id, ctx.imp.cambio) : sotto;
-            return <button aria-pressed={on} class={on ? 'on' : ''} onClick={() => setCr({ ...cr, sorpresa: false, [gr.id]: gr.multi ? (on ? cr[gr.id].filter((x) => x !== id) : [...cr[gr.id], id]) : [id] })}>{nome}{s2 && <small>{s2}</small>}</button>;
+            return filtro(on, nome, gr.id === 'prezzo' ? fasciaTesto(cat, id, ctx.imp.cambio, val) : sotto, () => setCr({ ...cr, sorpresa: false, [gr.id]: gr.multi ? (on ? cr[gr.id].filter((x) => x !== id) : [...cr[gr.id], id]) : [id] }));
           })}</div>
-          {gr.id === 'cosa' && cat !== 'servizi' && <div class="apri2">
-            <button onClick={() => setSh({ k: 'citta' })}>Cosa offre la città</button>
-            <button onClick={() => { const c2 = { ...cr, cosa: [], testo: '', sorpresa: true }; setCr(c2); mostra(c2); }}>Sorprendimi</button>
-          </div>}
-          {gr.id === 'cosa' && cat !== 'servizi' && <input class="ctxt" aria-label="Dettagli" value={cr.testo} placeholder={cat === 'mangiare' ? 'Dettagli: per esempio «cucina georgiana»' : 'Dettagli: per esempio «con musica dal vivo»'} onInput={(e) => setCr({ ...cr, sorpresa: false, testo: (e.target as HTMLInputElement).value })} />}
+          {gr.id === 'cosa' && cat !== 'servizi' && <>
+            <input class="u-campo ctxt" aria-label="Dettagli" value={cr.testo} placeholder={cat === 'mangiare' ? 'Altro? Per esempio «cucina georgiana»' : 'Altro? Per esempio «con musica dal vivo»'} onInput={(e) => setCr({ ...cr, sorpresa: false, testo: (e.target as HTMLInputElement).value })} />
+            <div class="u-fila sotto-campo"><Tasto tipo="sec" piccolo onClick={() => setSh({ k: 'citta' })}>Cosa offre la città</Tasto><Tasto tipo="sec" piccolo onClick={() => { const c2 = { ...cr, cosa: [], testo: '', sorpresa: true }; setCr(c2); mostra(c2); }}>Sorprendimi</Tasto></div>
+          </>}
         </div>)}
-        <div class="grp"><h4>Come arrivarci<small>tempo totale massimo</small></h4>
-          <div class="copz">{([['piedi', 'A piedi'], ['mezzi', 'Anche con i mezzi', 'tram, metro, bus']] as [Criteri['arrivo'], string, string?][]).map(([id, nome, sotto]) => <button aria-pressed={cr.arrivo === id} class={cr.arrivo === id ? 'on' : ''} onClick={() => setCr({ ...cr, arrivo: id })}>{nome}{sotto && <small>{sotto}</small>}</button>)}</div>
-          <div class="copz mini">{[5, 10, 15, 20, 30].map((x) => <button aria-pressed={cr.max === x} class={cr.max === x ? 'on' : ''} onClick={() => setCr({ ...cr, max: x })}>{x} min</button>)}</div>
+        <div class="grp"><h3>Come arrivarci<small>tempo totale massimo</small></h3>
+          <div class="u-filtri">{([['piedi', 'A piedi'], ['mezzi', 'Anche con i mezzi', 'tram, metro, bus']] as [Criteri['arrivo'], string, string?][]).map(([id, nome, sotto]) => filtro(cr.arrivo === id, nome, sotto, () => setCr({ ...cr, arrivo: id })))}</div>
+          <div class="u-filtri" style="margin-top:8px">{[5, 10, 15, 20, 30].map((x) => filtro(cr.max === x, `${x} min`, undefined, () => setCr({ ...cr, max: x })))}</div>
         </div>
-        {cat !== 'servizi' && <button class={`tog ${cr.noTur ? 'on' : ''}`} role="switch" aria-checked={cr.noTur} onClick={() => setCr({ ...cr, noTur: !cr.noTur })}><span>Evita i posti per turisti<small>li metto in fondo, non li nascondo</small></span><i /></button>}
-        <div class="spacer" style="height:120px" />
-      </div>
-      <div class="cta"><button class="cb tx full" disabled={!n} onClick={() => mostra()}>{n === null ? 'Cerco i posti…' : n ? `Mostra ${n} ${n === 1 ? 'posto' : 'posti'} sulla mappa` : cucinaDa(cr.testo) && conWeb ? 'Cerca sul web' : 'Nessun posto: allargate i criteri'}</button>
-        {n === 0 && cucinaDa(cr.testo) && conWeb ? null : <small>Il numero si aggiorna mentre scegliete</small>}
-        {n === 0 && cucinaDa(cr.testo) && conWeb && <button class="cb as full" style="margin-top:8px" onClick={() => mostra()}>Il Cercatore la cerca sul web</button>}
+        {cat !== 'servizi' && <label class="interruttore riga tog"><span class="cresce">Evita i posti per turisti<small class="u-did">li metto in fondo, non li nascondo</small></span><input type="checkbox" checked={cr.noTur} onChange={() => setCr({ ...cr, noTur: !cr.noTur })} /></label>}
+        <Piede>
+          {n === null ? <Tasto largo disabled>Cerco i posti…</Tasto>
+            : n > 0 ? <Tasto largo onClick={() => mostra()}>{`Mostra ${n} ${n === 1 ? 'posto' : 'posti'} sulla mappa`}</Tasto>
+            : <div class="u-fila">
+                {alla0 && <Tasto tipo={conWeb ? 'sec' : 'pri'} onClick={() => { setCr(alla0.criteri); setMsg(`Ho allargato: ${alla0.testo}. Ci sono ${alla0.n} posti.`); }}>Allarga</Tasto>}
+                {conWeb && <Tasto onClick={() => mostra()}>{cucinaDa(cr.testo) ? 'Il Cercatore la cerca sul web' : 'Cerca sul web'}</Tasto>}
+                {!alla0 && !conWeb && <Tasto largo disabled>Nessun posto</Tasto>}
+              </div>}
+          {n === 0 && <p class="u-did">{alla0 ? `Con ${alla0.testo} ne trovo ${alla0.n}.` : 'Nessun posto con questi criteri.'}{conWeb ? ' Oppure il Cercatore cerca sul web.' : ''}</p>}
+        </Piede>
       </div>
     </>;
   } else if (scr === 'ris') {
-    corpo = <Risultati {...{ cat, cr, setCr, m, ris, par, parErr, inCorso, ord, setOrd, att, setAtt, cmp, setCmp, setSh, msg, setMsg, aperti, setAperti, fonte, posti: tutti, mostra, ctx, dove }} indietro={() => setScr('criteri')} />;
+    corpo = <Risultati {...{ cat, cr, setCr, m, ris, par, parErr, inCorso, ord, setOrd, att, setAtt, cmp, setCmp, setSh, msg, setMsg, aperti, setAperti, fonte, posti: tutti, mostra, ctx, dove, CATd, val, conWeb }} indietro={() => setScr('criteri')} />;
   } else if (scr === 'info') {
     corpo = <>
-      <Top t="Informazioni e curiosità" back={() => setScr('home')} />
-      <div class="pg">
-        <FirmaC /><div style="font-size:15px;margin-top:6px">Chiedetemi qualcosa di pratico o una curiosità su quello che avete davanti. Rispondo con la fonte e la data in cui l'ho controllata.</div>
-        <form class="big" onSubmit={(e) => { e.preventDefault(); const f = e.currentTarget; const q = String(new FormData(f).get('q') ?? '').trim(); if (q) { chiedi(q); f.reset(); } }}>
-          <input name="q" aria-label="Fate una domanda" placeholder="Fate una domanda" autocomplete="off" enterkeyhint="send" />
-          <button type="submit" aria-label="Chiedi"><GI.send /></button>
-        </form>
-        <div class="qk">{['Si lascia la mancia?', 'Possiamo pagare in euro?', 'Perché si chiama Santo Stefano?', 'Il nostro abbonamento vale sul tram?'].map((q) => <button onClick={() => chiedi(q)}>{q}</button>)}</div>
-        <div class="qa">{info.map((a) => <><div class="me">{a.q}</div>
-          {!a.r && !a.err && <div class="say"><FirmaC /><p class="mu">Controllo le fonti…</p></div>}
-          {a.err && <div class="avv"><span class="ic"><GI.warn /></span><div>{a.err}</div></div>}
-          {a.r && <div class="say"><FirmaC /><p>{a.r.risposta}</p><div class="src"><GI.doc />{a.r.fonti.length ? <span>Fonte: {a.r.fonti.map((f, i) => <>{i ? ', ' : ''}<a href={f.url} target="_blank" rel="noopener">{f.titolo}</a></>)} · controllata il {new Date(a.r.fonti[0].data + 'T12:00:00').toLocaleDateString('it-IT')}</span> : <span>Senza fonte sicura: prendetela con cautela</span>}</div></div>}
-        </>)}</div>
-        <div class="spacer" />
+      <Testata titolo="Domande" sotto="Risposte pratiche, con la fonte e la data" indietro={() => setScr('home')} />
+      <div class="u-pagina">
+        <BarraAssistente ruolo="cercatore" segnaposto="Fate una domanda" onInvia={chiedi} suggerimenti={info.length ? undefined : ['Si lascia la mancia?', 'Possiamo pagare in euro?', 'Il nostro abbonamento vale sul tram?']} />
+        <div class="qa">{info.map((a) => <div class="scambio"><p class="dom">{a.q}</p>
+          {!a.r && !a.err && <p class="u-sec" role="status">Controllo le fonti…</p>}
+          {a.err && <p class="u-nota warn"><Icone.avviso /><span>{a.err}</span></p>}
+          {a.r && <div class="detto"><Firma ruolo="cercatore" /><p class="u-detto">{a.r.risposta}</p><p class="u-did src"><Icone.fonte />{a.r.fonti.length ? <span>Fonte: {a.r.fonti.map((f, i) => <>{i ? ', ' : ''}<a href={f.url} target="_blank" rel="noopener">{f.titolo}</a></>)} · controllata il {new Date(a.r.fonti[0].data + 'T12:00:00').toLocaleDateString('it-IT')}</span> : <span>Senza fonte: prendetela con cautela</span>}</p></div>}
+        </div>)}</div>
       </div>
     </>;
   } else if (scr === 'foto') {
     corpo = <>
-      <Top t={foto?.r?.titolo ?? 'Cosa c\'è nella foto'} back={() => setScr('home')} />
-      <div class="pg">
+      <Testata titolo={foto?.r?.titolo ?? 'Cosa c\'è nella foto'} sotto="Il Cercatore legge e spiega" indietro={() => setScr('home')} />
+      <div class="u-pagina">
         {foto && <div class="fotoimg"><img src={foto.url} alt="La foto scattata" /></div>}
-        {foto && !foto.r && !foto.err && <p class="attesa" role="status">Il Cercatore sta leggendo la foto…</p>}
-        {foto?.err && <div class="avv"><span class="ic"><GI.warn /></span><div>{foto.err}</div></div>}
+        {foto && !foto.r && !foto.err && <p class="u-sec" role="status">Il Cercatore sta leggendo la foto…</p>}
+        {foto?.err && <p class="u-nota warn"><Icone.avviso /><span>{foto.err}</span></p>}
         {foto?.r && <>
-          <div class="say" style="margin-top:12px"><FirmaC /><p>{foto.r.spiegazione}</p>{foto.r.consiglio && <p>{foto.r.consiglio}</p>}</div>
-          {foto.r.piatti.length > 0 && <div class="piatti"><div class="lbl" style="border:0">Piatti e prezzi</div>{foto.r.piatti.map((x) => <div><span><b>{x.originale}</b> · {x.italiano}<small>{x.descrizione}</small></span><b class="num">{x.ft !== null ? <>{fiorini(x.ft)}<span class="eu">{euro(inEuro(x.ft, ctx.imp.cambio))}</span></> : 'prezzo non letto'}</b></div>)}</div>}
-          {foto.r.dubbi.map((d) => <div class="avv"><span class="ic"><GI.warn /></span><div>{d}</div></div>)}
-          <div class="cnota">Prezzi letti dalla foto: controllateli sul menu. Gli euro li calcola l'app con il cambio {String(ctx.imp.cambio.ftPerEuro).replace('.', ',')} Ft per euro ({ctx.imp.cambio.fonte}, {new Date(ctx.imp.cambio.data + 'T12:00:00').toLocaleDateString('it-IT')}).</div>
+          <div class="detto"><Firma ruolo="cercatore" /><p class="u-detto">{foto.r.spiegazione}</p>{foto.r.consiglio && <p class="u-detto">{foto.r.consiglio}</p>}</div>
+          {foto.r.piatti.length > 0 && <><h2 class="u-sezione">Piatti e prezzi</h2><div class="piatti">{foto.r.piatti.map((x) => <div><span><b>{x.originale}</b> · {x.italiano}<small>{x.descrizione}</small></span><b class="num">{x.ft !== null ? <>{fiorini(x.ft)}<span class="eu">{euro(inEuro(x.ft, ctx.imp.cambio))}</span></> : 'prezzo non letto'}</b></div>)}</div></>}
+          {foto.r.dubbi.map((d) => <p class="u-nota warn"><Icone.avviso /><span>{d}</span></p>)}
+          <p class="u-did piede-nota">Prezzi letti dalla foto: controllateli sul menu. Euro calcolati dall'app ({String(ctx.imp.cambio.ftPerEuro).replace('.', ',')} Ft per euro, {new Date(ctx.imp.cambio.data + 'T12:00:00').toLocaleDateString('it-IT')}).</p>
         </>}
-        <div class="row2"><button class="cb ln" onClick={() => fileRef.current?.click()}><Icone.fotocamera />Un'altra foto</button><button class="cb ln" onClick={() => setScr('home')}>Torna a Cerca</button></div>
+        <div class="u-fila" style="margin-top:16px"><Tasto tipo="sec" icona={Icone.fotocamera} onClick={() => fileRef.current?.click()}>Un'altra foto</Tasto><Tasto tipo="sec" onClick={() => setScr('home')}>Torna a Cerca</Tasto></div>
         <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden aria-label="Foto da spiegare" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) fotografa(f); (e.target as HTMLInputElement).value = ''; }} />
-        <div class="spacer" />
       </div>
     </>;
   } else if (scr === 'fatto' && fatto) {
@@ -310,38 +294,40 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
     const cg = fatto.giorno ? calcolaGiorno(fatto.giorno.voci, cx(data)) : null;
     const righe = cg ? cg.righe.filter((r) => (r.t === 'voce' || r.t === 'pasto' || (r.t === 'casa' && r.ora > 0)) && fineRiga(r) >= t) : [];
     corpo = <>
-      <Top t="Nel piano" back={() => setScr('home')} />
-      <div class="pg"><div class="okbig"><BIG /></div>
-        <div class="cstato" style="font-size:28px;margin-top:12px">{fatto.tit}</div>
-        <div class="mu" style="font-size:16px">{fatto.sub}</div>
-        {fatto.x.nota && <div class="cambio"><FirmaC t="" /><span>{fatto.x.nota}</span></div>}
-        {/prenot/.test(fatto.x.attesa ?? '') && <div class="cambio"><FirmaC t="" /><span>Qui conviene telefonare o prenotare online: la Sentinella vi ricorda l'orario.</span></div>}
-        {cg && <><div class="sec"><h3>{cat === 'bere' ? 'Stasera' : 'Il resto di oggi'}</h3></div>
+      <Testata titolo="Nel piano" sotto="Cambia solo se lo decidete voi" indietro={() => setScr('home')} />
+      <div class="u-pagina">
+        <div class="okbig" aria-hidden="true"><Icone.ok /></div>
+        <p class="u-display" style="margin-top:12px">{fatto.tit}</p>
+        <p class="u-sec" style="margin-top:4px">{fatto.sub}</p>
+        {fatto.x.nota && <div class="detto"><Firma ruolo="cercatore" /><p class="u-detto">{fatto.x.nota}</p></div>}
+        {/prenot/.test(fatto.x.attesa ?? '') && <p class="u-nota warn"><Icone.avviso /><span>Qui conviene telefonare o prenotare online: la Sentinella vi ricorda l'orario.</span></p>}
+        {cg && <><h2 class="u-sezione">{cat === 'bere' ? 'Stasera' : 'Il resto di oggi'}</h2>
           <div class="oggi">{righe.map((r) => { const nuovo = r.t === 'voce' && r.voce.luogoId === fatto.luogoId; const n = r.t === 'voce' ? (nuovo ? fatto.x.nome : nomeR(r)) : r.t === 'pasto' ? (r.tipo === 'pranzo' ? 'Pranzo libero' : 'Cena libera') : 'Rientro in alloggio';
             return <div class={`og ${nuovo ? 'nw' : ''}`}><span class="h num">{hm(r.ora)}</span><span class="b" /><span>{n}{nuovo && <small>appena scelto</small>}</span></div>; })}</div></>}
-        <div class="row2"><a class="cb tx" href={portami(fatto.x, fatto.x.modo)} target="_blank" rel="noopener"><GI.wk />Portami lì</a><button class="cb ln" onClick={() => setScr('home')}>Torna a Cerca</button></div>
-        <div class="cnota">La scelta resta salvata anche se chiudete l'app. Ora è un luogo del piano: lo vedete in Adesso e in Prepara.</div>
-        <div class="spacer" />
+        <Piede><div class="u-fila"><a class="u-tasto pri" href={portami(fatto.x, fatto.x.modo)} target="_blank" rel="noopener"><Mezzi.piedi />Portami lì</a><Tasto tipo="sec" onClick={() => setScr('home')}>Torna a Cerca</Tasto></div></Piede>
       </div>
     </>;
   }
 
+  const chiudi = () => setSh(null);
   return (
     <div class="cr">
       {corpo}
-      {sh && <Foglio chiudi={() => setSh(null)} etichetta={sh.k === 'cambia' ? 'Cosa cambia' : sh.k === 'confronto' ? 'Confronto' : 'Scheda'}>
-        {sh.k === 'scheda' && (() => { const x = ris.out.find((y) => y.id === sh.id); return x ? <Scheda x={x} cat={cat} par={par} ctx={ctx} cmp={cmp} setCmp={setCmp} scegli={scegli} chiudi={() => setSh(null)} m={m} /> : null; })()}
-        {sh.k === 'confronto' && <Confronto xs={cmp.map((id) => ris.out.find((y) => y.id === id)).filter((y): y is Risultato => !!y)} cat={cat} ctx={ctx} scegli={scegli} chiudi={() => setSh(null)} />}
-        {sh.k === 'cambia' && <Cambia s={sh} cat={cat} conferma={() => conferma(sh)} chiudi={() => setSh(null)} />}
-        {sh.k === 'pref' && <Preferenze pref={pref} salva={(x) => { setPref(x); memorizza('cerca-pref', x); setSh(null); }} />}
-        {sh.k === 'citta' && <><FirmaC /><h3 style="margin-top:8px">Cosa offre la città qui intorno</h3><div class="mu" style="font-size:14px">I generi che trovo vicino a voi. Toccatene uno per cercarlo.</div>
-          <div class="qk">{[...new Set((fonte?.posti ?? []).filter((x) => x.cat === cat).map((x) => x.genere))].map((gn) => <button onClick={() => { setSh(null); const c2 = { ...cr, cosa: [], sorpresa: false, testo: gn }; setCr(c2); }}>{gn}</button>)}</div>
-          <div class="cnota">Non trovate quello che volete? Scrivetelo nei dettagli: se qui non c'è, il Cercatore lo cerca sul web.</div>
-          <button class="cb gh full" onClick={() => setSh(null)}>Chiudi</button></>}
+      {sh?.k === 'scheda' && (() => { const x = ris.out.find((y) => y.id === sh.id); return x ? <Scheda x={x} cat={cat} par={par} ctx={ctx} cmp={cmp} setCmp={setCmp} scegli={scegli} chiudi={chiudi} m={m} val={val} /> : null; })()}
+      {sh?.k === 'confronto' && <Confronto xs={cmp.map((id) => ris.out.find((y) => y.id === id)).filter((y): y is Risultato => !!y)} cat={cat} ctx={ctx} scegli={scegli} chiudi={chiudi} val={val} />}
+      {sh?.k === 'cambia' && <Cambia s={sh} cat={cat} conferma={() => conferma(sh)} chiudi={chiudi} />}
+      {sh?.k === 'pref' && <Preferenze pref={pref} chiudi={chiudi} salva={(x) => { setPref(x); memorizza('cerca-pref', x); setSh(null); }} />}
+      {sh?.k === 'citta' && <Foglio chiudi={chiudi} etichetta="Cosa offre la città" titolo="Cosa offre la città qui intorno">
+        <p class="u-sec">I generi che trovo vicino a voi. Toccatene uno per cercarlo.</p>
+        <div class="u-filtri" style="margin-top:12px">{[...new Set((fonte?.posti ?? []).filter((x) => x.cat === cat).map((x) => x.genere))].map((gn) => <button type="button" class="u-filtro" onClick={() => { setSh(null); setCr({ ...cr, cosa: [], sorpresa: false, testo: gn }); }}>{gn}</button>)}</div>
+        {!(fonte?.posti ?? []).some((x) => x.cat === cat) && <p class="u-sec">Qui non ho un catalogo: scrivete cosa vi va nei dettagli e il Cercatore lo cerca sul web.</p>}
       </Foglio>}
+      {sh?.k === 'affina' && <Affina {...{ cat, cr, m, ord, setOrd, posti: tutti, fonte, setCr, setMsg, mostra }} chiudi={chiudi} criteri={() => { setSh(null); setScr('criteri'); }} />}
     </div>
   );
 }
+
+const ICONA: Record<TipoCerca, () => preact.JSX.Element> = { mangiare: Icone.mangiare, caffe: Icone.caffe, bere: Icone.bere, servizi: Icone.servizi };
 
 interface SpeechRec { lang: string; interimResults: boolean; start: () => void; onresult: (e: { results: { 0?: { transcript: string } }[] }) => void; onerror: () => void }
 
@@ -377,83 +363,94 @@ function ProvaMomento(p: { data: string; t: number; v: { dal: string; al: string
   const d = giorni.includes(p.data) ? p.data : giorni[1] ?? giorni[0];
   const MOM: [number, string][] = [[10 * 60 + 30, 'Mattina'], [12 * 60 + 40, 'Pranzo'], [16 * 60, 'Pomeriggio'], [19 * 60 + 15, 'Cena'], [21 * 60 + 30, 'Sera']];
   const hh = (x: number) => hm(x).replace(':', '');
-  return <div class="csim" aria-label="Prova: scegli giorno e ora"><div class="h"><span>Prova · giorno e ora</span><span>solo in anteprima</span></div>
+  return <Prova riassunto={`${dataLunga(p.data)}, ${hm(p.t)}`}><div class="csim" aria-label="Prova: scegli giorno e ora">
     <div class="ch">{giorni.map((x) => <a class={x === p.data ? 'on' : ''} href={`#/cerca/${x}/${hh(p.t)}`}>{dataLunga(x)}</a>)}</div>
-    <div class="ch" style="margin-top:6px">{MOM.map(([x, n]) => <a class={x === p.t && d === p.data ? 'on' : ''} href={`#/cerca/${d}/${hh(x)}`}>{hm(x)} {n}</a>)}</div></div>;
+    <div class="ch" style="margin-top:6px">{MOM.map(([x, n]) => <a class={x === p.t && d === p.data ? 'on' : ''} href={`#/cerca/${d}/${hh(x)}`}>{hm(x)} {n}</a>)}</div></div></Prova>;
 }
 
-function Foglio(p: { chiudi: () => void; children: ComponentChildren; etichetta: string }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') p.chiudi(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  return <><div class="vel" onClick={p.chiudi} /><div class="sheet" role="dialog" aria-modal="true" aria-label={p.etichetta}><button class="ib xch" aria-label="Chiudi" onClick={p.chiudi}><GI.x /></button>{p.children}</div></>;
-}
-
-function Ph(p: { x: Posto; cls?: string; n?: number; grande?: boolean }) {
-  const col = CAT[p.x.cat].col;
-  return <div class={`ph ${p.cls ?? ''}`} style={{ background: `linear-gradient(135deg,${col},${col}99)` }} aria-hidden="true">{p.grande ? CAT[p.x.cat].em : iniziali(p.x.nome)}{p.n !== undefined && <em>{p.n}</em>}{p.grande && <small>{p.x.fonte === 'google' ? 'foto non scaricata' : 'senza foto'}</small>}</div>;
-}
-
-// ---------- risultati: mappa sopra, schede sotto ----------
+// ---------- risultati: una pagina che scorre, la mappa in alto si comprime ----------
 function Risultati(p: {
   cat: TipoCerca; cr: Criteri; setCr: (c: Criteri) => void; m: Momento; ris: { out: Risultato[]; esc: Escluso[] }; par: Parere | null; parErr: string | null; inCorso: boolean;
   ord: Ordine; setOrd: (o: Ordine) => void; att: string | null; setAtt: (s: string | null) => void; cmp: string[]; setCmp: (x: string[]) => void; setSh: (s: Sh) => void;
   msg: string | null; setMsg: (s: string | null) => void; aperti: boolean; setAperti: (b: boolean) => void; fonte: Fonte | null; posti: Posto[]; mostra: (c?: Criteri, nota?: string) => void;
-  ctx: CtxPrepara; dove: ReturnType<typeof descriviDove>; indietro: () => void;
+  ctx: CtxPrepara; dove: ReturnType<typeof descriviDove>; indietro: () => void; CATd: Record<TipoCerca, { gruppi: { id: string; opz: [string, string, string?][] }[] }>; val: string; conWeb: boolean;
 }) {
   const { cat, cr, ris, par, m } = p;
-  const listaRef = useRef<HTMLDivElement>(null);
-  const [q, setQ] = useState('');
-  const chips: string[] = [];
-  if (cr.cosa.length) chips.push(etichetta(cat, 'cosa', cr.cosa));
-  if (cr.prezzo.length) chips.push(cr.prezzo.map((x) => '€'.repeat(Number(x))).join(' '));
-  if (cr.atm.length) chips.push(etichetta(cat, 'atm', cr.atm));
-  chips.push(`${cr.arrivo === 'mezzi' ? 'anche coi mezzi' : 'a piedi'}, entro ${cr.max} min`);
-  if (cr.noTur && cat !== 'servizi') chips.push('niente turistici');
-  if (cr.testo) chips.push(`«${cr.testo}»`);
-  if (cr.sorpresa) chips.push('Sorprendimi');
+  const [mappaAperta, setMappaAperta] = useState(false);
+  const et = (g: string, vals: string[]) => vals.map((v) => p.CATd[cat].gruppi.find((x) => x.id === g)?.opz.find((o) => o[0] === v)?.[1] ?? v).join(', ');
+  const crit: string[] = [];
+  if (cr.cosa.length) crit.push(et('cosa', cr.cosa));
+  if (cr.prezzo.length) crit.push(cr.prezzo.map((x) => '€'.repeat(Number(x))).join(' '));
+  if (cr.atm.length) crit.push(et('atm', cr.atm));
+  crit.push(`${cr.arrivo === 'mezzi' ? 'anche coi mezzi' : 'a piedi'}, entro ${cr.max} min`);
+  if (cr.noTur && cat !== 'servizi') crit.push('niente turistici');
+  if (cr.testo) crit.push(`«${cr.testo}»`);
+  if (cr.sorpresa) crit.push('Sorprendimi');
   const alla = ris.out.length < 3 && cat !== 'servizi' ? allargamento(p.posti, cat, cr, m) : null;
   const perVoi = (id: string) => par?.pareri.find((x) => x.id === id)?.perche;
   const seleziona = (id: string, scorri: boolean) => {
     p.setAtt(id);
-    if (scorri) listaRef.current?.querySelector(`[data-card="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (scorri) document.querySelector(`[data-card="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   };
-  const sub = `${ris.out.length} ${ris.out.length === 1 ? 'posto aperto' : 'posti aperti'}${cat === 'bere' ? ` alle ${hm(m.ora)}` : ''} · ordinati per voi`;
-  return <div class="res">
-    <div class="top"><button class="ib" aria-label="Indietro" onClick={p.indietro}><GI.back /></button><div class="tt"><h1>{titoloCat(cat, m)}</h1><div class="sub">{sub}</div></div></div>
+  const allarga = (a: NonNullable<typeof alla>) => { p.setCr(a.criteri); p.setMsg(`Ho allargato: ${a.testo}. Restano ${a.n} posti.`); p.mostra(a.criteri); };
+  const n = ris.out.length;
+  const sub = `${n} ${n === 1 ? 'posto aperto' : 'posti aperti'}${cat === 'bere' ? ` alle ${hm(m.ora)}` : ''} · ordinati per voi`;
+  const detto = p.inCorso ? 'Il Cercatore sta leggendo i posti trovati…' : p.msg && par ? `${p.msg} ${par.intro}` : p.msg ?? par?.intro;
+  return <div class={`res ${mappaAperta ? 'con-mappa' : ''}`}>
+    <Testata titolo={titoloCat(cat, m)} sotto={sub} indietro={p.indietro} ombra
+      azione={<Tasto tipo="sec" piccolo icona={Icone.affina} aria-label="Affina" class="affina" onClick={() => p.setSh({ k: 'affina' })}><span>Affina</span></Tasto>} />
     <div class="rmap"><MappaRis lista={ris.out} m={m} att={p.att} onTocca={(id) => seleziona(id, true)} />
-      <div class="leg"><span><i class="io" style="width:12px;height:12px;border-width:2px;box-shadow:none;display:inline-block" />voi</span>{m.dopo && cat === 'mangiare' && <span><FLAG /> {m.dopo.nome.replace(/ (di|del|della|dei|sul|sulla|ungherese)( .*)?$/, '')}, {hm(m.dopo.ora)}</span>}</div></div>
-    <div class="fil"><button class="ed" onClick={p.indietro}><EDIT /> Criteri</button>{chips.map((x) => <button onClick={p.indietro}>{x}</button>)}</div>
-    <div class="lista" ref={listaRef}>
-      {p.msg && <div class="cambio"><FirmaC t="" /><span>{p.msg}</span></div>}
-      {p.inCorso && <div class="cambio" role="status"><FirmaC t="" /><span>Il Cercatore sta leggendo i posti trovati…</span></div>}
-      {par && !p.inCorso && <div class="cambio"><FirmaC t="" /><span>{par.intro}</span></div>}
-      {p.parErr && <div class="avv"><span class="ic"><GI.warn /></span><div>{p.parErr}</div></div>}
-      {p.fonte?.avviso && <div class="avv info"><span class="ic"><GI.info /></span><div>{p.fonte.avviso}</div></div>}
-      {alla && <div class="cambio"><FirmaC t="" /><span>Pochi risultati. Con {alla.testo} ne trovo {alla.n}. <button class="lnk" onClick={() => { p.setCr(alla.criteri); p.setMsg(`Ho allargato: ${alla.testo}. Restano ${alla.n} posti.`); p.mostra(alla.criteri); }}>Allarga</button></span></div>}
-      <div class="ord"><span class="mu">Ordina</span><div class="sg" role="group" aria-label="Ordina">{([['voi', 'Per voi'], ['vicini', 'Più vicini'], ['prezzo', 'Prezzo']] as [Ordine, string][]).map(([k, n]) => <button aria-pressed={p.ord === k} class={p.ord === k ? 'on' : ''} onClick={() => p.setOrd(k)}>{n}</button>)}</div></div>
-      {ordina(ris.out, p.ord).map((x) => <div class={`rc ${p.att === x.id ? 'on' : ''}`} data-card={x.id} role="button" tabindex={0} onClick={() => { seleziona(x.id, false); p.setSh({ k: 'scheda', id: x.id }); }}>
-        <Ph x={x} n={x.rk} />
-        <div class="c"><div class="t">{x.nome}{x.fonte === 'web' && <span class="web">dal web</span>}</div>
-          <div class="d">{x.genere}{x.fascia ? ` · ${'€'.repeat(x.fascia)}` : ''} · {comeArrivo(x)}</div>
-          <div class="d">{voto(x)}{x.voto ? ' · ' : ''}{x.ft ? <span class="num">{prezzoDoppio(x.ft, p.ctx.imp.cambio)} · </span> : null}{x.orariIgnoti ? 'orari da verificare' : x.chiude !== undefined ? `fino alle ${hm(x.chiude)}` : ''}{cat === 'mangiare' && x.aTavola !== undefined && <> · <span class={x.aTavola >= 45 ? 'ok' : 'no'}>{x.aTavola} min a tavola</span></>}</div>
-          {perVoi(x.id) && <div class="pv"><i aria-hidden="true">C</i><span>{perVoi(x.id)}</span></div>}
-        </div>
-        {cat !== 'servizi' && <button class={`cf ${p.cmp.includes(x.id) ? 'on' : ''}`} aria-label={`Confronta ${x.nome}`} aria-pressed={p.cmp.includes(x.id)} onClick={(e) => { e.stopPropagation(); p.setCmp(p.cmp.includes(x.id) ? p.cmp.filter((y) => y !== x.id) : [...p.cmp, x.id].slice(-3)); }}><span><CK /></span></button>}
-      </div>)}
-      {ris.esc.length > 0 && <div class="escl">{ris.esc.length} esclusi dai criteri. <button onClick={() => p.setAperti(!p.aperti)}>{p.aperti ? 'Nascondi' : 'Vedi perché'}</button>
-        {p.aperti && <ul>{ris.esc.map((e) => <li><span>{e.posto.nome}</span><span>{e.motivo}</span></li>)}</ul>}</div>}
-      <div class="cnota">{p.fonte?.fonte === 'google' ? `Dati di Google Places, letti oggi alle ${hm(m.ora)}.` : 'Catalogo dell\'app (orari, prezzi e voti stimati, da verificare); i posti "dal web" li ha trovati il Cercatore, con la fonte.'} Tempi in linea retta, stimati.</div>
-    </div>
-    <div class="rfoot">
-      {p.cmp.length > 0 && <div class="cmpbar"><span>{p.cmp.length} da confrontare{p.cmp.length < 2 ? ': sceglietene un altro' : ''}</span>{p.cmp.length >= 2 && <button class="cb as sm" onClick={() => p.setSh({ k: 'confronto' })}>Confronta</button>}<button class="cb gh sm" onClick={() => p.setCmp([])}>Togli</button></div>}
-      <form class="comp" onSubmit={(e) => { e.preventDefault(); const x = q.trim(); if (!x) return; setQ(''); const a = affina(x, cat, cr); const n = valuta(p.posti, cat, a.criteri, m).out.length;
-        if (!n && !(cucinaDa(a.criteri.testo) && p.fonte?.fonte !== 'google')) { p.setMsg('Con questa richiesta non resta nessun posto, quindi ho lasciato i criteri com\'erano. Scrivete «allarga» per vedere tutto.'); return; }
-        p.setCr(a.criteri); p.setMsg(`${a.msg} ${n === 1 ? 'Resta 1 posto' : `Restano ${n} posti`}.`); p.mostra(a.criteri, `${a.msg} ${n === 1 ? 'Resta 1 posto' : `Restano ${n} posti`}.`); }}>
-        <span class="ci" aria-hidden="true"><Icone.cercatore /></span>
-        <input aria-label="Affinate la ricerca" placeholder="Affinate: più economico, anche coi mezzi…" value={q} autocomplete="off" enterkeyhint="send" onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
-        <button type="submit" aria-label="Invia" disabled={!q.trim()}><GI.send /></button>
-      </form>
+      {m.dopo && cat === 'mangiare' && <div class="leg"><span>poi {m.dopo.nome.replace(/ (di|del|della|dei|sul|sulla|ungherese)( .*)?$/, '')} alle {hm(m.dopo.ora)}</span></div>}</div>
+    <div class="u-pagina">
+      <div class="ris-testa">
+        <button type="button" class="criteri u-sec" onClick={() => p.setSh({ k: 'affina' })}>{crit.join(' · ')}</button>
+        <Tasto tipo="ter" piccolo class="solo-basso" onClick={() => setMappaAperta(!mappaAperta)}>{mappaAperta ? 'Nascondi mappa' : 'Mappa'}</Tasto>
+      </div>
+      {detto && <div class="detto ris-parere" role={p.inCorso ? 'status' : undefined}><Firma ruolo="cercatore" /><p class="u-detto">{detto}</p></div>}
+      {p.parErr && <p class="u-nota warn"><Icone.avviso /><span>{p.parErr}</span></p>}
+      {p.fonte?.avviso && <p class="u-nota"><Icone.info /><span>{p.fonte.avviso}</span></p>}
+      {n === 0 ? <Vuoto icona={Icone.cerca} titolo="Nessun posto aperto" testo={alla ? `Con ${alla.testo} ne trovo ${alla.n}.` : 'Con questi criteri non resta niente qui vicino.'}>
+          {alla && <Tasto onClick={() => allarga(alla)}>Allarga</Tasto>}
+          {p.conWeb && <Tasto tipo={alla ? 'sec' : 'pri'} onClick={() => p.mostra()}>Cerca sul web</Tasto>}
+          <Tasto tipo="sec" onClick={p.indietro}>Cambia criteri</Tasto>
+        </Vuoto>
+        : alla && <p class="u-nota"><Icone.info /><span>Pochi risultati: con {alla.testo} ne trovo {alla.n}. <Tasto tipo="ter" piccolo onClick={() => allarga(alla)}>Allarga</Tasto></span></p>}
+      <div class="u-lista">
+        {ordina(ris.out, p.ord).map((x) => <RigaLuogo dati={{ 'data-card': x.id }} attiva={p.att === x.id} icona={ICONA[x.cat]} numero={x.rk} etichetta={x.nome}
+          onApri={() => { seleziona(x.id, false); p.setSh({ k: 'scheda', id: x.id }); }}
+          nome={<>{x.nome}{x.fonte === 'web' && <span class="web"> · dal web</span>}</>}
+          meta={<>{x.genere} · {comeArrivo(x)}{x.orariIgnoti ? ' · orari da verificare' : x.chiude !== undefined ? ` · fino alle ${hm(x.chiude)}` : ''}<br />
+            {x.ft ? <span class="num">{prezzoDoppio(x.ft, p.ctx.imp.cambio, p.val)}</span> : x.fascia ? '€'.repeat(x.fascia) : null}{x.voto ? <> · {voto(x)}</> : null}{cat === 'mangiare' && x.aTavola !== undefined && <> · <span class={x.aTavola >= 45 ? 'ok' : 'no'}>{x.aTavola} min a tavola</span></>}</>}
+          nota={perVoi(x.id) && <span class="pv">{perVoi(x.id)}</span>}
+          destra={cat !== 'servizi' && <button type="button" class={`cf ${p.cmp.includes(x.id) ? 'on' : ''}`} aria-label={`Confronta ${x.nome}`} aria-pressed={p.cmp.includes(x.id)} onClick={(e) => { e.stopPropagation(); p.setCmp(p.cmp.includes(x.id) ? p.cmp.filter((y) => y !== x.id) : [...p.cmp, x.id].slice(-3)); }}><span><Icone.ok /></span></button>} />)}
+      </div>
+      {ris.esc.length > 0 && <div class="escl"><span class="u-sec">{ris.esc.length} esclusi dai criteri.</span> <Tasto tipo="ter" piccolo onClick={() => p.setAperti(!p.aperti)}>{p.aperti ? 'Nascondi' : 'Vedi perché'}</Tasto>
+        {p.aperti && <ul>{ris.esc.map((e) => <li><span>{e.posto.nome}</span><span class="u-sec">{e.motivo}</span></li>)}</ul>}</div>}
+      <p class="u-did piede-nota">{p.fonte?.fonte === 'google' ? `Dati di Google Places, letti alle ${hm(m.ora)}.` : 'Catalogo dell\'app (orari, prezzi e voti stimati); i posti «dal web» li ha trovati il Cercatore, con la fonte.'} Tempi stimati in linea retta.</p>
+      {p.cmp.length > 0 && <Piede><div class="cmpbar"><span>{p.cmp.length} da confrontare{p.cmp.length < 2 ? ': sceglietene un altro' : ''}</span>{p.cmp.length >= 2 && <Tasto piccolo onClick={() => p.setSh({ k: 'confronto' })}>Confronta</Tasto>}<Tasto tipo="sec" piccolo onClick={() => p.setCmp([])}>Togli</Tasto></div></Piede>}
     </div>
   </div>;
+}
+
+/** Affina: ordine, richieste rapide e una frase libera. In un foglio, così il campo non sta mai fisso sulla pagina. */
+function Affina(p: { cat: TipoCerca; cr: Criteri; m: Momento; ord: Ordine; setOrd: (o: Ordine) => void; posti: Posto[]; fonte: Fonte | null; setCr: (c: Criteri) => void; setMsg: (s: string | null) => void;
+  mostra: (c?: Criteri, nota?: string) => void; chiudi: () => void; criteri: () => void }) {
+  const [avviso, setAvviso] = useState<string | null>(null);
+  const invia = (x: string) => {
+    const a = affina(x, p.cat, p.cr); const n = valuta(p.posti, p.cat, a.criteri, p.m).out.length;
+    if (!n && !(cucinaDa(a.criteri.testo) && p.fonte?.fonte !== 'google')) { setAvviso('Con questa richiesta non resta nessun posto: ho lasciato i criteri com\'erano. Scrivete «allarga» per vedere tutto.'); return; }
+    const t = `${a.msg} ${n === 1 ? 'Resta 1 posto' : `Restano ${n} posti`}.`;
+    p.setCr(a.criteri); p.setMsg(t); p.chiudi(); p.mostra(a.criteri, t);
+  };
+  return <Foglio chiudi={p.chiudi} etichetta="Affina la ricerca" titolo="Affina"
+    piede={<BarraAssistente ruolo="cercatore" segnaposto="Ditelo a parole: più economico…" etichetta="Affinate la ricerca" onInvia={invia} />}>
+    <div class="u-etichetta">Ordina</div>
+    <div style="margin-top:8px"><Segmenti etichetta="Ordina" valore={p.ord} onScegli={p.setOrd} opzioni={[{ id: 'voi', nome: 'Per voi' }, { id: 'vicini', nome: 'Più vicini' }, { id: 'prezzo', nome: 'Prezzo' }]} /></div>
+    <div class="u-etichetta" style="margin-top:20px">Richieste rapide</div>
+    <div class="u-filtri" style="margin-top:8px">{(p.cat === 'servizi' ? ['Più vicino', 'Anche coi mezzi', 'Allarga'] : ['Più economico', 'Più vicino', 'Anche coi mezzi', 'Tranquillo', 'Allarga']).map((x) => <button type="button" class="u-filtro" onClick={() => invia(x)}>{x}</button>)}</div>
+    {avviso && <p class="u-nota warn"><Icone.avviso /><span>{avviso}</span></p>}
+    <Tasto tipo="ter" piccolo onClick={p.criteri}>Cambia tutti i criteri</Tasto>
+  </Foglio>;
 }
 
 /** Mappa dei risultati: segnaposti numerati come le schede; toccare l'uno seleziona l'altra. */
@@ -477,7 +474,7 @@ function MappaRis(p: { lista: Risultato[]; m: Momento; att: string | null; onToc
         const io = document.createElement('div'); io.className = 'io'; io.setAttribute('aria-label', 'Voi'); add(io, [p.m.qui.lng, p.m.qui.lat]);
         if (p.m.dopo?.punto) { const e = document.createElement('div'); e.className = 'mk tp'; e.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 21V4h11l-2 4 2 4H5"/></svg>'; add(e, [p.m.dopo.punto.lng, p.m.dopo.punto.lat]); }
         for (const x of p.lista) {
-          const e = document.createElement('button'); e.className = 'mk'; e.textContent = String(x.rk); e.style.background = CAT[x.cat].col; e.setAttribute('aria-label', `${x.rk}. ${x.nome}`);
+          const e = document.createElement('button'); e.className = 'mk'; e.textContent = String(x.rk); e.setAttribute('aria-label', `${x.rk}. ${x.nome}`);
           e.addEventListener('click', (ev) => { ev.stopPropagation(); p.onTocca(x.id); });
           add(e, [x.lng, x.lat]); mk.current[x.id] = e;
         }
@@ -495,92 +492,88 @@ function MappaRis(p: { lista: Risultato[]; m: Momento; att: string | null; onToc
 }
 
 // ---------- scheda di un posto ----------
-function Scheda(p: { x: Risultato; cat: TipoCerca; par: Parere | null; ctx: CtxPrepara; cmp: string[]; setCmp: (x: string[]) => void; scegli: (x: Risultato) => void; chiudi: () => void; m: Momento }) {
+function Scheda(p: { x: Risultato; cat: TipoCerca; par: Parere | null; ctx: CtxPrepara; cmp: string[]; setCmp: (x: string[]) => void; scegli: (x: Risultato) => void; chiudi: () => void; m: Momento; val: string }) {
   const { x, cat } = p;
   const serv = cat === 'servizi';
   const cambio = p.ctx.imp.cambio;
   const perche = p.par?.pareri.find((y) => y.id === x.id)?.perche;
   const g = new Date(p.m.data + 'T12:00:00Z').getUTCDay();
   const oggi = x.orari?.filter((o) => o.giorno === g) ?? null;
-  return <>
-    <Ph x={x} cls="hph" grande />
-    <h3>{x.nome}</h3><div class="mu" style="font-size:14px">{x.genere}{x.fascia ? ` · ${'€'.repeat(x.fascia)}` : ''}{x.voto ? ' · ' : ''}{voto(x)}</div>
-    <div class="kv">
-      <div><small>Come arrivarci</small><b>{comeArrivo(x)}</b>{x.modo === 'mezzi' && <small>a piedi {x.piedi} min</small>}</div>
-      <div><small>Oggi</small><b class="num">{oggi === null ? 'da verificare' : oggi.length ? oggi.map((o) => `${hm(o.apre)}–${hm(o.chiude)}`).join(', ') : 'chiuso'}</b></div>
-      {x.ft !== undefined && <div><small>A testa, circa</small><b class="num">{fiorini(x.ft)}</b><small>{euro(inEuro(x.ft, cambio))}</small></div>}
-      {x.attesa && <div><small>Attesa</small><b>{x.attesa}</b></div>}
-      {cat === 'mangiare' && x.aTavola !== undefined && <div><small>A tavola</small><b>{x.aTavola} min</b></div>}
-    </div>
-    {!serv && (perche || x.nota) && <div class="say" style="margin-top:12px"><FirmaC t="Perché ve lo propongo" />{perche && <p>{perche}</p>}{x.nota && <p>{x.nota}</p>}</div>}
-    {serv && x.nota && <div class="say" style="margin-top:12px"><FirmaC t="Da sapere" /><p>{x.nota}</p></div>}
-    {((x.pro?.length ?? 0) + (x.contro?.length ?? 0)) > 0 && <div class="rec"><div class="lbl">{x.fonte === 'web' ? 'Cosa dice il web' : 'Cosa dicono le recensioni'}</div><ul>{x.pro?.map((y) => <li class="p"><span>+</span>{y}</li>)}{x.contro?.map((y) => <li class="m"><span>–</span>{y}</li>)}</ul>
-      <div class="src"><GI.doc />{x.fonte === 'google' ? <span>Google Places{x.recensioni ? `, ${x.recensioni.toLocaleString('it-IT')} recensioni` : ''} · controllato il {new Date((x.controllato ?? p.m.data) + 'T12:00:00').toLocaleDateString('it-IT')}</span>
+  const soldi = (ft: number) => (p.val === 'HUF' ? <>{fiorini(ft)}<span class="eu">{euro(inEuro(ft, cambio))}</span></> : euro(inEuro(ft, cambio)));
+  const piede = serv ? <a class="u-tasto pri largo" href={portami(x, x.modo)} target="_blank" rel="noopener"><Mezzi.piedi />Portami lì</a>
+    : <><Tasto largo onClick={() => p.scegli(x)}>{cat === 'mangiare' ? `Scegli per ${p.m.slot?.tipo === 'cena' ? 'la cena' : 'il pranzo'}` : 'Aggiungi al piano'}</Tasto>
+      <div class="u-fila" style="margin-top:8px"><Tasto tipo="sec" piccolo onClick={() => p.setCmp(p.cmp.includes(x.id) ? p.cmp.filter((y) => y !== x.id) : [...p.cmp, x.id].slice(-3))}>{p.cmp.includes(x.id) ? 'Togli dal confronto' : 'Confronta'}</Tasto>
+        <a class="u-tasto sec piccolo" href={portami(x, x.modo)} target="_blank" rel="noopener">Portami lì</a></div></>;
+  return <Foglio chiudi={p.chiudi} etichetta="Scheda" titolo={x.nome} piede={piede}>
+    <p class="u-sec">{x.genere}{x.voto ? <> · {voto(x)}</> : null}{x.fonte === 'web' ? ' · dal web' : ''}</p>
+    <dl class="kv">
+      <div><dt>Come arrivarci</dt><dd>{comeArrivo(x)}{x.modo === 'mezzi' && <small>a piedi {x.piedi} min</small>}</dd></div>
+      <div><dt>Oggi</dt><dd class="num">{oggi === null ? 'da verificare' : oggi.length ? oggi.map((o) => `${hm(o.apre)}–${hm(o.chiude)}`).join(', ') : 'chiuso'}</dd></div>
+      {x.ft !== undefined && <div><dt>A testa, circa</dt><dd class="num">{soldi(x.ft)}</dd></div>}
+      {x.attesa && <div><dt>Attesa</dt><dd>{x.attesa}</dd></div>}
+      {cat === 'mangiare' && x.aTavola !== undefined && <div><dt>A tavola</dt><dd>{x.aTavola} min</dd></div>}
+    </dl>
+    {(perche || x.nota) && <div class="detto"><Firma ruolo="cercatore" testo={serv ? 'Da sapere' : 'Perché ve lo propongo'} />{!serv && perche && <p class="u-detto">{perche}</p>}{x.nota && <p class="u-detto">{x.nota}</p>}</div>}
+    {((x.pro?.length ?? 0) + (x.contro?.length ?? 0)) > 0 && <><h3 class="sottotitolo">{x.fonte === 'web' ? 'Cosa dice il web' : 'Cosa dicono le recensioni'}</h3><ul class="rec">{x.pro?.map((y) => <li class="p"><span>+</span>{y}</li>)}{x.contro?.map((y) => <li class="m"><span>–</span>{y}</li>)}</ul>
+      <p class="u-did src"><Icone.fonte />{x.fonte === 'google' ? <span>Google Places{x.recensioni ? `, ${x.recensioni.toLocaleString('it-IT')} recensioni` : ''} · controllato il {new Date((x.controllato ?? p.m.data) + 'T12:00:00').toLocaleDateString('it-IT')}</span>
         : x.fonteWeb ? <span>Ricerca web del Cercatore: <a href={x.fonteWeb.url} target="_blank" rel="noopener">{x.fonteWeb.titolo}</a> · {new Date(x.fonteWeb.data + 'T12:00:00').toLocaleDateString('it-IT')} · posizione da verificare</span>
-        : <span>Catalogo dell'app, simulato: voti e recensioni di esempio, da verificare</span>}</div></div>}
-    {(x.piatti?.length ?? 0) > 0 && <div class="piatti"><div class="lbl" style="border:0">Piatti e prezzi</div>{x.piatti!.map(([n, f]) => <div><span>{n}</span><b class="num">{fiorini(f)}<span class="eu">{euro(inEuro(f, cambio))}</span></b></div>)}</div>}
-    {serv ? <div class="row2"><a class="cb tx" href={portami(x, x.modo)} target="_blank" rel="noopener"><GI.wk />Portami lì</a><button class="cb ln" onClick={p.chiudi}>Chiudi</button></div> : <>
-      <button class="cb as full" style="margin-top:16px" onClick={() => p.scegli(x)}>{cat === 'mangiare' ? `Scegliamo questo per ${p.m.slot?.tipo === 'cena' ? 'la cena' : 'il pranzo'}` : 'Aggiungilo al piano'}</button>
-      <div class="row2" style="margin-top:8px"><button class="cb ln" onClick={() => p.setCmp(p.cmp.includes(x.id) ? p.cmp.filter((y) => y !== x.id) : [...p.cmp, x.id].slice(-3))}>{p.cmp.includes(x.id) ? 'Togli dal confronto' : 'Confronta'}</button><a class="cb ln" href={portami(x, x.modo)} target="_blank" rel="noopener"><GI.wk />Portami lì</a></div></>}
-  </>;
+        : <span>Catalogo dell'app, simulato: voti e recensioni di esempio, da verificare</span>}</p></>}
+    {(x.piatti?.length ?? 0) > 0 && <><h3 class="sottotitolo">Piatti e prezzi</h3><div class="piatti">{x.piatti!.map(([n, f]) => <div><span>{n}</span><b class="num">{soldi(f)}</b></div>)}</div></>}
+  </Foglio>;
 }
 
 // ---------- confronto fino a tre ----------
-function Confronto(p: { xs: Risultato[]; cat: TipoCerca; ctx: CtxPrepara; scegli: (x: Risultato) => void; chiudi: () => void }) {
+function Confronto(p: { xs: Risultato[]; cat: TipoCerca; ctx: CtxPrepara; scegli: (x: Risultato) => void; chiudi: () => void; val: string }) {
   const { xs, cat } = p;
   const best = migliore(xs, cat);
   const b = xs.find((x) => x.id === best?.id);
   const minM = Math.min(...xs.map((x) => x.min)), minE = Math.min(...xs.map((x) => x.ft ?? 1e9)), maxV = Math.max(...xs.map((x) => x.voto ?? 0));
   const row = (n: string, f: (x: Risultato) => ComponentChildren, ok?: (x: Risultato) => boolean) => <div class="r"><div>{n}</div>{xs.map((x) => <div class={ok?.(x) ? 'best' : ''}>{f(x)}</div>)}</div>;
-  return <>
-    <h3>Confronto</h3><div class="mu" style="font-size:14px">In verde il migliore per ogni voce.</div>
+  return <Foglio chiudi={p.chiudi} etichetta="Confronto" titolo="Confronto"
+    piede={<div class="scelte">{xs.map((x) => <Tasto tipo={x === b ? 'pri' : 'sec'} largo class={x === b ? 'as' : ''} onClick={() => p.scegli(x)}>Scegli {x.nome}</Tasto>)}</div>}>
+    <p class="u-sec">In grassetto il migliore per ogni voce.</p>
     <div class="cmp" style={{ '--n': xs.length } as Record<string, number>}>
       <div class="r hd"><div /> {xs.map((x) => <div>{x.nome}</div>)}</div>
       {row('Arrivare', (x) => comeArrivo(x), (x) => x.min === minM)}
-      {row('A testa', (x) => (x.ft ? <span class="num">{fiorini(x.ft)}<br /><span class="mu">{euro(inEuro(x.ft, p.ctx.imp.cambio))}</span></span> : '–'), (x) => x.ft === minE)}
+      {row('A testa', (x) => (x.ft ? <span class="num">{p.val === 'HUF' ? <>{fiorini(x.ft)}<br /><span class="mu">{euro(inEuro(x.ft, p.ctx.imp.cambio))}</span></> : euro(inEuro(x.ft, p.ctx.imp.cambio))}</span> : '–'), (x) => x.ft === minE)}
       {cat === 'mangiare' && xs.some((x) => x.aTavola !== undefined) && row('A tavola', (x) => (x.aTavola !== undefined ? `${x.aTavola} min` : '–'), (x) => (x.aTavola ?? 0) >= 45)}
-      {row('Voto', (x) => (x.voto ? `★ ${String(x.voto).replace('.', ',')}` : '–'), (x) => !!x.voto && x.voto === maxV)}
+      {row('Voto', (x) => (x.voto ? `${String(x.voto).replace('.', ',')} su 5` : '–'), (x) => !!x.voto && x.voto === maxV)}
       {row('Aperto', (x) => (x.orariIgnoti ? 'da verificare' : x.chiude !== undefined ? `fino alle ${hm(x.chiude)}` : '–'))}
       {row('Attesa', (x) => x.attesa || '–')}
       {row('Turistico', (x) => (x.turistico ? 'sì' : 'no'), (x) => !x.turistico)}
       {row('Da provare', (x) => x.piatti?.[0]?.[0] ?? '–')}
     </div>
-    {b && best && <div class="say" style="margin-top:12px"><FirmaC /><p>Per voi oggi sceglierei <b>{b.nome}</b>: {best.motivo}</p></div>}
-    <div style="display:grid;gap:8px;margin-top:12px">{xs.map((x) => <button class={`cb ${x === b ? 'as' : 'ln'} full`} onClick={() => p.scegli(x)}>Scegliamo {x.nome}</button>)}</div>
-    <button class="cb gh full" onClick={p.chiudi}>Torna ai risultati</button>
-  </>;
+    {b && best && <div class="detto"><Firma ruolo="cercatore" /><p class="u-detto">Per voi oggi sceglierei <b>{b.nome}</b>: {best.motivo}</p></div>}
+  </Foglio>;
 }
 
 // ---------- cosa cambia, poi conferma ----------
 function Cambia(p: { s: Extract<Sh, { k: 'cambia' }>; cat: TipoCerca; conferma: () => void; chiudi: () => void }) {
   const { c, x } = p.s;
   const g = p.cat === 'bere' ? 'stasera' : 'oggi';
-  return <div role="region" aria-label="Cosa cambia">
-    <FirmaC /><h3 style="margin-top:8px">{p.s.tit}</h3>
-    <div class="mu" style="font-size:14px">{p.s.nuovo.length ? 'Ecco cosa cambia nel piano di oggi.' : 'Oggi non c\'è un piano: lo aggiungo alle idee del viaggio, lo ritrovate in Prepara.'}</div>
+  return <Foglio chiudi={p.chiudi} etichetta="Cosa cambia" titolo={p.s.tit}
+    piede={<div class="u-fila"><Tasto onClick={p.conferma}>Conferma</Tasto><Tasto tipo="sec" onClick={p.chiudi}>Annulla</Tasto></div>}>
+    <p class="u-sec">{p.s.nuovo.length ? 'Ecco cosa cambia nel piano di oggi.' : 'Oggi non c\'è un piano: lo aggiungo alle idee del viaggio, lo ritrovate in Prepara.'}</p>
     {p.s.nuovo.length > 0 && <div class="diff">
       {c.righe.map((r) => <div class="dr"><span class="g">{g}</span><div>
         {r.tipo === 'tolta' ? <><s>{r.prima !== undefined ? hm(r.prima) : ''} {/Pranzo|Cena/.test(r.nome) ? `${r.nome} libero` : r.nome}</s><div class="okk">{/Pranzo|Cena/.test(r.nome) ? `al suo posto: ${x.nome}` : 'torna nel parco'}</div></>
-          : r.tipo === 'aggiunta' ? <><div class="nv">{r.dopo !== undefined ? hm(r.dopo) : ''} {r.nome}</div><div class="mu" style="font-size:13px">{comeArrivo(x)}{x.orariIgnoti ? ' · orari da verificare' : ''}</div></>
+          : r.tipo === 'aggiunta' ? <><div class="nv">{r.dopo !== undefined ? hm(r.dopo) : ''} {r.nome}</div><div class="u-sec">{comeArrivo(x)}{x.orariIgnoti ? ' · orari da verificare' : ''}</div></>
           : (r.tipo === 'ora' || r.tipo === 'rientro') && r.prima !== undefined && r.dopo !== undefined ? <><s>{hm(r.prima)} {r.nome}</s><div class="nv">{hm(r.dopo)} {r.nome}</div><div class="w">{r.dopo > r.prima ? `${r.dopo - r.prima} min più tardi` : `${r.prima - r.dopo} min prima`}</div></>
-          : <><div class="nv">{r.nome}</div><div class="mu" style="font-size:13px">{r.testo}</div></>}
+          : <><div class="nv">{r.nome}</div><div class="u-sec">{r.testo}</div></>}
       </div></div>)}
-      {c.nuoviAvvisi.filter((a) => !/va prenotato\.$/.test(a.testo)).map((a) => <div class="dr"><span class="g" style="color:var(--warn)">Nota</span><div class="w">{a.testo}</div></div>)}
-      {c.avvisiRisolti.map((a) => <div class="dr"><span class="g" style="color:var(--ok)">Risolto</span><div class="okk">{a.testo}</div></div>)}
+      {c.nuoviAvvisi.filter((a) => !/va prenotato\.$/.test(a.testo)).map((a) => <div class="dr"><span class="g w">Nota</span><div class="w">{a.testo}</div></div>)}
+      {c.avvisiRisolti.map((a) => <div class="dr"><span class="g okk">Risolto</span><div class="okk">{a.testo}</div></div>)}
       {!c.righe.some((r) => r.tipo === 'ora') && <div class="dr"><span class="g">{g}</span><div class="okk">Il resto della giornata non cambia.</div></div>}
     </div>}
-    {/prenot/.test(x.attesa ?? '') && <div class="avv"><span class="ic"><GI.warn /></span><span><b>Meglio prenotare</b>Telefonate o prenotate online prima di andare.</span></div>}
-    <div class="row2"><button class="cb tx" onClick={p.conferma}>Conferma</button><button class="cb ln" onClick={p.chiudi}>Annulla</button></div>
-  </div>;
+    {/prenot/.test(x.attesa ?? '') && <p class="u-nota warn"><Icone.avviso /><span><b>Meglio prenotare.</b> Telefonate o prenotate online prima di andare.</span></p>}
+  </Foglio>;
 }
 
-function Preferenze(p: { pref: Pref; salva: (x: Pref) => void }) {
+function Preferenze(p: { pref: Pref; salva: (x: Pref) => void; chiudi: () => void }) {
   const [x, setX] = useState(p.pref);
-  return <>
-    <FirmaC /><h3 style="margin-top:8px">Cosa so di voi</h3><div class="mu" style="font-size:14px">Il punto di partenza di ogni ricerca. Valgono finché non le cambiate.</div>
-    <button class={`tog ${x.noTur ? 'on' : ''}`} role="switch" aria-checked={x.noTur} onClick={() => setX({ ...x, noTur: !x.noTur })}><span>Evita i posti per turisti<small>li metto in fondo, non li nascondo</small></span><i /></button>
-    <div class="grp"><h4>A piedi, di solito, fino a</h4><div class="copz mini">{[5, 10, 15, 20].map((n) => <button class={x.max === n ? 'on' : ''} aria-pressed={x.max === n} onClick={() => setX({ ...x, max: n })}>{n} min</button>)}</div></div>
-    <button class="cb tx full" style="margin-top:16px" onClick={() => p.salva(x)}>Salva</button>
-  </>;
+  return <Foglio chiudi={p.chiudi} etichetta="Preferenze di ricerca" titolo="Preferenze di ricerca" piede={<Tasto largo onClick={() => p.salva(x)}>Salva</Tasto>}>
+    <p class="u-sec">Il punto di partenza di ogni ricerca. Nelle domande potete sempre cambiarle.</p>
+    <label class="interruttore riga tog"><span class="cresce">Evita i posti per turisti<small class="u-did">li metto in fondo, non li nascondo</small></span><input type="checkbox" checked={x.noTur} onChange={() => setX({ ...x, noTur: !x.noTur })} /></label>
+    <div class="grp"><h3>A piedi, di solito, fino a</h3><div class="u-filtri">{[5, 10, 15, 20].map((n) => <button type="button" class="u-filtro" aria-pressed={x.max === n} onClick={() => setX({ ...x, max: n })}>{n} min</button>)}</div></div>
+  </Foglio>;
 }
-

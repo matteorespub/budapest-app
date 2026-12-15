@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { valuta, apertura, tempi, criteriBase, capisci, affina, prezzoDoppio, fasciaTesto, allargamento, migliore, conIlPosto, proposta, cucinaDa, type Posto, type Momento } from './cerca';
+import { catPer, valuta, apertura, tempi, criteriBase, capisci, affina, prezzoDoppio, fasciaTesto, allargamento, migliore, conIlPosto, proposta, cucinaDa, type Posto, type Momento } from './cerca';
 import { calcolaGiorno, CRITERI_BASE, type Luogo, type Voce } from './piano';
 import { POSTI_SIMULATI } from '../servizi/posti-simulati';
 import { postoDaGoogle } from '../servizi/posti';
@@ -111,15 +111,22 @@ describe('catalogo simulato', () => {
 describe('prezzi in fiorini con l\'euro accanto', () => {
   it('prezzo doppio', () => expect(prezzoDoppio(3900, cambio)).toBe('3.900 Ft · 10 €'));
   it('fasce del filtro', () => {
-    expect(fasciaTesto('mangiare', '1', cambio)).toBe('fino a 3.500 Ft (9 €)');
-    expect(fasciaTesto('mangiare', '2', cambio)).toBe('3.500–7.000 Ft (18 €)');
-    expect(fasciaTesto('mangiare', '3', cambio)).toBe('oltre 7.000 Ft (18 €)');
+    expect(fasciaTesto('mangiare', '1', cambio)).toBe('fino a 3.500 Ft · 9 €');
+    expect(fasciaTesto('mangiare', '2', cambio)).toBe('3.500–7.000 Ft · 9–18 €');
+    expect(fasciaTesto('mangiare', '3', cambio)).toBe('oltre 7.000 Ft · 18 €');
+    // dove si paga in euro: solo euro, niente fiorini
+    expect(fasciaTesto('mangiare', '2', cambio, 'EUR')).toBe('9–18 €');
+    expect(prezzoDoppio(4500, cambio, 'EUR')).toBe('12 €');
   });
 });
 
 describe('barra e affinare', () => {
   it('domande e ricerche', () => {
     expect(capisci('si lascia la mancia?').info).toBe(true);
+    // frasi che non sono un tipo di posto: al Cercatore come domanda, non "Mangiare" vuoto
+    expect(capisci('ho freddo').info).toBe(true);
+    expect(capisci('dove compro una giacca?').info).toBe(true);
+    expect(capisci('dove mangiare qui vicino')).toMatchObject({ info: false, cat: 'mangiare' });
     expect(capisci('farmacia aperta')).toMatchObject({ info: false, cat: 'servizi', criteri: { cosa: ['farmacia'] } });
     expect(capisci('un vino stasera, anche col tram')).toMatchObject({ cat: 'bere', criteri: { cosa: ['vino'], arrivo: 'mezzi' } });
     expect(capisci('cucina georgiana')).toMatchObject({ cat: 'mangiare', criteri: { testo: 'cucina georgiana' } });
@@ -160,5 +167,16 @@ describe('Google Places', () => {
     const p = postoDaGoogle({ id: 'x1', displayName: { text: 'Bistro' }, location: { latitude: 47.5, longitude: 19.05 }, types: ['hungarian_restaurant', 'restaurant'], rating: 4.6, userRatingCount: 300, priceLevel: 'PRICE_LEVEL_MODERATE',
       priceRange: { startPrice: { currencyCode: 'HUF', units: '4000' }, endPrice: { currencyCode: 'HUF', units: '6000' } } }, 'mangiare', '2026-12-16');
     expect(p).toMatchObject({ fascia: 2, ft: 5000, voto: 4.6, tag: ['ung'], fonte: 'google', cucina: ['ungherese'] });
+  });
+});
+
+describe('Cerca fuori da Budapest', () => {
+  it('le categorie usano la cucina e le bevande della destinazione', async () => {
+    const { localeDi, DESTINAZIONI } = await import('./destinazioni');
+    const lis = catPer(localeDi(DESTINAZIONI.find((d) => d.id === 'lisbona')));
+    const testo = JSON.stringify(lis);
+    expect(testo).toContain('Portoghese tradizionale');
+    expect(testo).not.toMatch(/ungher|gulasch|Tokaj/i);
+    expect(JSON.stringify(catPer(localeDi(null)))).not.toMatch(/ungher|gulasch|Tokaj/i);
   });
 });

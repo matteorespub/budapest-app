@@ -7,6 +7,7 @@ import { useCtx, Foto, toast, type CtxPrepara } from './prepara';
 import { DaSapere } from './avvisi';
 import { Mappa, type Segnaposto, type Tratto } from '../ui/mappa';
 import { Icone, iconaMezzo } from '../ui/icone';
+import { Prova } from '../ui/sistema';
 import { calcolaGiorno, cosaCambia, hm, durataTesto, nomeVoce, NOMI_GIORNO, giornoSettimana, type Riga, type Voce, type Giorno, type Cambio, type Luogo, type PercorsiNoti, type Punto, type Linea, type Calcolo } from '../motore/piano';
 import { conAnticipo, statoAdesso, prossimaVoce, spostVerso, ultimaVoce, momenti, daSapere, statoTransito, durata, fineRiga, ANTICIPO, CAMBIO_GIORNO, giornoInCorso, type StatoGiornata } from '../motore/giornata';
 import { catena, nomePosto } from '../motore/catena';
@@ -618,9 +619,9 @@ export function Selettore(p: { v: CtxPrepara['v']; ctx: CtxPrepara; data: string
   });
   if (tr.length && p.data === p.v.dal) ms.unshift({ t: Math.max(0, mm(tr[0].partenza) - 60), n: 'Prima di partire' });
   const hhmm = (m: number) => hm(m).replace(':', '');
-  return <div class="dsim" aria-label="Prova: scegli giorno e ora">
+  return <Prova riassunto={p.prova ? `${dataLunga(p.data).replace(/ \w+$/, '')}, ${hm(p.t)}` : 'scegli giorno e ora'}><div class="dsim" aria-label="Prova: scegli giorno e ora">
     <div class="h"><span>Prova: scegli giorno e ora · solo in anteprima</span><span class="num">{p.prova ? hm(p.t) : 'ora vera'}</span></div>
     <div class="ch">{p.prova && <a href="#/adesso">Ora vera</a>}{giorni.map((d) => <a class={d === p.data && p.prova ? 'on' : ''} href={`#/adesso/${d}/0830`}>{dataLunga(d).replace(/ \w+$/, '')}</a>)}</div>
     {p.prova && ms.length > 0 && <div class="ch">{ms.sort((a, b) => a.t - b.t).map((m) => <a class={Math.abs(m.t - p.t) < 1 ? 'on' : ''} href={`#/adesso/${p.data}/${hhmm(m.t)}`}><span class="num">{hm(m.t)}</span>&nbsp;· {m.n}</a>)}</div>}
-  </div>;
+  </div></Prova>;
 }

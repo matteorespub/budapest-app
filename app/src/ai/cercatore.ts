@@ -100,7 +100,7 @@ const SCHEMA_INFO = { type: 'object', additionalProperties: false, required: ['r
 
 export async function chiediInfo(o: { chiave: string; livello: Livello; citta: string; domanda: string; dove: string }): Promise<RispostaInfo> {
   return chiediJSON<RispostaInfo>({ chiave: o.chiave, livello: o.livello, compito: 'cercatore', schema: SCHEMA_INFO, maxToken: 1500, ricercaWeb: { maxUsi: 2 },
-    simulazione: { chiave: 'cercatore.domanda', dati: { domanda: o.domanda } },
+    simulazione: { chiave: 'cercatore.domanda', dati: { domanda: o.domanda, citta: o.citta } },
     sistema: `${REGOLE}\nRispondete a una domanda pratica o a una curiosità. Controllate sul web e citate la fonte con la data.`,
     contenuto: [{ type: 'text', text: `Siamo a ${o.citta}, ${pulito(o.dove)}. Domanda: ${pulito(o.domanda)}` }] });
 }

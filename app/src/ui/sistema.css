@@ -1,0 +1,179 @@
+/* Sistema di design (fondamenta, audit sezione D). Regole d'uso in app/docs/design.md.
+   I colori restano i token della tavola 3 (stile.css); qui stanno scala, spazi, raggi, ombre e i componenti condivisi.
+   Tutte le classi dei componenti iniziano con "u-", così non si scontrano con le classi delle schermate. */
+:root {
+  /* scala tipografica: 7 ruoli, nessun'altra dimensione */
+  --f-display: 700 34px/38px var(--font); --f-t1: 700 24px/28px var(--font); --f-t2: 650 19px/24px var(--font);
+  --f-corpo: 400 16px/23px var(--font); --f-forte: 600 16px/22px var(--font); --f-sec: 450 14px/20px var(--font);
+  --f-did: 500 12px/16px var(--font); --f-schede: 600 11px/13px var(--font);
+  --font: 'Geist Variable', Geist, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* spazi (base 4) */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
+  --margine: 20px;
+  /* raggi */
+  --r-scheda: 20px; --r-foglio: 28px; --r-tasto: 14px; --r-campo: 14px; --r-piccolo: 10px;
+  /* ombre: solo i livelli che galleggiano */
+  --ombra-1: 0 1px 2px rgba(16,24,40,.06), 0 2px 8px rgba(16,24,40,.05);
+  --ombra-foglio: 0 -8px 40px rgba(16,24,40,.18);
+  /* movimento */
+  --curva: cubic-bezier(.2,.8,.2,1); --t-foglio: 240ms; --t-pagina: 120ms;
+  /* altezze fisse */
+  --h-schede: calc(54px + env(safe-area-inset-bottom)); --h-tasto: 52px; --h-campo: 48px;
+  /* tastiera (iOS): la imposta sistema.tsx da visualViewport */
+  --tastiera: 0px;
+}
+.B { --ombra-1: none; --ombra-foglio: 0 -8px 40px rgba(0,0,0,.6) }
+
+/* regola contro lo zoom di iOS: nessun campo sotto i 16px */
+input, textarea, select { font-size: max(16px, 1em) }
+.u-campo, .u-ass input { font-size: 16px }
+
+/* ---------- testata di pagina ---------- */
+.u-testata { position: sticky; top: 0; z-index: 20; background: var(--bg); display: flex; align-items: center; gap: var(--s3);
+  padding: calc(env(safe-area-inset-top) + 10px) var(--margine) 10px }
+.u-testata .u-tt { flex: 1; min-width: 0 }
+.u-testata h1 { font: var(--f-t1); letter-spacing: -.025em }
+.u-testata .u-sotto { font: var(--f-sec); color: var(--mu); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.u-testata.con-ombra { box-shadow: 0 1px 0 var(--ln) }
+.u-icona { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--tx); background: transparent; text-decoration: none }
+.u-icona svg { width: 22px; height: 22px }
+.u-icona:active { background: var(--sf2) }
+.u-icona.piena { background: var(--sf2) }
+
+/* ---------- tasti ---------- */
+.u-tasto { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--h-tasto); padding: 0 var(--s5);
+  border-radius: var(--r-tasto); font: var(--f-forte); text-decoration: none; text-align: center; cursor: pointer; border: 0;
+  transition: transform .12s var(--curva), opacity .12s }
+.u-tasto:active { transform: scale(.98) }
+.u-tasto svg { width: 20px; height: 20px; flex: none }
+.u-tasto.pri { background: var(--ac); color: var(--acTx) }
+.u-tasto.sec { background: var(--sf2); color: var(--tx) }
+.u-tasto.ter { background: none; color: var(--tx); padding: 0 var(--s2); min-height: 44px; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ln) }
+.u-tasto.piccolo { min-height: 44px; padding: 0 var(--s4); font: var(--f-sec); font-weight: 600 }
+.u-tasto.largo { width: 100% }
+.u-tasto:disabled, .u-tasto[aria-disabled='true'] { opacity: .4; cursor: default; transform: none }
+.u-fila { display: flex; gap: var(--s2) }
+.u-fila > .u-tasto { flex: 1; min-width: 0 }
+
+/* ---------- firma dell'assistente: un segno, non uno sfondo ---------- */
+.u-firma { display: inline-flex; align-items: center; gap: 6px; font: var(--f-did); color: var(--mu) }
+.u-firma svg { width: 16px; height: 16px; color: var(--c, var(--tx)) }
+.u-firma.consulente { --c: var(--cons) } .u-firma.guida { --c: var(--guida) } .u-firma.cercatore { --c: var(--cerc) } .u-firma.sentinella { --c: var(--sent) }
+.u-detto { font: var(--f-corpo); margin-top: var(--s1) }
+.u-detto + .u-detto { margin-top: var(--s2) }
+
+/* ---------- barra dell'assistente ---------- */
+.u-ass { display: flex; align-items: center; gap: var(--s2); min-height: var(--h-campo); background: var(--sf2); border-radius: var(--r-campo); padding: 0 4px 0 14px }
+.u-ass > svg, .u-ass .u-ruolo svg { width: 18px; height: 18px; flex: none }
+.u-ass .u-ruolo { color: var(--c, var(--mu)); display: grid; place-items: center }
+.u-ass input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; padding: 12px 0; color: var(--tx) }
+.u-ass input::placeholder { color: var(--mu) }
+.u-ass:focus-within { box-shadow: inset 0 0 0 1.5px var(--tx) }
+.u-ass button { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: var(--mu) }
+.u-ass button[type='submit'] { background: var(--tx); color: var(--bg) }
+.u-ass button[type='submit']:disabled { background: transparent; color: var(--mu); opacity: .5 }
+.u-ass button svg { width: 20px; height: 20px }
+.u-ass.consulente { --c: var(--cons) } .u-ass.guida { --c: var(--guida) } .u-ass.cercatore { --c: var(--cerc) } .u-ass.sentinella { --c: var(--sent) }
+.u-suggerimenti { display: flex; gap: var(--s4); overflow-x: auto; scrollbar-width: none; margin-top: var(--s1) }
+.u-suggerimenti::-webkit-scrollbar { display: none }
+.u-suggerimenti button { flex: none; min-height: 44px; font: var(--f-sec); color: var(--mu); white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ln) }
+
+/* ---------- righe (luoghi e liste) ---------- */
+.u-lista { margin: 0 calc(-1 * var(--margine)) }
+.u-riga { position: relative; display: flex; gap: 14px; align-items: flex-start; width: 100%; padding: 14px var(--margine); text-align: left; color: var(--tx); text-decoration: none; cursor: pointer }
+.u-riga + .u-riga::before { content: ''; position: absolute; top: 0; left: calc(var(--margine) + 72px + 14px); right: 0; border-top: .5px solid var(--ln) }
+.u-riga.senza-media + .u-riga.senza-media::before { left: var(--margine) }
+.u-riga.attiva { background: var(--sf2) }
+.u-media { position: relative; flex: none; width: 72px; height: 72px; border-radius: 14px; overflow: hidden; background: var(--sf2); display: grid; place-items: center; color: var(--mu) }
+.u-media img { width: 100%; height: 100%; object-fit: cover }
+.u-media svg { width: 26px; height: 26px }
+.u-media .u-n { position: absolute; left: 6px; top: 6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--card); color: var(--tx); font: 700 12px/22px var(--font); text-align: center; font-variant-numeric: tabular-nums }
+.u-riga .u-corpo { flex: 1; min-width: 0 }
+.u-riga .u-nome { font: var(--f-forte); letter-spacing: -.01em; overflow-wrap: anywhere }
+.u-riga .u-meta { font: var(--f-sec); color: var(--mu); margin-top: 2px }
+.u-riga .u-nota { font: var(--f-sec); margin-top: 6px }
+.u-riga .u-destra { flex: none; align-self: center; color: var(--mu) }
+.u-riga .u-destra svg { width: 18px; height: 18px }
+
+/* ---------- sezioni e testo ---------- */
+.u-sezione { font: var(--f-t2); letter-spacing: -.015em; margin: var(--s8) 0 var(--s3) }
+.u-sezione:first-child { margin-top: var(--s4) }
+.u-etichetta { font: var(--f-did); color: var(--mu); text-transform: uppercase; letter-spacing: .06em }
+.u-sec { font: var(--f-sec); color: var(--mu) }
+.u-did { font: var(--f-did); color: var(--mu) }
+.u-display { font: var(--f-display); letter-spacing: -.03em }
+
+/* ---------- stato vuoto che insegna ---------- */
+.u-vuoto { padding: var(--s6) 0 var(--s4) }
+.u-vuoto .u-icona-vuoto { width: 48px; height: 48px; border-radius: 14px; background: var(--sf2); display: grid; place-items: center; color: var(--mu); margin-bottom: var(--s3) }
+.u-vuoto .u-icona-vuoto svg { width: 24px; height: 24px }
+.u-vuoto h2 { font: var(--f-t2); letter-spacing: -.015em }
+.u-vuoto p { font: var(--f-corpo); color: var(--mu); margin-top: var(--s1) }
+.u-vuoto .u-azioni { display: flex; flex-wrap: wrap; gap: var(--s2); margin-top: var(--s4) }
+
+/* ---------- segmenti e filtri (le uniche pillole ammesse) ---------- */
+.segm { background: var(--sf2); border-radius: 12px; padding: 3px }
+.segm button { min-height: 44px; border-radius: 9px; font: var(--f-sec); font-weight: 600 }
+.u-filtri { display: flex; gap: var(--s2); flex-wrap: wrap }
+.u-filtro { min-height: 44px; padding: 0 var(--s4); border-radius: 99px; background: var(--card); border: 1px solid var(--ln); font: var(--f-sec); font-weight: 600; color: var(--tx); display: inline-flex; flex-direction: column; align-items: flex-start; justify-content: center; text-align: left }
+.u-filtro small { font: var(--f-did); color: var(--mu) }
+.u-filtro[aria-pressed='true'] { background: var(--tx); border-color: var(--tx); color: var(--bg) }
+.u-filtro[aria-pressed='true'] small { color: var(--bg); opacity: .75 }
+
+/* ---------- foglio dal basso (uno solo per l'app) ---------- */
+@keyframes u-sale { from { transform: translateY(100%) } }
+@keyframes u-appare { from { opacity: 0 } }
+.u-velo { position: fixed; inset: 0; z-index: 60; background: rgba(8,10,14,.42); animation: u-appare var(--t-foglio) var(--curva) }
+.u-foglio { position: fixed; z-index: 61; left: 0; right: 0; bottom: var(--tastiera); margin: 0 auto; max-width: 440px;
+  max-height: calc(100svh - 48px - var(--tastiera)); display: flex; flex-direction: column; background: var(--bg);
+  border-radius: var(--r-foglio) var(--r-foglio) 0 0; box-shadow: var(--ombra-foglio); animation: u-sale var(--t-foglio) var(--curva) }
+@supports not (height: 100svh) { .u-foglio { max-height: calc(100vh - 48px - var(--tastiera)) } }
+.u-foglio .u-maniglia { flex: none; width: 36px; height: 5px; border-radius: 3px; background: var(--ln); margin: 8px auto 0 }
+.u-foglio .u-testa { flex: none; display: flex; align-items: center; gap: var(--s2); padding: 6px 8px 0 var(--margine) }
+.u-foglio .u-testa h2 { flex: 1; min-width: 0; font: var(--f-t2); letter-spacing: -.015em }
+.u-foglio .u-corpo-foglio { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--s2) var(--margine) var(--s5) }
+.u-foglio .u-piede-foglio { flex: none; padding: var(--s3) var(--margine) calc(var(--s3) + env(safe-area-inset-bottom)); border-top: .5px solid var(--ln); background: var(--bg) }
+html.u-bloccato, html.u-bloccato body { overflow: hidden }
+
+/* ---------- piede: l'unico strato sopra la barra a schede ---------- */
+.u-piede { position: sticky; bottom: var(--h-schede); z-index: 15; margin: var(--s5) calc(-1 * var(--margine)) 0; padding: var(--s3) var(--margine);
+  background: color-mix(in srgb, var(--bg) 92%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-top: .5px solid var(--ln) }
+main.senza-schede .u-piede { bottom: 0; padding-bottom: calc(var(--s3) + env(safe-area-inset-bottom)) }
+.u-piede .u-did { text-align: center; margin-top: 6px }
+
+/* ---------- avviso a comparsa ---------- */
+@keyframes u-toast { from { opacity: 0; transform: translate(-50%, 8px) } }
+.u-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--h-schede) + 12px + var(--tastiera)); z-index: 80; width: calc(100% - 2 * var(--margine)); max-width: 400px;
+  background: var(--tx); color: var(--bg); font: var(--f-sec); font-weight: 600; padding: 12px 16px; border-radius: var(--r-tasto); box-shadow: 0 8px 24px rgba(0,0,0,.2); animation: u-toast .2s var(--curva) }
+
+/* ---------- riquadro di prova (solo anteprima): una riga richiudibile ---------- */
+.u-prova { margin: 0 0 var(--s2); font: var(--f-did); color: var(--mu) }
+.u-prova > summary { list-style: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 99px; border: 1px dashed var(--ln); cursor: pointer; font: var(--f-did); color: var(--mu) }
+.u-prova > summary::-webkit-details-marker { display: none }
+.u-prova > summary::after { content: ''; width: 6px; height: 6px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translate(-2px, -2px) }
+.u-prova[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px) }
+.u-prova > :not(summary) { margin-top: var(--s2) }
+
+/* ---------- avvisi in linea: solo testo e icona, mai fondo pieno ---------- */
+.u-nota { display: flex; gap: 10px; align-items: flex-start; font: var(--f-sec); color: var(--tx); padding: var(--s2) 0 }
+.u-nota > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--mu) }
+.u-nota.warn > svg { color: var(--warn) }
+.u-nota b { font-weight: 600 }
+/* dentro la prova il selettore delle schermate non ancora migrate perde la cornice tratteggiata */
+.u-prova .dsim, .u-prova .csim { margin: var(--s2) 0 0; border: 0; padding: 0 }
+.u-prova .dsim .h { display: none }
+.gd > .u-prova, .cr > .u-prova { margin: 6px 16px 0 }
+/* riga piccola: voci di menu e tipi (icona 40 px), non luoghi */
+.u-riga.piccola { align-items: center; padding-top: 10px; padding-bottom: 10px }
+.u-riga.piccola .u-media { width: 40px; height: 40px; border-radius: 12px; color: var(--tx) }
+.u-riga.piccola .u-media svg { width: 22px; height: 22px }
+.u-riga.piccola + .u-riga.piccola::before { left: calc(var(--margine) + 40px + 14px) }
+
+/* schermi bassi (telefono in orizzontale, tastiera aperta su Android): la barra a schede non resta fissa, così il contenuto ha lo spazio */
+@media (max-height: 520px) {
+  :root { --h-schede: 0px }
+  .schede { position: static }
+  main { padding-bottom: 16px }
+  .u-piede { padding-top: var(--s2); padding-bottom: var(--s2) }
+}
+.u-piede:has(.cmpbar) { padding-top: var(--s2); padding-bottom: var(--s2) }

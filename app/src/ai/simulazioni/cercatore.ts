@@ -78,8 +78,14 @@ const RISPOSTE: [RegExp, string, string][] = [
   [/acqua|rubinett/, 'Sì, l\'acqua del rubinetto a Budapest è potabile e controllata. Al ristorante potete chiedere "csapvíz" (acqua del rubinetto): spesso è gratis, a volte costa poco.', 'Acqua del rubinetto'],
 ];
 registraSimulazione('cercatore.domanda', (r) => {
-  const q = String((r.dati as { domanda?: string } | undefined)?.domanda ?? r.testo).toLowerCase();
-  const x = RISPOSTE.find(([re]) => re.test(q));
-  if (!x) return { risposta: 'Non ho trovato una risposta sicura a questa domanda nelle fonti che ho controllato. Provate a riformularla, o chiedete al personale del posto: in centro quasi tutti parlano inglese.', fonti: [] };
-  return { risposta: x[1], fonti: fontiSimulate(x[2]).slice(0, 1) };
+  const d = (r.dati ?? {}) as { domanda?: string; citta?: string };
+  const frase = String(d.domanda ?? r.testo).trim();
+  const q = frase.toLowerCase();
+  const citta = d.citta ?? 'Budapest';
+  // le risposte registrate parlano dell'Ungheria: valgono solo per Budapest
+  const x = citta === 'Budapest' ? RISPOSTE.find(([re]) => re.test(q)) : undefined;
+  if (x) return { risposta: x[1], fonti: fontiSimulate(x[2]).slice(0, 1) };
+  if (/fredd|gel|congel|neve/.test(q)) return { risposta: `Con questo freddo conviene una pausa al chiuso: un caffè, una pasticceria o un museo vicino a voi. Vi mostro i posti caldi aperti adesso in «Caffè e dolci». Se vi manca qualcosa (guanti, cappello), i grandi magazzini del centro di ${citta} sono aperti fino a sera.`, fonti: [] };
+  if (/stanc|riposa|sedere|sedersi|pausa/.test(q)) return { risposta: `Una pausa seduti, al caldo: in «Caffè e dolci» vi mostro i posti a pochi minuti da voi, aperti adesso. Se volete rientrare in alloggio, ditelo alla Guida in Adesso: ricalcola il resto della giornata.`, fonti: [] };
+  return { risposta: `«${frase}»: in prova non ho una risposta registrata. Con Claude vero cerco sul web per ${citta} e vi rispondo con la fonte e la data. Se cercate un posto, scegliete un tipo qui sotto: mangiare, caffè, bere o servizi.`, fonti: [] };
 });

@@ -2,6 +2,7 @@ import { render } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import '@fontsource-variable/geist';
 import './ui/stile.css';
+import './ui/sistema.css';
 import { Icone } from './ui/icone';
 import { pigro } from './ui/pigro';
 import { Prepara } from './schermate/prepara';

@@ -117,6 +117,7 @@ try {
       ok('Ripensaci: tornano le proposte', (await p.locator('.op').count()) >= 2);
       await p.click('text=Decido dopo'); await pausa(800);
       // ---- le prove: chiusura anticipata e bus 100E deviato
+      await p.click('.u-prova summary'); await pausa(200); // la prova ora è una riga richiudibile (design1)
       await p.click('.dsim >> text=Chiusura anticipata'); await pausa(500);
       await p.click('.dsim >> text=Bus 100E deviato'); await pausa(500);
       ok('prove: arrivano chiusura anticipata e bus 100E deviato', /chiude alle/.test(await testo()) && /Bus 100E deviato/.test(await testo()));

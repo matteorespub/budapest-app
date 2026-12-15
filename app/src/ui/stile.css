@@ -46,15 +46,13 @@ main { flex: 1; padding: 6px 16px calc(96px + env(safe-area-inset-bottom)) }
 main.senza-schede { padding-bottom: calc(32px + env(safe-area-inset-bottom)) }
 
 /* schede in basso */
-.schede { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--card); border-top: 1px solid var(--ln) }
+.schede { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--bg); border-top: .5px solid var(--ln) }
 .schede nav { max-width: 440px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr);
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom)) }
-.schede a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 7px 0 5px; border-radius: 12px;
-  color: var(--mu); text-decoration: none; font-size: 12px; font-weight: 600; min-height: 52px }
-.schede a svg { width: 23px; height: 23px }
+  padding: 4px 6px env(safe-area-inset-bottom) }
+.schede a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: 49px;
+  color: var(--mu); text-decoration: none; font-size: 11px; line-height: 13px; font-weight: 600 }
+.schede a svg { width: 24px; height: 24px }
 .schede a[aria-current='page'] { color: var(--tx) }
-.schede a[aria-current='page'] .seg { background: var(--sf2) }
-.schede .seg { padding: 3px 16px; border-radius: 99px; transition: background .2s }
 
 /* riquadri */
 .card { background: var(--card); border: 1px solid var(--ln); border-radius: 18px; box-shadow: var(--sh); padding: 16px }
@@ -259,10 +257,10 @@ label.btn { position: relative }
 .scartati { margin-top: 12px; font-size: 14px; color: var(--mu) }
 .scartati summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600 }
 .idea { padding: 6px 0; border-bottom: 1px solid var(--ln) }
-.meteo { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 14px; background: var(--card); border: 1px solid var(--ln); border-radius: 16px; padding: 10px 6px 8px; box-shadow: var(--sh) }
-.meteo > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px }
-.meteo .gg { color: var(--mu); font-weight: 600 }
-.meteo b { font-size: 20px; line-height: 1.2 }
+.meteo-ore { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 14px; background: var(--card); border: 1px solid var(--ln); border-radius: 16px; padding: 10px 6px 8px; box-shadow: var(--sh) }
+.meteo-ore > div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 12px }
+.meteo-ore .gg { color: var(--mu); font-weight: 600 }
+.meteo-ore b { font-size: 20px; line-height: 1.2 }
 .fonte-meteo { grid-column: 1 / -1; font-size: 11px; color: var(--mu); text-align: center; margin-top: 4px }
 .lavoro { margin-top: 14px; display: grid; gap: 10px; font-size: 15px }
 .lavoro div { display: flex; gap: 10px; color: var(--mu) }

@@ -5,6 +5,7 @@
 import { stima, hm, type Orario, type Punto, type Calcolo, type Riga, type Voce, type Giorno } from './piano';
 import { statoAdesso, ultimaVoce, prossimaVoce, fineRiga, type StatoGiornata } from './giornata';
 import { fiorini, euro, inEuro, type Cambio } from './valuta';
+import type { Locale } from './destinazioni';
 
 export type TipoCerca = 'mangiare' | 'caffe' | 'bere' | 'servizi';
 
@@ -69,27 +70,36 @@ export interface Momento {
 
 type Opz = [string, string, string?];
 export interface Gruppo { id: 'cosa' | 'prezzo' | 'atm'; n: string; multi: boolean; opz: Opz[] }
-export interface Categoria { id: TipoCerca; n: string; d: string; col: string; em: string; titolo: string; gruppi: Gruppo[]; arrivo: Criteri['arrivo']; max: number }
+export interface Categoria { id: TipoCerca; n: string; d: string; titolo: string; gruppi: Gruppo[]; arrivo: Criteri['arrivo']; max: number }
 
 /** Le soglie di prezzo a testa, in fiorini: l'euro accanto lo calcola il codice con il cambio salvato. */
 export const SOGLIE: Partial<Record<TipoCerca, number[]>> = { mangiare: [3500, 7000], caffe: [2000], bere: [2500, 4500] };
 
 export const CAT: Record<TipoCerca, Categoria> = {
-  mangiare: { id: 'mangiare', n: 'Mangiare', d: 'pranzo, cena, uno spuntino', col: '#E2572B', em: '🍲', titolo: 'Pranzo qui vicino', arrivo: 'piedi', max: 10, gruppi: [
+  mangiare: { id: 'mangiare', n: 'Mangiare', d: 'pranzo, cena, uno spuntino', titolo: 'Pranzo qui vicino', arrivo: 'piedi', max: 10, gruppi: [
     { id: 'cosa', n: 'Cosa vi va', multi: true, opz: [['ung', 'Ungherese tradizionale', 'gulasch, pörkölt, lángos'], ['street', 'Street food', 'veloce, in piedi o quasi'], ['zuppe', 'Zuppe e piatti leggeri', 'főzelék, zuppe calde'], ['veg', 'Vegetariano'], ['mondo', 'Cucine del mondo', 'italiana, ebraica, asiatica']] },
     { id: 'prezzo', n: 'Quanto a testa', multi: true, opz: [['1', '€'], ['2', '€€'], ['3', '€€€']] },
     { id: 'atm', n: 'Che posto', multi: true, opz: [['tipico', 'Tipico', 'dove mangiano gli ungheresi'], ['tranq', 'Tranquillo', 'si parla e ci si scalda'], ['veloce', 'Veloce', "si mangia in mezz'ora"]] }] },
-  caffe: { id: 'caffe', n: 'Caffè e dolci', d: 'una pausa al caldo', col: '#8A4FD6', em: '☕', titolo: 'Caffè e dolci', arrivo: 'piedi', max: 10, gruppi: [
+  caffe: { id: 'caffe', n: 'Caffè e dolci', d: 'una pausa al caldo', titolo: 'Caffè e dolci', arrivo: 'piedi', max: 10, gruppi: [
     { id: 'cosa', n: 'Cosa cercate', multi: true, opz: [['storico', 'Caffè storico', "sale d'epoca"], ['dolci', 'Dolci e strudel', 'rétes, torte'], ['spec', 'Caffè fatto bene', 'specialty']] },
     { id: 'prezzo', n: 'Quanto a testa', multi: true, opz: [['1', '€'], ['2', '€€']] },
     { id: 'atm', n: 'Che posto', multi: true, opz: [['tranq', 'Sedersi al caldo'], ['veloce', 'Da portare via']] }] },
-  bere: { id: 'bere', n: 'Bere la sera', d: 'vino, birra, cocktail', col: '#0F8FA6', em: '🍷', titolo: 'Un posto per la sera', arrivo: 'mezzi', max: 20, gruppi: [
+  bere: { id: 'bere', n: 'Bere la sera', d: 'vino, birra, cocktail', titolo: 'Un posto per la sera', arrivo: 'mezzi', max: 20, gruppi: [
     { id: 'cosa', n: 'Cosa bere', multi: true, opz: [['vino', 'Vino ungherese', 'Tokaj, Eger'], ['birra', 'Birra', 'artigianale'], ['cocktail', 'Cocktail']] },
     { id: 'prezzo', n: 'Quanto a testa', multi: true, opz: [['1', '€'], ['2', '€€'], ['3', '€€€']] },
     { id: 'atm', n: 'Che posto', multi: true, opz: [['tranq', 'Tranquillo'], ['tipico', 'Tipico'], ['vivace', 'Vivace']] }] },
-  servizi: { id: 'servizi', n: 'Servizi', d: 'farmacia, bancomat, bagno, spesa', col: '#16936B', em: '✚', titolo: 'Servizi qui vicino', arrivo: 'piedi', max: 15, gruppi: [
+  servizi: { id: 'servizi', n: 'Servizi', d: 'farmacia, bancomat, bagno, spesa', titolo: 'Servizi qui vicino', arrivo: 'piedi', max: 15, gruppi: [
     { id: 'cosa', n: 'Cosa serve', multi: false, opz: [['farmacia', 'Farmacia'], ['atm', 'Bancomat'], ['wc', 'Bagno'], ['spesa', 'Supermercato']] }] },
 };
+
+/** Le categorie con le parole della destinazione: cucina e bevande del posto, mai quelle di un'altra città. */
+export function catPer(loc: Locale): Record<TipoCerca, Categoria> {
+  const m = CAT.mangiare, b = CAT.bere;
+  const sost = (g: Gruppo, id: string, o: Opz): Gruppo => ({ ...g, opz: g.opz.map((x) => (x[0] === id ? o : x)) });
+  return { ...CAT,
+    mangiare: { ...m, gruppi: [sost(m.gruppi[0], 'ung', ['ung', loc.cucina, loc.piatti]), m.gruppi[1], sost(m.gruppi[2], 'tipico', ['tipico', 'Tipico', `dove mangiano ${loc.abitanti}`])] },
+    bere: { ...b, gruppi: [sost(b.gruppi[0], 'vino', ['vino', loc.bere, loc.vini]), ...b.gruppi.slice(1)] } };
+}
 
 /** Quanto deve restare aperto dopo l'arrivo perché abbia senso andarci (minuti). */
 const PERMANENZA: Record<TipoCerca, number> = { mangiare: 45, caffe: 20, bere: 60, servizi: 5 };
@@ -103,19 +113,22 @@ export function criteriBase(cat: TipoCerca): Criteri {
 
 // ---------- prezzi: sempre fiorini con l'euro accanto ----------
 
-/** "4.500 Ft · 11,54 €" */
-export function prezzoDoppio(ft: number, cambio: Cambio): string {
-  return `${fiorini(ft)} · ${euro(inEuro(ft, cambio))}`;
+/** "4.500 Ft · 12 €" in Ungheria; dove si paga in euro, solo "12 €". Un solo prezzo, senza simboli in più. */
+export function prezzoDoppio(ft: number, cambio: Cambio, valuta = 'HUF'): string {
+  const e = euro(Math.round(inEuro(ft, cambio)));
+  return valuta === 'HUF' ? `${fiorini(ft)} · ${e}` : e;
 }
-/** Etichetta della fascia di prezzo, con le soglie in fiorini e in euro. */
-export function fasciaTesto(cat: TipoCerca, f: string, cambio: Cambio): string {
+/** Etichetta della fascia di prezzo a testa: "fino a 3.500 Ft · 9 €", "3.500–7.000 Ft · 9–18 €", "oltre 7.000 Ft · 18 €". */
+export function fasciaTesto(cat: TipoCerca, f: string, cambio: Cambio, valuta = 'HUF'): string {
   const s = SOGLIE[cat];
   if (!s) return '';
   const i = Number(f) - 1;
-  const e = (ft: number) => `${fiorini(ft).replace(' Ft', '')} Ft (${euro(Math.round(inEuro(ft, cambio)))})`;
-  if (i === 0) return `fino a ${e(s[0])}`;
-  if (i >= s.length) return `oltre ${e(s[s.length - 1])}`;
-  return `${fiorini(s[i - 1]).replace(' Ft', '')}–${e(s[i])}`;
+  const ft = (n: number) => fiorini(n).replace(' Ft', '');
+  const e = (n: number) => String(Math.round(inEuro(n, cambio)));
+  const huf = valuta === 'HUF';
+  if (i === 0) return huf ? `fino a ${ft(s[0])} Ft · ${e(s[0])} €` : `fino a ${e(s[0])} €`;
+  if (i >= s.length) { const x = s[s.length - 1]; return huf ? `oltre ${ft(x)} Ft · ${e(x)} €` : `oltre ${e(x)} €`; }
+  return huf ? `${ft(s[i - 1])}–${ft(s[i])} Ft · ${e(s[i - 1])}–${e(s[i])} €` : `${e(s[i - 1])}–${e(s[i])} €`;
 }
 
 // ---------- tempi e aperture ----------
@@ -280,6 +293,8 @@ export function capisci(testo: string): { info: true } | { info: false; cat: Tip
     const cosa = /vino/.test(t) ? ['vino'] : /birr/.test(t) ? ['birra'] : /cocktail/.test(t) ? ['cocktail'] : [];
     return { info: false, cat: 'bere', criteri: { cosa, ...(/mezzi|tram|metro/.test(t) ? { arrivo: 'mezzi' as const } : {}) } };
   }
+  // nessuna parola di cibo: non è una ricerca di posti ("ho freddo", una domanda senza "?"): va al Cercatore come domanda libera
+  if (!cucinaDa(testo) && !/mangi|pranz|cena|cenar|ristor|trattor|osteri|fame|cucin|piatt|pizz|panin|sushi|spuntin|colazion|gulasch|langos|zupp|veg|street|tipic|ungher|econom|non car|bistro|burger|kebab/.test(t)) return { info: true };
   const cr: Partial<Criteri> = {};
   const cucina = cucinaDa(testo);
   if (cucina) { cr.testo = testo.trim(); cr.cosa = []; }
@@ -333,13 +348,13 @@ export function proposta(calc: Calcolo | null, t: number, nome: (r: RigaV) => st
     const min = pasto.fine - pasto.ora;
     const libero = min === 60 ? "un'ora libera" : min > 60 ? `${durataOre(min)} liberi` : `${min} minuti liberi`;
     return { cat: 'mangiare', titolo: pasto.tipo === 'pranzo' ? 'È ora di pranzo' : 'È ora di cena',
-      testo: `Avete ${libero} qui vicino${nx ? `, poi ${nome(nx)} alle ${hm(nx.ora)}` : ''}. Ho già i vostri criteri dal piano: vi faccio solo due domande e vi mostro i posti sulla mappa.`,
+      testo: `Avete ${libero} qui vicino${nx ? `, poi ${nome(nx)} alle ${hm(nx.ora)}` : ''}.`,
       bottone: pasto.tipo === 'pranzo' ? 'Cerca il pranzo' : 'Cerca la cena' };
   }
   const fine = calc?.rientro ?? null;
-  if (t >= 20 * 60 || (fine !== null && t >= fine)) return { cat: 'bere', titolo: 'Un bicchiere prima di rientrare?', testo: 'Vi mostro i posti aperti dopo cena: vino ungherese, birra o cocktail, a piedi o con un tram.', bottone: 'Cerca un posto per la sera' };
-  if (t >= 15 * 60) return { cat: 'caffe', titolo: 'Una pausa al caldo', testo: 'Caffè storici, strudel e pasticcerie aperte adesso, vicino a dove siete.', bottone: 'Cerca caffè e dolci' };
-  return { cat: 'caffe', titolo: 'Un caffè prima di ripartire?', testo: 'Vi mostro i posti aperti adesso a pochi minuti da voi, senza spostare il resto della giornata.', bottone: 'Cerca un caffè' };
+  if (t >= 20 * 60 || (fine !== null && t >= fine)) return { cat: 'bere', titolo: 'Un bicchiere prima di rientrare?', testo: 'I posti aperti dopo cena, a piedi o con un tram.', bottone: 'Cerca un posto per la sera' };
+  if (t >= 15 * 60) return { cat: 'caffe', titolo: 'Una pausa al caldo', testo: 'Caffè e pasticcerie aperti adesso, vicino a voi.', bottone: 'Cerca caffè e dolci' };
+  return { cat: 'caffe', titolo: 'Un caffè prima di ripartire?', testo: 'Posti aperti adesso, a pochi minuti da voi.', bottone: 'Cerca un caffè' };
 }
 
 /** Il momento della ricerca per una categoria: "bere la sera" guarda a dopo cena, il resto ad adesso. */

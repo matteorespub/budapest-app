@@ -5,6 +5,25 @@ export interface Aeroporto { codice: string; nome: string; lat: number; lng: num
 export interface Destinazione {
   id: string; nome: string; paese: string; lat: number; lng: number; fuso: string; valuta: 'HUF' | 'EUR' | 'CZK' | 'PLN' | 'GBP' | 'CHF' | 'DKK';
   aeroporti: Aeroporto[];
+  /** cucina e bevande del posto, per i criteri di Cerca (mai quelli di un'altra città) */
+  locale?: Locale;
+}
+export interface Locale { cucina: string; piatti: string; bere: string; vini: string; abitanti: string }
+const LOCALI: Record<string, Locale> = {
+  budapest: { cucina: 'Ungherese tradizionale', piatti: 'gulasch, pörkölt, lángos', bere: 'Vino ungherese', vini: 'Tokaj, Eger', abitanti: 'gli ungheresi' },
+  vienna: { cucina: 'Viennese tradizionale', piatti: 'Schnitzel, Tafelspitz, gulasch', bere: 'Vino austriaco', vini: 'Grüner Veltliner', abitanti: 'i viennesi' },
+  praga: { cucina: 'Ceca tradizionale', piatti: 'svíčková, knedlíky, guláš', bere: 'Birra ceca', vini: 'Pilsner, lager', abitanti: 'i praghesi' },
+  cracovia: { cucina: 'Polacca tradizionale', piatti: 'pierogi, żurek, bigos', bere: 'Vodka e birra polacca', vini: 'nalewka', abitanti: 'i polacchi' },
+  berlino: { cucina: 'Tedesca tradizionale', piatti: 'Currywurst, Eisbein, Kartoffelsalat', bere: 'Birra tedesca', vini: 'Berliner Weisse', abitanti: 'i berlinesi' },
+  parigi: { cucina: 'Francese tradizionale', piatti: 'bistrot, steak frites, soupe à l\'oignon', bere: 'Vino francese', vini: 'Borgogna, Bordeaux', abitanti: 'i parigini' },
+  lisbona: { cucina: 'Portoghese tradizionale', piatti: 'bacalhau, sardine, bifana', bere: 'Vino portoghese', vini: 'vinho verde, Porto', abitanti: 'i lisbonesi' },
+  londra: { cucina: 'Britannica tradizionale', piatti: 'fish and chips, pie, roast', bere: 'Birra inglese', vini: 'ale, bitter', abitanti: 'i londinesi' },
+  amsterdam: { cucina: 'Olandese tradizionale', piatti: 'stamppot, bitterballen, haring', bere: 'Birra olandese', vini: 'jenever, birre locali', abitanti: 'gli olandesi' },
+  copenaghen: { cucina: 'Danese tradizionale', piatti: 'smørrebrød, frikadeller', bere: 'Birra danese', vini: 'birre artigianali', abitanti: 'i danesi' },
+};
+/** Cucina e bevande del posto; per una città sconosciuta, parole generiche (mai quelle di Budapest). */
+export function localeDi(d: { id?: string } | null | undefined): Locale {
+  return (d?.id && LOCALI[d.id]) || { cucina: 'Cucina del posto', piatti: 'i piatti tipici della città', bere: 'Vino locale', vini: 'del posto', abitanti: 'quelli del posto' };
 }
 
 export const DESTINAZIONI: Destinazione[] = [
