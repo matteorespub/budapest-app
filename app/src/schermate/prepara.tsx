@@ -1,9 +1,9 @@
 // Prepara: un solo Consulente, quattro tappe visibili (Raccogli, Chiarisci, Proponi, Rivedi).
 // Nasce dal markup del prototipo approvato (percorsi/prepara). La barra del Consulente è sempre in fondo.
-import { avvisa } from '../ui/sistema';
+import { avvisa, Firma as FirmaU, Foglio as FoglioU, BarraAssistente, Vuoto } from '../ui/sistema';
 import './prepara.css';
 import type { ComponentChildren } from 'preact';
-import { claudeDisponibile, modoSimulato, simulatoAttivo } from '../ai/simulato';
+import { claudeDisponibile, simulatoAttivo } from '../ai/simulato';
 import { costoTipicoEuro, circaEuro } from '../motore/spesa';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Icone } from '../ui/icone';
@@ -159,23 +159,24 @@ export const I = {
   chat: () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z" /></svg>,
 };
 
-export function Firma(p: { t?: string }) {
-  return <span class="firma"><i aria-hidden="true"><Icone.consulente /></i>{p.t ?? 'Consulente'}{modoSimulato() && <span class="sim-tag" title="Claude simulato: risposte registrate, nessuna spesa">simulato</span>}</span>;
-}
+export function Firma(p: { t?: string }) { return <FirmaU ruolo="consulente" testo={p.t} />; }
 
 const TAPPE = [['raccogli', 'Raccogli'], ['chiarisci', 'Chiarisci'], ['proponi', 'Proponi'], ['rivedi', 'Rivedi']] as const;
+/** Una riga per tappa: a cosa serve. */
+const SCOPO = ['Posti e idee, anche vaghe', 'Poche domande, poi il piano', 'Un giorno per copertina', 'Dall\'alloggio all\'alloggio'];
 
 /** Barra in alto con le quattro tappe sempre visibili. */
-export function Top(p: { ctx: CtxPrepara; attiva: number; titolo?: string; sinistra?: ComponentChildren; destra?: ComponentChildren }) {
+export function Top(p: { ctx: CtxPrepara; attiva: number; titolo?: string; sotto?: ComponentChildren; sinistra?: ComponentChildren; destra?: ComponentChildren }) {
   const c = p.ctx;
   const raggiunte = [true, c.luoghi.some((l) => l.stato === 'parco') || c.idee.length > 0, !!c.chiar || !!c.piano || !!c.bozza, !!c.piano];
   return (
     <div class="top">
-      <div class="r">{p.sinistra}<h1>{p.titolo ?? 'Prepara'}</h1>{p.destra}<a class="ib" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a></div>
+      <div class="r">{p.sinistra}<div class="tt"><h1>{p.titolo ?? TAPPE[p.attiva][1]}</h1><div class="sub">{p.sotto ?? SCOPO[p.attiva]}</div></div>{p.destra ?? <a class="ib" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>}</div>
       <nav class="steps" aria-label="Le quattro tappe">
         {TAPPE.map(([id, nome], i) => {
-          const cls = i === p.attiva ? 'on' : raggiunte[i] ? 'done' : '';
-          return raggiunte[i] && i !== p.attiva ? <a class={cls} href={`#/prepara/${id}`}><i />{nome}</a> : <span class={cls} aria-current={i === p.attiva ? 'step' : undefined}><i />{nome}</span>;
+          const cls = i === p.attiva ? 'on' : raggiunte[i] && i < p.attiva ? 'done' : raggiunte[i] ? 'aperta' : '';
+          const segno = <i aria-hidden="true">{cls === 'done' ? <I.ck /> : i + 1}</i>;
+          return raggiunte[i] && i !== p.attiva ? <a class={cls} href={`#/prepara/${id}`}>{segno}{nome}</a> : <span class={cls} aria-current={i === p.attiva ? 'step' : undefined}>{segno}{nome}</span>;
         })}
       </nav>
     </div>
@@ -184,21 +185,12 @@ export function Top(p: { ctx: CtxPrepara; attiva: number; titolo?: string; sinis
 
 /** La barra del Consulente: testo libero per chiedere o correggere, in ogni tappa. */
 export function Comp(p: { placeholder: string; onInvia: (t: string) => void; inCorso?: boolean }) {
-  const [t, setT] = useState('');
-  return (
-    <form class="comp" onSubmit={(e) => { e.preventDefault(); const x = t.trim(); if (!x || p.inCorso) return; setT(''); p.onInvia(x); }}>
-      <span class="ci" aria-hidden="true"><Icone.consulente /></span>
-      <input aria-label="Scrivete al Consulente" placeholder={p.placeholder} value={t} autocomplete="off" enterkeyhint="send" onInput={(e) => setT((e.target as HTMLInputElement).value)} />
-      <button type="submit" aria-label="Invia" disabled={p.inCorso || !t.trim()}><I.send /></button>
-    </form>
-  );
+  return <BarraAssistente ruolo="consulente" segnaposto={p.placeholder} etichetta="Scrivete al Consulente" onInvia={(t) => { if (!p.inCorso) p.onInvia(t); }} />;
 }
 
 export function Foglio(p: { chiudi: () => void; children: ComponentChildren; etichetta: string }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') p.chiudi(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  return <><div class="vel" onClick={p.chiudi} /><div class="sheet" role="dialog" aria-modal="true" aria-label={p.etichetta}>{p.children}</div></>;
+  return <FoglioU classe="sheet pp-foglio" etichetta={p.etichetta} chiudi={p.chiudi}>{p.children}</FoglioU>;
 }
-
 /** Avviso a comparsa: è quello del sistema (ui/sistema.tsx), qui resta il nome usato dalle schermate. */
 export const toast = avvisa;
 
@@ -215,12 +207,12 @@ export function useFoto(id?: string): string | null {
   return url;
 }
 
-const coloreDi = (s: string) => `var(--g${([...s].reduce((a, c) => a + c.charCodeAt(0), 0) % 6) + 1})`;
 export function Foto(p: { nome: string; fotoId?: string; cls?: string; libera?: boolean }) {
   const g = useFoto(p.fotoId);
   const url = g ?? fotoStatica(p.nome);
   if (url) return <img class={p.cls} src={url} alt="" loading="lazy" />;
-  return <div class={`ph ${p.cls ?? ''}`} style={p.libera ? 'background:var(--sf2);color:var(--tx)' : `background:${coloreDi(p.nome)}`} aria-hidden="true">{p.nome.charAt(0).toUpperCase()}</div>;
+  // senza foto: l'icona del luogo su fondo neutro, mai iniziali su gradiente
+  return <div class={`ph ${p.cls ?? ''}`} aria-hidden="true"><Icone.luogo /></div>;
 }
 export const haFoto = (l?: Luogo) => !!l && (!!l.foto || !!fotoStatica(l.nome));
 
@@ -342,16 +334,13 @@ function Raccogli(p: { ctx: CtxPrepara }) {
   const mese = (d: Date) => new Intl.DateTimeFormat('it-IT', { month: 'short' }).format(d).replace('.', '');
   return (
     <>
-      <Top ctx={ctx} attiva={0} />
+      <Top ctx={ctx} attiva={0} sotto={`${dal.getUTCDate()}–${al.getUTCDate()} ${mese(al)} · ${ctx.giorni.length} giorni${ctx.v.persone === 2 ? ' in due' : ` in ${ctx.v.persone}`}${arrivo !== undefined ? ` · arrivo ${nomeGiorno(ctx.v.dal).slice(0, 3)} ${hm(arrivo)}` : ''}`} />
       <div class="pg">
-        <div class="say"><Firma /><p>{messaggioRaccogli(ctx.oss, { luoghi: parco.length, idee: ctx.idee.length, arrivo: arrivo !== undefined ? `${nomeGiorno(ctx.v.dal).split(' ')[0]} alle ${hm(arrivo)}` : undefined })}</p></div>
-        <div class="trip">
-          <div><b class="num">{dal.getUTCDate()}–{al.getUTCDate()} {mese(al)}</b><span>{ctx.giorni.length} giorni{ctx.v.persone === 2 ? ' in due' : ` in ${ctx.v.persone}`}</span></div>
-          <div><b class="num">{arrivo !== undefined ? hm(arrivo) : '—'}</b><span>{arrivo !== undefined ? `in alloggio ${nomeGiorno(ctx.v.dal).split(' ')[0]}` : 'arrivo da inserire'}</span></div>
-          <div><b>{ctx.alloggio.nome}</b><span>{ctx.alloggioStimato ? 'posizione da inserire' : 'alloggio'}</span></div>
-        </div>
-        <div class="sec-t"><h3>Nel parco</h3><span class="lbl">{parco.length} {parco.length === 1 ? 'luogo' : 'luoghi'}</span></div>
-        {parco.length === 0 ? <p class="mu" style="font-size:14px">Ancora vuoto. Scrivete qui sotto un posto, un tipo di posto («terme») o un'idea.</p> : (
+        {parco.length === 0 && ctx.idee.length === 0 ? <Vuoto titolo="Cosa volete vedere?" testo={<span class="say">{messaggioRaccogli(ctx.oss, { luoghi: 0, idee: 0, arrivo: arrivo !== undefined ? `${nomeGiorno(ctx.v.dal).split(' ')[0]} alle ${hm(arrivo)}` : undefined })} Per esempio:</span>} icona={Icone.luogo}>
+          {['Parlamento', 'terme', 'una vista sulla città di sera'].map((x) => <button class="u-filtro" disabled={!!inCorso} onClick={() => invia(x)}>{x}</button>)}
+        </Vuoto> : <div class="say"><Firma /><p>{messaggioRaccogli(ctx.oss, { luoghi: parco.length, idee: ctx.idee.length, arrivo: arrivo !== undefined ? `${nomeGiorno(ctx.v.dal).split(' ')[0]} alle ${hm(arrivo)}` : undefined })}</p></div>}
+        {parco.length > 0 && <div class="sec-t"><h3>Nel parco</h3><span class="lbl">{parco.length} {parco.length === 1 ? 'luogo' : 'luoghi'}</span></div>}
+        {parco.length === 0 ? null : (
           <div class="grid3">
             {parco.map((l) => (
               <button class={`tile ${nuovi.includes(l.id) ? 'nuovo' : ''}`} onClick={() => setFoglio({ k: 'luogo', id: l.id })}>
@@ -363,21 +352,18 @@ function Raccogli(p: { ctx: CtxPrepara }) {
             ))}
           </div>
         )}
-        <div class="sec-t"><h3>Idee da chiarire</h3><span class="lbl">{ctx.idee.length}</span></div>
+        {ctx.idee.length > 0 && <div class="sec-t"><h3>Idee da chiarire</h3><span class="lbl">{ctx.idee.length}</span></div>}
         <div class="idee">
           {ctx.idee.map((i) => <button class="idp" onClick={() => setFoglio({ k: 'idea', id: i.id })}><span class="q">?</span><span>{i.testo}<small>{ctx.chiar?.idee.find((x) => x.id === i.id)?.lettura ?? i.nota ?? 'da chiarire'}</small></span></button>)}
-          {ctx.idee.length === 0 && <p class="mu" style="font-size:14px">Nessuna. Anche «qualcosa di natalizio» va bene.</p>}
         </div>
         {scartati.length > 0 && (
           <details class="pnota" style="margin-top:18px"><summary>Scartati · {scartati.length}</summary>
             {scartati.map((l) => <div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1">{l.nome}</span><button class="pb ln sm" onClick={() => cambia(l, { stato: 'parco' })}>Rimetti</button></div>)}
           </details>
         )}
-        <p class="pnota">{g ? 'Posizione, orari e foto arrivano da Google.' : 'Senza la chiave di Google cerca il Consulente, anche sul web: la posizione resta «da verificare» e ha la fonte. Con un link di Google Maps è esatta.'}</p>
         <p class="pnota">{CREDITI_FOTO} Mappa: OpenFreeMap, © OpenStreetMap.</p>
-        <div class="spacer" />
       </div>
-      <div class="foot">
+      <div class="u-piede foot">
         {inCorso && <div class="pensa" role="status">{inCorso}</div>}
         <Comp placeholder="Aggiungi un luogo o un'idea…" onInvia={invia} inCorso={!!inCorso} />
         <button class="pb as full" disabled={!parco.length || !!inCorso} onClick={avanti}>Ho finito, chiariamo insieme</button>
@@ -549,9 +535,8 @@ function Chiarisci(p: { ctx: CtxPrepara }) {
           <Criteri ctx={ctx} togli />
         </>}
         {!ctx.meteo && <p class="pnota">Il meteo arriva fino a 16 giorni prima: lo ricontrollo quando c'è.</p>}
-        <div class="spacer" />
       </div>
-      <div class="foot">
+      <div class="u-piede foot">
         {inCorso && <div class="pensa" role="status">Leggo il parco e preparo le domande…</div>}
         <Comp placeholder="Correggete o chiedete qualcosa…" onInvia={(t) => { setConvT(true); tc.invia(t); }} />
         <button class="pb as full" disabled={inCorso || !parco.length} onClick={vai}>Rispondi a {c?.domande.length ?? 5} domande</button>
@@ -639,9 +624,8 @@ function DomandaSchermo(p: { ctx: CtxPrepara; n: number }) {
           </div>
         )}
         {errore && <div class="err" role="alert">{errore}</div>}
-        <div class="spacer" style="height:110px" />
       </div>
-      <div class="foot">
+      <div class="u-piede foot">
         <a class="pb as full" aria-disabled={!ok} href={ultimo ? '#/prepara/capito' : `#/prepara/domanda/${p.n + 1}`} onClick={(e) => { if (!ok) { e.preventDefault(); return; } if (commento !== (r.testo ?? '')) salva({ ...r, testo: commento }); }}>{ultimo ? 'Vedi cosa ho capito' : 'Avanti'}</a>
       </div>
     </>
@@ -693,9 +677,8 @@ function Capito(p: { ctx: CtxPrepara }) {
           {c.domande.map((d, i) => { const x = valore(d); return <a href={`#/prepara/domanda/${i + 1}`}><span>{etichetta(d)}</span><b>{x.v}{x.t && <em>«{x.t}»</em>}</b><span aria-hidden="true">›</span></a>; })}
         </div>
         {(ctx.criteri ?? c.criteri).length > 0 && <><div class="sec-t"><h3>Criteri</h3></div><Criteri ctx={ctx} /></>}
-        <div class="spacer" />
       </div>
-      <div class="foot">
+      <div class="u-piede foot">
         <Comp placeholder="Correggete qualcosa…" onInvia={(t) => { setConvT(true); tc.invia(t); }} />
         <button class="pb as full" onClick={prepara}>{ctx.piano ? 'Vedi cosa cambia nel piano' : 'Proponi il piano completo'}{costoProposta(ctx.imp)}</button>
       </div>

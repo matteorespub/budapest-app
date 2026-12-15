@@ -42,7 +42,7 @@ p.on('console', (m) => { if (m.type() === 'error' && !/WebGL|GPU|tiles\.openfree
 const foto = (n, full = false) => p.screenshot({ path: `${OUT}/${sigla}-${n}.png`, fullPage: full });
 const pausa = (ms = 250) => p.waitForTimeout(ms);
 const testo = () => p.textContent('body');
-const scrivi = async (t) => { await p.fill('.foot .comp input', t); await p.click('.foot .comp button[type=submit]'); };
+const scrivi = async (t) => { await p.fill('.foot .u-ass input', t); await p.click('.foot .u-ass button[type=submit]'); };
 const tema = async (t) => { await p.evaluate(async (t) => {
   const db = await new Promise((ok) => { const r = indexedDB.open('viaggio'); r.onsuccess = () => ok(r.result); });
   const imp = await new Promise((ok) => { const q = db.transaction('impostazioni').objectStore('impostazioni').get('principali'); q.onsuccess = () => ok(q.result ?? {}); });

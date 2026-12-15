@@ -12,7 +12,7 @@ export default async ({ page: p, URL }) => {
     await put('prenotazioni', volo('p2', 'FR 4518', 'Budapest', 'Bari', '2026-12-20', '16:00', 'Europe/Budapest', '17:40', 'Europe/Rome'));
   });
   await p.goto(URL + '#/prepara/raccogli'); await p.reload({ waitUntil: 'networkidle' }); await p.waitForTimeout(400);
-  const scrivi = async (t) => { await p.fill('.foot .comp input', t); await p.click('.foot .comp button[type=submit]'); await p.waitForSelector('.sheet', { timeout: 8000 }); };
+  const scrivi = async (t) => { await p.fill('.foot .u-ass input', t); await p.click('.foot .u-ass button[type=submit]'); await p.waitForSelector('.sheet', { timeout: 8000 }); };
   const conferma = async () => { await p.click('.sheet button:has-text("Aggiungi"), .sheet button:has-text("Ok")'); await p.waitForTimeout(300); };
   for (const n of ['Parlamento', 'Basilica di Santo Stefano', 'Bastione dei Pescatori', 'Castello di Buda', 'Grande Sinagoga', 'Mercato Centrale', 'Mercatino di Natale in Vörösmarty tér', 'Szimpla Kert']) { await scrivi(n); await conferma(); }
   await scrivi('terme'); await p.click('.sheet .ris:has(b:text-is("Terme Széchenyi"))'); await p.click('.sheet .ris:has(b:text-is("Terme Gellért"))'); await conferma();
@@ -20,6 +20,6 @@ export default async ({ page: p, URL }) => {
   for (const n of ['Mangiare ungherese vero', 'Una vista sulla città di sera']) { await scrivi(n); await conferma(); }
   await p.click('button:has-text("Ho finito, chiariamo insieme")'); await p.waitForURL(/chiarisci/);
   await p.click('button:has-text("Rispondi a 5 domande")'); await p.waitForTimeout(300);
-  for (const s of ['Széchenyi', 'Medio', 'Normale', 'Osteria tradizionale', 'Il Danubio illuminato']) { await p.click(`.opt:has-text("${s}")`); await p.waitForTimeout(150); await p.click('.foot a.pb'); await p.waitForTimeout(250); }
+  for (const s of ['Széchenyi', 'Medio', 'Normale', 'Osteria tradizionale', 'Il Danubio illuminato']) { await p.click(`.opt:has-text("${s}")`); await p.waitForTimeout(150); await p.click('.foot a.u-tasto, .foot a.pb'); await p.waitForTimeout(250); }
   await p.click('button:has-text("Proponi il piano completo")'); await p.waitForURL(/proponi/, { timeout: 15000 });
 };

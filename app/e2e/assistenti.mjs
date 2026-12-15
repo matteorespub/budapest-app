@@ -107,7 +107,7 @@ try {
 
   // ---- Consulente nel giorno (Rivedi)
   await vai('#/prepara/giorno/2026-12-17', 1200);
-  await prova('consulente-giorno', async (f) => { await p.fill('.foot .comp input', f); await p.click('.foot .comp button[type=submit]'); }, [
+  await prova('consulente-giorno', async (f) => { await p.fill('.foot .u-ass input', f); await p.click('.foot .u-ass button[type=submit]'); }, [
     ['cosa c\'è di fisso oggi?', ['risposta']],
     ['mah', ['domanda']],
     ['togli una tappa', ['domanda', 'proposta']],
@@ -124,7 +124,7 @@ try {
 
   // ---- Chiarisci: una domanda NON diventa un criterio
   await vai('#/prepara/chiarisci', 1200);
-  await prova('chiarisci', async (f) => { await p.fill('.foot .comp input', f); await p.click('.foot .comp button[type=submit]'); }, [
+  await prova('chiarisci', async (f) => { await p.fill('.foot .u-ass input', f); await p.click('.foot .u-ass button[type=submit]'); }, [
     ['perché mi chiedi del budget?', ['risposta']],
     ['boh', ['domanda']],
     ['preferiamo posti poco turistici', ['criterio']],

@@ -51,4 +51,4 @@ I colori sono quelli della tavola 3, in `stile.css`: `--bg --card --sf2 --tx --m
 4. Togliete emoji, iniziali in gradiente, sfondi colorati degli assistenti e il testo che spiega l'app.
 5. Cancellate le regole CSS locali rimaste senza uso.
 
-Da migrare: Adesso/giornata, Prepara, Crea, Avvisi, Strumenti, Impostazioni. Il conflitto `.meteo` è risolto: in `stile.css` la classe si chiama `.meteo-ore`.
+Migrate: Cerca, Adesso (`giornata.tsx`, sotto `.gd.ad`), Prepara (`prepara.tsx`, `giorno.tsx`: i fogli locali e la barra del Consulente richiamano `Foglio` e `BarraAssistente`; le foto mancanti mostrano l'icona del luogo, mai iniziali). Da migrare: Crea, Avvisi, Strumenti, Impostazioni (le loro regole restano in `giornata.css` sotto `.gd`). Il conflitto `.meteo` è risolto: in `stile.css` la classe si chiama `.meteo-ore`.

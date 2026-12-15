@@ -67,17 +67,12 @@ function Copertina(p: { ctx: CtxPrepara; g: Giorno; i: number; calc: Calcolo; st
   const Tag = p.href ? 'a' : 'div';
   return (
     <Tag class={`cov ${p.hero ? 'hero' : ''}`} href={p.href} style={p.hero ? 'height:170px' : undefined}>
-      {l ? <Foto nome={l.nome} fotoId={l.foto?.id} /> : <div class="ph" aria-hidden="true" style={{ background: colore(p.i) }} />}
-      <div class="sh" /><div class="band" style={{ background: colore(p.i) }} />
-      <div class="mt">
-        {m && <span class="num">{Math.round(m.max)}° · {METEO[m.sintesi]}</span>}
-        {!p.hero && gravi > 0 && <span class="att">{gravi} da sistemare</span>}
-        {!p.hero && p.stato && <span class={p.stato === 'confermato' ? 'ok' : 'prop'}>{p.stato}</span>}
-      </div>
+      {l ? <Foto nome={l.nome} fotoId={l.foto?.id} /> : <div class="ph" aria-hidden="true" />}
+      <div class="sh" />
       <div class="tx">
-        <div class="dd"><b class="num">{p.i + 1}</b><span>{NOMI_GIORNO[giornoSettimana(p.g.data)].slice(0, 3)} {Number(p.g.data.slice(8))} {mese(p.g.data)}</span></div>
+        <div class="dd"><i class="pt" style={{ background: colore(p.i) }} /><span>Giorno {p.i + 1} · {NOMI_GIORNO[giornoSettimana(p.g.data)].slice(0, 3)} {Number(p.g.data.slice(8))} {mese(p.g.data)}{p.hero && m ? ` · ${Math.round(m.max)}° ${METEO[m.sintesi]}` : ''}</span></div>
         <div class="tt">{p.g.titolo}</div>
-        {!p.hero && <div class="sub">{viaggio && !luoghi ? 'giornata di viaggio' : `${luoghi ? `${luoghi} ${luoghi === 1 ? 'luogo' : 'luoghi'}` : 'giornata libera'}${viaggio ? ' · viaggio incluso' : ''}`}</div>}
+        {!p.hero && <div class="sub">{viaggio && !luoghi ? 'giornata di viaggio' : `${luoghi ? `${luoghi} ${luoghi === 1 ? 'luogo' : 'luoghi'}` : 'giornata libera'}${viaggio ? ' · viaggio incluso' : ''}`}{p.stato === 'confermato' ? ' · confermato' : ''}{gravi > 0 ? ` · ${gravi} da sistemare` : ''}</div>}
       </div>
     </Tag>
   );
@@ -136,7 +131,7 @@ export function Proponi(p: { ctx: CtxPrepara }) {
       <>
         <Top ctx={ctx} attiva={2} />
         <div class="pg"><div class="say"><Firma /><p>Prima rispondete alle domande in Chiarisci: poi preparo la proposta, un giorno per copertina.</p></div></div>
-        <div class="foot"><a class="pb as full" href={ctx.chiar ? '#/prepara/capito' : '#/prepara/chiarisci'}>Vai a Chiarisci</a></div>
+        <div class="u-piede foot"><a class="pb as full" href={ctx.chiar ? '#/prepara/capito' : '#/prepara/chiarisci'}>Vai a Chiarisci</a></div>
       </>
     );
   }
@@ -177,19 +172,18 @@ export function Proponi(p: { ctx: CtxPrepara }) {
         {tutti ? <span class="pz ok">Piano confermato</span> : <Firma t={bozza && piano ? 'Consulente · nuova proposta' : 'Consulente · proposta'} />}
         <div class="big">{tutti ? 'Il vostro piano' : bozza && piano ? 'Una nuova proposta' : `${mostrata.giorni.length} giorni, pronti da rivedere`}</div>
         <p class="mu" style="font-size:15px">{tutti ? 'Cambia solo se lo decidete voi: ogni modifica mostra prima cosa cambia.' : bozza && piano ? 'Il piano attuale resta com\'è finché non scegliete. Sotto vedete cosa cambierebbe.' : 'Ogni giorno include gli spostamenti dall\'alloggio e il ritorno. Aprite un giorno per vederlo e cambiarlo.'}</p>
-        {note.length > 0 && !tutti && <div class="prc"><Firma t="Come ho deciso" /><div style="margin-top:6px">{note.map((x) => <div style="margin-top:4px">{x}</div>)}</div></div>}
         {bozza?.scartateDalCodice.length ? <div class="avv">L'app ha tolto alcune voci che non rispettavano le regole: {bozza.scartateDalCodice.join(' ')}</div> : null}
         {cambio && <div style="margin-top:16px"><CosaCambia c={cambio} ctx={ctx} conferma={usa} annulla={tieni} inCorso={salvo} testoConferma="Usa questa proposta" testoAnnulla="Tieni il piano" /></div>}
         <div class="covs">
           {mostrata.giorni.map((g, i) => <Copertina ctx={ctx} g={g} i={i} calc={calcoli[i]} stato={bozza ? 'proposta' : conf.includes(g.data) ? 'confermato' : 'proposta'} href={bozza ? undefined : `#/prepara/giorno/${g.data}`} />)}
         </div>
+        {note.length > 0 && !tutti && <div class="prc"><Firma t="Come ho deciso" /><ul class="note">{note.map((x) => <li>{x}</li>)}</ul></div>}
         {daPren.length > 0 && <><div class="sec-t"><h3>Da prenotare</h3></div><div class="trov">{daPren.map((l) => <div class="tr"><span class="k prenotare">DA FARE</span><div><b>{l.nome}</b>{l.nota}</div></div>)}</div></>}
         {fuori.length > 0 && <><div class="sec-t"><h3>Rimasti nel parco</h3><span class="lbl">{fuori.length}</span></div>
           <div class="az">{fuori.map((l) => <button onClick={() => setFoglio({ k: 'luogo', id: l.id })}><span class="mn"><Foto nome={l.nome} fotoId={l.foto?.id} /></span><span>{l.nome}<small>{fuoriMot.find((f) => f.luogoId === l.id)?.motivo ?? 'disponibile se c\'è spazio'}</small></span></button>)}</div></>}
         {piano && !bozza && <p class="pnota" style="margin-top:20px">Volete ripartire da capo? <a href="#/prepara/capito">Chiedete una nuova proposta</a>: vedrete cosa cambia prima di sceglierla.</p>}
-        <div class="spacer" />
       </div>
-      <div class="foot">
+      <div class="u-piede foot">
         {pensa && <div class="pensa" role="status">Ci penso…</div>}
         {piano && !bozza && <Comp placeholder="Chiedete un parere o un cambio…" onInvia={chiedi} inCorso={pensa} />}
         {bozza && piano ? null : tutti ? <div class="row"><a class="pb ln" href="#/prepara/mappa/tutti"><I.map /> Mappa</a><a class="pb tx" href="#/prepara/rivedi">Rivedi i giorni</a></div>
@@ -312,7 +306,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
         <div style="display:flex;gap:8px;align-items:center">
           <button class={`tp ${conf ? '' : 'prop'} ${l ? '' : 'mia'}`} onClick={() => setFoglio({ k: 'tappa', voce: r.voce.id })} aria-label={`${nome(r.voce)}, alle ${hm(r.ora)}: modifica`}>
             <Foto nome={nome(r.voce)} fotoId={l?.foto?.id} libera={!l} />
-            <div class="c"><div class="o num">{hm(r.ora)} · {durataTesto(r.voce.durata)}</div><div class="t">{nome(r.voce)}</div><div class="d">{l ? (l.nota?.split(/[;.]/)[0] ?? NOMI_TIPO[l.tipo]) : r.voce.sera ? 'la sera, dopo cena' : 'voce vostra'}</div>{avv[0] && <div class="warnl">{avv[0].testo}</div>}</div>
+            <div class="c"><div class="o num">{hm(r.ora)}</div><div class="t">{nome(r.voce)}</div><div class="d">{durataTesto(r.voce.durata)} · {l ? (l.nota?.split(/[;.]/)[0] ?? NOMI_TIPO[l.tipo]) : r.voce.sera ? 'la sera, dopo cena' : 'voce vostra'}</div>{avv[0] && <div class="warnl">{avv[0].testo}</div>}</div>
             {r.voce.bloccata !== undefined && <span class="lk" aria-label="orario fisso"><I.lock /></span>}
           </button>
           {ordina && <div class="ord"><button disabled={k === 0} aria-label="Prima" onClick={() => proponi(conVoci(g.data, (vs) => { [vs[k - 1], vs[k]] = [vs[k], vs[k - 1]]; return vs.map((x) => ({ ...x, bloccata: x.bloccata !== undefined && ctx.mappa[x.luogoId ?? '']?.fisso ? x.bloccata : undefined })); }), 'Ordine cambiato')}><I.up /></button>
@@ -329,13 +323,13 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
   const tratti: Tratto[] = calc.righe.filter((r): r is Extract<Riga, { t: 'spost' }> => r.t === 'spost').map((r) => ({ da: [r.da.lat, r.da.lng], a: [r.a.lat, r.a.lng], modo: r.s.modo, poly: r.s.poly, colore: coloreCss(i) }));
   const stime = calc.righe.some((r) => r.t === 'spost' && r.s.fonte === 'stima');
   const voceF = foglio && 'voce' in foglio ? voci.find((v) => v.id === foglio.voce) : undefined;
-  const titolo = `${NOMI_GIORNO[giornoSettimana(g.data)].replace(/^./, (c) => c.toUpperCase())} ${Number(g.data.slice(8))} ${mese(g.data)}`;
+  const titolo = `${NOMI_GIORNO[giornoSettimana(g.data)].replace(/^./, (c) => c.toUpperCase())} ${Number(g.data.slice(8))}`;
 
   return (
     <>
-      <Top ctx={ctx} attiva={3} titolo={titolo} sinistra={<a class="ib" href="#/prepara/proponi" aria-label="Tutti i giorni"><I.back /></a>} destra={<a class="ib" href={`#/prepara/mappa/${g.data}`} aria-label="Mappa del giorno"><I.map /></a>} />
+      <Top ctx={ctx} attiva={3} titolo={titolo} sotto={`Giorno ${i + 1} di ${giorni.length} · ${conf ? 'confermato' : 'da confermare'}`} sinistra={<a class="ib" href="#/prepara/proponi" aria-label="Tutti i giorni"><I.back /></a>} destra={<a class="ib" href={`#/prepara/mappa/${g.data}`} aria-label="Mappa del giorno"><I.map /></a>} />
       <nav class="strip" aria-label="Giorni">
-        {giorni.map((x, k) => { const l = luogoCopertina(ctx, x); return <a href={`#/prepara/giorno/${x.data}`} aria-current={x.data === g.data ? 'page' : undefined}><div class="th">{l ? <Foto nome={l.nome} fotoId={l.foto?.id} /> : <div class="ph" style={{ background: colore(k) }} />}<b style={{ background: colore(k) }}>{k + 1}</b></div><div class="lb">{breve(x.data)}{piano.confermati.includes(x.data) ? ' ✓' : ''}</div></a>; })}
+        {giorni.map((x, k) => { const l = luogoCopertina(ctx, x); return <a href={`#/prepara/giorno/${x.data}`} aria-current={x.data === g.data ? 'page' : undefined}><div class="th">{l ? <Foto nome={l.nome} fotoId={l.foto?.id} /> : <div class="ph" />}<b>{k + 1}</b></div><div class="lb">{breve(x.data)}{piano.confermati.includes(x.data) ? ' ✓' : ''}</div></a>; })}
       </nav>
       <div class="pg" style="padding-top:10px">
         <Copertina ctx={ctx} g={g} i={i} calc={calc} hero />
@@ -356,11 +350,10 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
           {voci.length > 1 && <button class="pb ln" style={ordina ? 'border-color:var(--as);color:var(--as)' : ''} onClick={() => setOrdina(!ordina)}>{ordina ? 'Fatto' : 'Cambia ordine'}</button>}
         </div>
         <div class="prc"><Firma t="Perché così" /><div style="margin-top:6px">{g.tema ? `${g.tema.replace(/^./, (c) => c.toUpperCase())}.` : 'Giorno costruito da voi.'} {calc.minutiPiedi} minuti a piedi{calc.minutiMezzi ? ` e ${calc.minutiMezzi} con i mezzi` : ''}{calc.rientro !== null ? `, rientro alle ${hm(calc.rientro)}` : ''}.</div></div>
-        <p class="pnota">{stime ? 'Spostamenti stimati in linea retta (segnati «stima»): con la chiave di Google diventano percorsi veri con le linee.' : 'Spostamenti calcolati con Google Routes.'} Orari, spostamenti e pasti li calcola l'app.</p>
+        <p class="pnota">{stime ? 'Tempi a piedi e coi mezzi stimati in linea retta (segnati «stima»).' : 'Spostamenti di Google Routes.'}</p>
         <p class="pnota"><a href="#/prepara/capito">Chiedete una nuova proposta</a>: torna a Proponi e mostra cosa cambia.</p>
-        <div class="spacer" />
       </div>
-      <div class="foot">
+      <div class="u-piede foot">
         {pensa && <div class="pensa" role="status">Ci penso…</div>}
         <Comp placeholder={`Chiedete qualcosa su ${breve(g.data)}…`} onInvia={chiedi} inCorso={pensa} />
         {conf ? <a class="pb ln full" href="#/prepara/proponi">Torna ai giorni</a> : <button class="pb tx full" onClick={confermaGiorno}>Conferma {breve(g.data)}</button>}
@@ -378,7 +371,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
               <button onClick={() => setFoglio({ k: 'durata', voce: v.id })}><I.clock /><span>Cambia la durata<small>ora {durataTesto(v.durata)}</small></span></button>
               <button onClick={() => (v.bloccata !== undefined ? toast('L\'orario è bloccato: sbloccatelo prima') : setFoglio({ k: 'sposta', voce: v.id }))}><I.move /><span>Sposta a un altro giorno<small>vedrete prima cosa cambia</small></span></button>
               <button onClick={() => proponi(conVoci(g.data, (vs) => vs.filter((x) => x.id !== v.id)), `${nome(v)} ${l ? 'è tornato nel parco' : 'tolto'}`)}><I.out /><span>Togli dal giorno<small>{l ? 'torna nel parco' : 'la voce viene cancellata'}</small></span></button>
-              <button onClick={() => { setFoglio(null); const x = document.querySelector<HTMLInputElement>('.foot .comp input'); if (x) { x.value = `Su ${nome(v)}: `; x.dispatchEvent(new Event('input', { bubbles: true })); x.focus(); } }}><I.chat /><span>Chiedi al consulente<small>un parere o un'alternativa</small></span></button>
+              <button onClick={() => { setFoglio(null); const x = document.querySelector<HTMLInputElement>('.foot .u-ass input'); if (x) { x.value = `Su ${nome(v)}: `; x.dispatchEvent(new Event('input', { bubbles: true })); x.focus(); } }}><I.chat /><span>Chiedi al consulente<small>un parere o un'alternativa</small></span></button>
             </div>
             <button class="pb gh full" style="margin-top:6px" onClick={() => setFoglio(null)}>Chiudi</button>
           </Foglio>
