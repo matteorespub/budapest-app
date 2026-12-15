@@ -163,7 +163,7 @@ export function Unisciti(p: { dati: Dati; imp: Imp }) {
           {fase === 'camera' && <Camera letto={letto} errore={(m) => { setErr(m); setFase('scegli'); }} />}
           {fase === 'incolla' && <div style="margin-top:14px">
             <label class="lbl" for="link">Link o codice ricevuto</label>
-            <textarea id="link" class="ncampo" style="width:100%;min-height:96px;margin-top:6px;padding:12px;font-size:15px;border-radius:14px" value={testo} onInput={(e) => setTesto((e.target as HTMLTextAreaElement).value)} placeholder="https://…#unisciti=VIAGGIO1:…" />
+            <textarea id="link" class="ncampo" style="width:100%;min-height:96px;margin-top:6px;padding:12px;font-size:16px;border-radius:14px" value={testo} onInput={(e) => setTesto((e.target as HTMLTextAreaElement).value)} placeholder="https://…#unisciti=VIAGGIO1:…" />
           </div>}
           {fase === 'conferma' && c && <div class="avv info" style="margin-top:14px"><span class="ic"><IC.info /></span><span><b>Codice letto</b>{p.dati.viaggio ? 'Su questo telefono c\'è già un viaggio: verrà sostituito da quello condiviso. Le impostazioni e le chiavi restano.' : 'Scarico il viaggio, lo decifro qui e lo vedrete com\'è sull\'altro telefono.'}</span></div>}
           {fase === 'scarico' && <div class="avv info" style="margin-top:14px" role="status"><span class="ic"><IC.info /></span><span><b>Scarico il viaggio…</b>Lo decifro su questo telefono.</span></div>}

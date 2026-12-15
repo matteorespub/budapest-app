@@ -266,7 +266,7 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
         {sh.k === 'resta' && <><h3>Quanto tempo in più?</h3><div class="mu" style="font-size:14px">Al {nomeR(sh.r)}. Vedrete prima cosa cambia nel resto della giornata.</div>
           <div class="qk" style="margin-top:14px">{[15, 30, 45, 60].map((m) => <button onClick={() => proponi(g!.voci.map((x) => (x.id === sh.r.voce.id ? { ...x, durata: x.durata + m } : x)), `Restare ${m} minuti in più?`, `Altri ${m} minuti al ${nomeR(sh.r)}`)}>+ {m} min</button>)}</div>
           <button class="db gh full" style="margin-top:14px" onClick={() => setSh(null)}>Annulla</button></>}
-        {sh.k === 'cambia' && <FoglioCambia s={sh} applica={() => applica(sh)} chiudi={() => setSh(null)} />}
+        {sh.k === 'cambia' && <FoglioCambia s={sh} prova={!!prova} applica={() => applica(sh)} chiudi={() => setSh(null)} />}
         {sh.k === 'cerca' && <><FirmaGuida /><h3 style="margin-top:6px">Cerca: {sh.tipo === 'caffe' ? 'un caffè' : sh.tipo} qui vicino</h3><div class="mu" style="font-size:14px;margin-top:4px">Apro Cerca con i vostri criteri già pronti:</div>
           <div class="qk">{(sh.tipo === 'caffe' ? ['caffè storico', 'entro 10 min a piedi', 'aperto adesso'] : ['ungherese tradizionale', 'entro 10 min a piedi', 'aperto adesso', 'pochi turisti']).map((c) => <span class="pill" style="min-height:32px;padding:0 12px">{c}</span>)}</div>
           <div class="row2" style="margin-top:14px"><a class="db as" href="#/cerca">Apri Cerca</a><button class="db ln" onClick={() => setSh(null)}>Chiudi</button></div></>}
@@ -551,7 +551,8 @@ function FoglioRacconto(p: { l: Luogo; imp: Impostazioni; citta: string; chiudi:
   </>;
 }
 
-function FoglioCambia(p: { s: Extract<Sh, { k: 'cambia' }>; applica: () => void; chiudi: () => void }) {
+/** `prova`: giorno/ora scelti col selettore. Si vede cosa cambierebbe, ma il piano vero non si tocca. */
+function FoglioCambia(p: { s: Extract<Sh, { k: 'cambia' }>; prova?: boolean; applica: () => void; chiudi: () => void }) {
   const { c } = p.s;
   if (!c.righe.length && !c.nuoviAvvisi.length) return <><h3>Non cambia niente</h3><button class="db ln full" style="margin-top:14px" onClick={p.chiudi}>Chiudi</button></>;
   return <div role="region" aria-label="Cosa cambia">
@@ -567,7 +568,8 @@ function FoglioCambia(p: { s: Extract<Sh, { k: 'cambia' }>; applica: () => void;
       {c.nuoviAvvisi.map((a) => <div class="dr"><span class="g" style="color:var(--warn)">Nota</span><div class="w">{a.testo}</div></div>)}
       {c.avvisiRisolti.map((a) => <div class="dr"><span class="g" style="color:var(--ok)">Risolto</span><div class="okk">{a.testo}</div></div>)}
     </div>
-    <div class="row2" style="margin-top:14px"><button class="db tx" onClick={p.applica}>Conferma</button><button class="db ln" onClick={p.chiudi}>Annulla</button></div>
+    {p.prova ? <div class="row2" style="margin-top:14px"><button class="db tx" onClick={p.chiudi}>Solo prova: il piano non cambia</button></div>
+      : <div class="row2" style="margin-top:14px"><button class="db tx" onClick={p.applica}>Conferma</button><button class="db ln" onClick={p.chiudi}>Annulla</button></div>}
   </div>;
 }
 

@@ -111,6 +111,8 @@ function App() {
   const giornoPrep = rotta === 'prepara'; // Prepara ha la sua testata, con le quattro tappe
   const propriaTesta = giornoPrep || (['crea', 'strumenti', 'impostazioni', 'cerca'] as Rotta[]).includes(rotta); // anche Crea (dal prototipo "nuovo"), Strumenti e Impostazioni (fetta 3), Cerca (fetta 4)
   const mappaPiena = rotta === 'prepara' && hash.includes('/mappa/');
+  // sottopagine di Prepara (giorno, mappa, domande, "ecco cosa ho capito"): come nel prototipo, senza le quattro schede
+  const sottopagina = rotta === 'prepara' && /^#\/prepara\/(giorno|mappa|domanda|capito)\b/.test(hash);
   const titolo = rotta === 'crea' ? (dati.viaggio ? 'Il viaggio' : 'Nuovo viaggio') : area ? area.nome : 'Impostazioni';
   const sub = rotta === 'crea' ? 'Si salva a ogni passo' : area ? area.sub : 'Chiave, livello, spesa, tema';
 
@@ -128,7 +130,7 @@ function App() {
           <a class="tondo" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
         )}
       </header>}
-      <main class={rotta === 'impostazioni' || rotta === 'crea' ? 'senza-schede' : cartolina ? 'con-cartolina' : undefined}>
+      <main class={rotta === 'impostazioni' || rotta === 'crea' || sottopagina ? 'senza-schede' : cartolina ? 'con-cartolina' : undefined}>
         {cartolina && false && <a class="tondo" href="#/impostazioni" aria-label="Impostazioni" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 44px);right:16px;background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.25);box-shadow:none"><Icone.impostazioni /></a>}
         {guasto && <div class="esito warn" role="alert" style="margin:4px 2px 8px;position:relative;z-index:6"><i />{guasto}</div>}
         {rotta === 'adesso' && dati.viaggio && <Adesso dati={tutto} salva={salva} imp={imp} percorso={hash} />}
@@ -141,7 +143,7 @@ function App() {
       {dati.viaggio && <SentinellaDiFondo dati={tutto} imp={imp} />}
       <StatoInsieme />
       {dati.viaggio && <ConflittiInsieme dati={tutto} imp={imp} />}
-      {rotta !== 'impostazioni' && rotta !== 'crea' && !mappaPiena && (
+      {rotta !== 'impostazioni' && rotta !== 'crea' && !mappaPiena && !sottopagina && (
         <div class="schede">
           <nav aria-label="Sezioni">
             {AREE.map((a) => {

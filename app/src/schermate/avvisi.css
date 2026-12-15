@@ -18,6 +18,7 @@
 .sv .av small { display: block; color: var(--mu); font-size: 13px; margin-top: 3px }
 .sv .av .q { font-size: 12px; font-weight: 700; color: var(--mu); white-space: nowrap }
 .sv .av.dec { background: var(--bg); border-color: var(--tx) }
+.B .sv .av.dec { background: var(--sf); border-color: var(--ln) } /* in notte il bordo chiaro spesso stonava: come le altre schede, con il bordo delle linee */
 .sv .av .tag { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 4px 9px; background: var(--tx); color: var(--bg) }
 .sv .av.ris { opacity: .75 }
 .sv .vuoto { font-size: 14px; color: var(--mu); padding: 8px 0 }

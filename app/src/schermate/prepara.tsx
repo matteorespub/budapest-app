@@ -200,6 +200,10 @@ export function Foglio(p: { chiudi: () => void; children: ComponentChildren; eti
 export function toast(t: string) {
   document.querySelectorAll('.pp-toast').forEach((e) => e.remove());
   const e = document.createElement('div'); e.className = 'pp-toast'; e.setAttribute('role', 'status'); e.textContent = t;
+  // sopra le barre in basso (barra del Consulente, pulsanti, schede): non copre le tappe in alto né il contenuto
+  const barre = [...document.querySelectorAll('.foot, .cta, nav[aria-label="Sezioni"]')].map((x) => x.getBoundingClientRect()).filter((r) => r.height > 0 && r.bottom >= innerHeight - 2);
+  const alto = barre.length ? Math.min(...barre.map((r) => r.top)) : innerHeight;
+  e.style.bottom = `${Math.max(16, innerHeight - alto + 10)}px`;
   document.body.append(e); setTimeout(() => e.remove(), 2800);
 }
 

@@ -101,9 +101,20 @@ try {
   const diff = await p.textContent('.sheet');
   ok('Restiamo di più mostra cosa cambia (Basilica spostata, barrato e nuovo)', /Restare 30 minuti in più\?/.test(diff) && (await p.locator('.sheet .dr s').count()) >= 1 && /Basilica di Santo Stefano/.test(diff), diff.slice(0, 200));
   await foto('A-resta-cosa-cambia');
+  // nel giorno/ora di prova si vede cosa cambierebbe, ma il piano vero non si tocca (revisione fetta 7)
+  ok('prova: al posto di "Conferma" c\'è "Solo prova: il piano non cambia"', (await p.locator('.sheet button:has-text("Conferma")').count()) === 0 && (await p.locator('.sheet button:has-text("Solo prova: il piano non cambia")').count()) === 1);
+  await p.click('.sheet button:has-text("Solo prova")'); await pausa(500);
+  const pianoProva = await p.evaluate(async () => { const db = await new Promise((ok) => { const r = indexedDB.open('viaggio'); r.onsuccess = () => ok(r.result); }); return new Promise((ok) => { const q = db.transaction('piano').objectStore('piano').get('corrente'); q.onsuccess = () => ok(q.result); }); });
+  ok('prova: il piano resta com\'era (Parlamento 90 min)', pianoProva.giorni[1].voci[0].durata === 90);
+  // con l'ora vera (mercoledì 16 alle 10:30 a Budapest) "Restiamo di più" si conferma davvero
+  await p.clock.setSystemTime(new Date('2026-12-16T09:30:00Z'));
+  await vai('#/adesso', 1200);
+  await p.click('button:has-text("Restiamo di più")'); await pausa();
+  await p.click('.sheet button:has-text("+ 30 min")'); await pausa(400);
   await p.click('.sheet button:has-text("Conferma")'); await pausa(700);
   const pianoDopo = await p.evaluate(async () => { const db = await new Promise((ok) => { const r = indexedDB.open('viaggio'); r.onsuccess = () => ok(r.result); }); return new Promise((ok) => { const q = db.transaction('piano').objectStore('piano').get('corrente'); q.onsuccess = () => ok(q.result); }); });
   ok('confermato: Parlamento 2 h nel piano, fino alle 12:00', pianoDopo.giorni[1].voci[0].durata === 120 && /fino alle 12:00/.test(await p.textContent('.hero')));
+  await p.clock.setSystemTime(new Date('2026-12-14T15:00:00Z'));
 
   // ---- Chiedete alla Guida (simulata): saltare una tappa propone, non cambia
   await vai('#/adesso/2026-12-16/1330');
@@ -113,7 +124,7 @@ try {
   await foto('A-guida-chiedi');
   await p.click('.sheet button:has-text("Vedi cosa cambia")'); await pausa(400);
   ok('saltare: cosa cambia, torna nel parco', /torna nel parco/.test(await p.textContent('.sheet')));
-  await p.click('.sheet button:has-text("Annulla")'); await pausa();
+  await p.click('.sheet button:has-text("Solo prova")'); await pausa();
 
   // ---- in viaggio: mappa a schermo intero con i passi
   await vai('#/adesso/2026-12-16/0940', 1500);

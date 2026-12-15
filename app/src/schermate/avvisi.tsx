@@ -224,7 +224,6 @@ function Dettaglio(p: { a: Avviso; ctx: CtxPrepara; imp: Imp }) {
       {a.esito ? <><div class="esito2"><span class="ic"><SI.chk /></span><span><b>Deciso da voi:</b> {a.esito.scelta}.{a.esito.da ? ` (${a.esito.da}, ${quando(a.esito.quando)})` : ''} <button class="lnk" onClick={async () => { await aggiornaAvviso(a.id, ({ esito: _e, ...x }) => ({ ...x, stato: 'nuovo' })); registraEvento('azione', 'avviso: ripensaci'); }}>Ripensaci</button></span></div>
         <p class="dnota">Ripensandoci, le proposte partono dal piano di adesso: vedrete di nuovo cosa cambia prima di confermare.</p><div class="spacer2" /></> : <>
         {!r && inCorso && <div class="ragion" role="status"><Sn /><p style="margin-top:6px" class="mu">Guardo il piano e preparo due o tre proposte…</p></div>}
-        {!r && !inCorso && !err && <button class="db tx full" style="margin-top:16px" onClick={() => chiedi()}>Proponete cosa fare</button>}
         {err && <div class="avv" role="alert"><span class="ic"><GI.warn /></span><div>{err}<button class="lnk" style="display:flex" onClick={() => chiedi()}>Riprova</button></div></div>}
         {r && <><div class="ragion"><Sn /><p style="margin-top:6px">{r.ragionamento}</p></div>
           <div class="sec"><h3>Cosa propongo</h3><span>scegliete voi</span></div>
@@ -241,7 +240,8 @@ function Dettaglio(p: { a: Avviso; ctx: CtxPrepara; imp: Imp }) {
         <input name="q" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Altro? Scrivete cosa preferite" autoComplete="off" aria-label="Altro? Scrivete cosa preferite" />
         <button aria-label="Invia"><GI.send /></button>
       </form>
-      <div class="row2">{r && <button class="db tx" disabled={!scelta} onClick={() => setFoglio({ k: 'cambia' })}>Vedi cosa cambia</button>}
+      <div class="row2">{r ? <button class="db tx" disabled={!scelta} onClick={() => setFoglio({ k: 'cambia' })}>Vedi cosa cambia</button>
+        : <button class="db tx" disabled={inCorso} onClick={() => chiedi()}>{inCorso ? 'Preparo le proposte…' : 'Proponete cosa fare'}</button>}
         <button class="db ln" onClick={async () => { await aggiornaAvviso(a.id, (x) => ({ ...x, stato: 'rimandato' })); registraEvento('azione', 'avviso: decido dopo'); location.hash = '#/adesso/avvisi'; toast('Resta tra le decisioni, e in Adesso tra le cose da sapere.'); }}>Decido dopo</button></div>
     </div>}
     {foglio && <><div class="vel" onClick={() => setFoglio(null)} /><div class="sheet" role="dialog" aria-modal="true" aria-label="Cosa cambia">

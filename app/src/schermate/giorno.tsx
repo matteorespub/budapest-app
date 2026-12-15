@@ -69,7 +69,7 @@ function Copertina(p: { ctx: CtxPrepara; g: Giorno; i: number; calc: Calcolo; st
   const Tag = p.href ? 'a' : 'div';
   return (
     <Tag class={`cov ${p.hero ? 'hero' : ''}`} href={p.href} style={p.hero ? 'height:170px' : undefined}>
-      {l ? <Foto nome={l.nome} fotoId={l.foto?.id} /> : <div class="ph" style={{ background: colore(p.i) }}>{p.i + 1}</div>}
+      {l ? <Foto nome={l.nome} fotoId={l.foto?.id} /> : <div class="ph" aria-hidden="true" style={{ background: colore(p.i) }} />}
       <div class="sh" /><div class="band" style={{ background: colore(p.i) }} />
       <div class="mt">
         {m && <span class="num">{Math.round(m.max)}° · {METEO[m.sintesi]}</span>}

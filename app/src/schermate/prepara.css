@@ -43,8 +43,8 @@
 .pp .pnota a { color: inherit }
 .pp .spacer { height: 150px }
 .pp .err { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--warnBg); color: var(--warn); font-size: 14px; font-weight: 500 }
-.pp-toast { position: fixed; left: 50%; transform: translateX(-50%); top: 84px; background: var(--tx); color: var(--bg); padding: 12px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 60; max-width: 400px; width: calc(100% - 32px); animation: pp-t .25s }
-@keyframes pp-t { from { opacity: 0; transform: translate(-50%, -8px) } }
+.pp-toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 96px; background: var(--tx); color: var(--bg); padding: 12px 16px; border-radius: 14px; font-size: 14px; font-weight: 600; z-index: 60; max-width: 400px; width: calc(100% - 32px); animation: pp-t .25s }
+@keyframes pp-t { from { opacity: 0; transform: translate(-50%, 8px) } }
 
 /* consulente */
 .pp .say { background: var(--asBg); border-radius: 4px 18px 18px 18px; padding: 14px; font-size: 15px }
@@ -257,3 +257,4 @@
 .pp .mf .pin > img, .pp .mf .pin > .ph { width: 64px; height: 64px; border-radius: 12px; flex: none }
 .pp .mn { width: 44px; height: 44px; border-radius: 10px; overflow: hidden; flex: none; display: block }
 .pp .mn img, .pp .mn .ph { width: 44px; height: 44px; font-size: 16px }
+main.senza-schede .pp { --piede: env(safe-area-inset-bottom) }

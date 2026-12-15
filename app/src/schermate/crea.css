@@ -89,7 +89,7 @@
 .nv .cta{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:440px;background:var(--bg);border-top:1px solid var(--ln);padding:10px 16px calc(12px + env(safe-area-inset-bottom));z-index:20}
 .nv .cta .nb{width:100%}
 .nv .cta small{display:block;text-align:center;font-size:12px;color:var(--mu);margin-top:6px}
-.nv textarea.inp{font-size:14px;font-weight:500;min-height:110px;resize:none;line-height:1.4}
+.nv textarea.inp{font-size:16px;font-weight:500;min-height:110px;resize:none;line-height:1.4}
 .nv .esem{font-size:14px;font-weight:600;color:var(--as);margin-top:8px}
 .nv .letto{display:grid;gap:0;border:1px solid var(--ln);border-radius:16px;overflow:hidden;margin-top:12px}
 .nv .lr{display:grid;grid-template-columns:96px 1fr 24px;gap:8px;padding:10px 12px;border-bottom:1px solid var(--ln);font-size:14px;align-items:center}
@@ -127,7 +127,7 @@
 .nv .cl b{display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:3px}
 .nv .cl i{width:10px;height:10px;border-radius:50%;flex:none}
 .nv .key{display:flex;gap:8px;align-items:center}
-.nv .key .inp{font-family:ui-monospace,Menlo,monospace;font-size:15px;letter-spacing:.02em}
+.nv .key .inp{font-family:ui-monospace,Menlo,monospace;font-size:16px;letter-spacing:.02em}
 .nv .tog{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--sf);border-radius:16px;padding:12px 14px;width:100%;font-size:15px;margin-top:12px}
 .nv .tog b{font-weight:600;display:block}
 .nv .tog small{display:block;color:var(--mu);font-size:12px}
@@ -169,7 +169,7 @@
 .nv .lr-b .w{display:block;font-size:12px;font-weight:600;color:var(--warn)}
 .nv .lr.dub .v{color:var(--warn)}
 .nv .lr.dub .lr-b b{color:var(--tx)}
-.nv .lr-in{padding:6px 10px;font-size:15px}
+.nv .lr-in{padding:6px 10px;font-size:16px}
 .nv .cop{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:.08em;min-height:32px}
 .nv .cop small{letter-spacing:0;font-size:12px;color:var(--as);font-weight:600}
 .nv .buco{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:6px 0}

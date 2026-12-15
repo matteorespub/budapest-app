@@ -152,7 +152,7 @@ function Passo1(p: PP) {
         <div class="ncampo"><label>Chi viaggia</label>
           <div class="nopz" role="radiogroup" aria-label="Chi viaggia">{CHI.map(([k, t]) => <button role="radio" aria-checked={chi === k} class={chi === k ? 'on' : ''} onClick={() => setChi(k)}>{t}</button>)}</div>
           {(chi === 'fam' || chi === 'amici') && <div class="nopz" style="margin-top:8px" role="radiogroup" aria-label="Quanti siete">{[3, 4, 5, 6].map((x) => <button role="radio" aria-checked={persone === x} class={persone === x ? 'on' : ''} onClick={() => setPersone(x)}>{x} persone</button>)}</div>}
-          <input class="inp" id="nomi" style="margin-top:8px;font-size:15px;font-weight:500" placeholder="Come vi chiamo? (facoltativo)" value={nomi} onInput={(e) => setNomi((e.target as HTMLInputElement).value)} />
+          <input class="inp" id="nomi" style="margin-top:8px;font-size:16px;font-weight:500" placeholder="Come vi chiamo? (facoltativo)" value={nomi} onInput={(e) => setNomi((e.target as HTMLInputElement).value)} />
         </div>
         <div style="height:110px" />
       </div>
@@ -442,7 +442,7 @@ function FoglioAlloggio(p: { dati: Dati; imp: Impostazioni; chiudi: () => void }
   return (
     <FoglioBase chiudi={p.chiudi} etichetta="Alloggio">
       <h3>Alloggio</h3><div class="mu" style="font-size:14px">Incollate il link di Google Maps, oppure scrivete nome e indirizzo. Va bene anche il PDF o lo screenshot della conferma.</div>
-      <input ref={area} class="inp" id="incolla" style="margin-top:12px;font-size:15px;font-weight:500" placeholder="https://maps.app.goo.gl/… oppure nome, indirizzo" value={testo} onInput={(e) => setTesto((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') usa(); }} />
+      <input ref={area} class="inp" id="incolla" style="margin-top:12px;font-size:16px;font-weight:500" placeholder="https://maps.app.goo.gl/… oppure nome, indirizzo" value={testo} onInput={(e) => setTesto((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') usa(); }} />
       <Fonti spento={!!L.inCorso || cerco} area={() => area.current} testo={(t) => setTesto(t)} pdfFile={L.pdf} foto={L.foto} />
       {breve && <div class="avv"><span class="ic"><IC.warn /></span><span>Questo è un link breve: apritelo, poi copiate l'indirizzo lungo dalla barra del browser. Oppure scrivete nome e indirizzo.</span></div>}
       {(L.inCorso || cerco) && <div class="nlav"><span class="nspin" />{L.inCorso ?? 'Cerco la posizione…'}</div>}
