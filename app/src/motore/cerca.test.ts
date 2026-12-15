@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { catPer, valuta, apertura, tempi, criteriBase, capisci, affina, prezzoDoppio, fasciaTesto, allargamento, migliore, conIlPosto, proposta, cucinaDa, type Posto, type Momento } from './cerca';
 import { calcolaGiorno, CRITERI_BASE, type Luogo, type Voce } from './piano';
 import { POSTI_SIMULATI } from '../servizi/posti-simulati';
-import { postoDaGoogle } from '../servizi/posti';
+import { firmaRicercaGoogle, postoDaGoogle, richiesteGoogle } from '../servizi/posti';
 
 const cambio = { ftPerEuro: 390, data: '2026-12-14', fonte: 'esempio' };
 const BASILICA = { lat: 47.5008, lng: 19.0539 };
@@ -167,6 +167,31 @@ describe('Google Places', () => {
     const p = postoDaGoogle({ id: 'x1', displayName: { text: 'Bistro' }, location: { latitude: 47.5, longitude: 19.05 }, types: ['hungarian_restaurant', 'restaurant'], rating: 4.6, userRatingCount: 300, priceLevel: 'PRICE_LEVEL_MODERATE',
       priceRange: { startPrice: { currencyCode: 'HUF', units: '4000' }, endPrice: { currencyCode: 'HUF', units: '6000' } } }, 'mangiare', '2026-12-16');
     expect(p).toMatchObject({ fascia: 2, ft: 5000, voto: 4.6, tag: ['ung'], fonte: 'google', cucina: ['ungherese'] });
+  });
+  it('una ricerca generica scandaglia ristoranti e locali informali nelle vicinanze', () => {
+    const richieste = richiesteGoogle('mangiare', criteriBase('mangiare'), BASILICA);
+    expect(richieste).toHaveLength(2);
+    expect(richieste.every((x) => x.url.endsWith('places:searchNearby'))).toBe(true);
+    expect(richieste[0].corpo).toMatchObject({ includedTypes: ['restaurant'], maxResultCount: 20, rankPreference: 'DISTANCE' });
+    expect(richieste[1].corpo).toMatchObject({ includedTypes: expect.arrayContaining(['cafe', 'bakery', 'meal_takeaway', 'fast_food_restaurant']) });
+    expect(richieste[0].corpo).toMatchObject({ locationRestriction: { circle: { radius: 1100 } } });
+  });
+  it('una cucina precisa resta una ricerca testuale, ma limitata alla zona raggiungibile', () => {
+    const c = { ...criteriBase('mangiare'), testo: 'cucina georgiana' };
+    const richieste = richiesteGoogle('mangiare', c, BASILICA);
+    expect(richieste).toHaveLength(1);
+    expect(richieste[0].url).toMatch(/places:searchText$/);
+    expect(richieste[0].corpo).toMatchObject({ textQuery: 'ristorante cucina georgiana', locationRestriction: { circle: { radius: 1100 } } });
+  });
+  it('cambiando raggio o mezzo la copertura viene considerata diversa', () => {
+    const base = criteriBase('mangiare');
+    const a = firmaRicercaGoogle('mangiare', base, BASILICA);
+    expect(firmaRicercaGoogle('mangiare', { ...base, max: 20 }, BASILICA)).not.toBe(a);
+    expect(firmaRicercaGoogle('mangiare', { ...base, arrivo: 'mezzi' }, BASILICA)).not.toBe(a);
+  });
+  it('riconosce take-away e food court come opzioni veloci', () => {
+    const p = postoDaGoogle({ id: 'x2', displayName: { text: 'Da asporto' }, location: { latitude: 47.5, longitude: 19.05 }, types: ['meal_takeaway', 'food_court'] }, 'mangiare', '2026-12-16');
+    expect(p?.tag).toContain('street');
   });
 });
 

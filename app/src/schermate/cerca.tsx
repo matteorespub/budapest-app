@@ -18,7 +18,7 @@ import { conAnticipo, statoAdesso, prossimaVoce, ultimaVoce, fineRiga } from '..
 import { CAT, catPer, criteriBase, valuta, ordina, allargamento, migliore, capisci, affina, fasciaTesto, prezzoDoppio, proposta, momentoPer, conIlPosto, cucinaDa,
   type TipoCerca, type Criteri, type Posto, type Risultato, type Escluso, type Ordine, type Momento } from '../motore/cerca';
 import { fiorini, euro, inEuro } from '../motore/valuta';
-import { cercaPosti, type Fonte } from '../servizi/posti';
+import { cercaPosti, firmaRicercaGoogle, type Fonte } from '../servizi/posti';
 import { parere as chiediParere, leggiFoto, chiediInfo, type Parere, type LetturaFoto, type RispostaInfo } from '../ai/cercatore';
 import { ErroreAI } from '../ai/errore';
 import { simulatoAttivo } from '../ai/simulato';
@@ -123,8 +123,11 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
   async function mostra(c: Criteri = cr, nota?: string) {
     setScr('ris'); setSh(null); setAtt(null);
     let f = fonte;
-    // con Google una cucina scritta a mano si cerca davvero (una richiesta)
-    if (ctx!.imp.chiaveGoogle && cucinaDa(c.testo) && f?.fonte === 'google') { f = await cercaPosti({ chiaveGoogle: ctx!.imp.chiaveGoogle, cat, criteri: c, qui: m.qui }); setFonte(f); }
+    // Se raggio, mezzo o cucina cambiano, la copertura va rifatta: filtrare i vecchi candidati non basta.
+    if (ctx!.imp.chiaveGoogle && f?.fonte === 'google' && f.ricerca !== firmaRicercaGoogle(cat, c, m.qui)) {
+      f = await cercaPosti({ chiaveGoogle: ctx!.imp.chiaveGoogle, cat, criteri: c, qui: m.qui });
+      setFonte(f);
+    }
     const r = valuta([...(f?.posti ?? []), ...web], cat, c, m, ord);
     setPar(null); setParErr(null); setInCorso(true);
     try {
