@@ -6,11 +6,17 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig({
   define: { __VERSIONE__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   base: './',
+  // MapLibre (~1,1 MB) è una libreria sola e si carica solo quando si apre una mappa (import dinamico, fetta 7):
+  // l'avviso dei 500 kB riguardava solo lei. Il codice del primo avvio è in index-*.js (~374 kB, ~124 kB compressi).
+  build: { chunkSizeWarningLimit: 1200 },
   plugins: [
     preact(),
     VitePWA({
+      // fetta 7: la versione nuova si installa e prende il posto della vecchia subito (anche per chi arriva da
+      // un'anteprima vecchia); la pagina aperta mostra "Nuova versione pronta · Aggiorna" (ui/aggiorna.tsx) e ricarica
+      // quando lo decidete voi. Con 'prompt' la versione nuova restava in attesa finché l'app non veniva chiusa del tutto.
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      injectRegister: false,
       manifest: {
         name: 'Viaggio',
         short_name: 'Viaggio',
@@ -28,10 +34,20 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,png,svg,woff2,jpg}'], // jpg: le foto dei luoghi anche senza rete (fetta 3)
-        // nessuna regola runtimeCaching: le chiamate a Claude e ai servizi esterni non passano mai dalla cache.
-        // Se un giorno se ne aggiunge una, deve escludere api.anthropic.com.
+        globPatterns: ['**/*.{js,mjs,css,html,png,svg,woff2,jpg}'], // jpg: le foto dei luoghi anche senza rete (fetta 3); mjs: il worker della mappa (fetta 7)
+        globIgnores: ['**/pdf.worker*.mjs'], // il lettore di PDF serve solo con la rete (la lettura va a Claude): non si scarica in anticipo
+        // Cache solo per la mappa (fetta 7): le zone già viste restano disponibili senza rete, con un limite di spazio.
+        // Le chiamate a Claude, Google e agli altri servizi NON passano mai dalla cache (nessuna altra regola).
+        runtimeCaching: [
+          { urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org' && url.pathname.startsWith('/styles/'),
+            handler: 'StaleWhileRevalidate', options: { cacheName: 'mappa-stile', expiration: { maxEntries: 10 }, cacheableResponse: { statuses: [0, 200] } } },
+          { urlPattern: ({ url }) => url.hostname === 'tiles.openfreemap.org',
+            handler: 'CacheFirst', options: { cacheName: 'mappa-zone', expiration: { maxEntries: 2000, maxAgeSeconds: 30 * 24 * 3600, purgeOnQuotaError: true }, cacheableResponse: { statuses: [0, 200] } } },
+        ],
         navigateFallback: 'index.html',
+        // la versione nuova prende subito il posto della vecchia (la pagina aperta mostra "Aggiorna")
+        skipWaiting: true,
+        clientsClaim: true,
         // notifiche della Sentinella (fetta 6): gestori "push" e "notificationclick" in public/sw-avvisi.js
         importScripts: ['sw-avvisi.js'],
       },

@@ -334,3 +334,8 @@ main:not(.senza-schede) .fondo { bottom: calc(66px + env(safe-area-inset-bottom)
 .interruttore input:checked::after { transform: translateX(20px) }
 .interruttore input:disabled { opacity: .6; cursor: default }
 .interruttore input:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px }
+
+/* fetta 7: avviso discreto di aggiornamento, sopra la barra delle schede */
+.agg-chip { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 70; display: flex; align-items: center; gap: 6px;
+  background: var(--tx); color: var(--bg); font-size: 14px; font-weight: 600; border-radius: 99px; padding: 4px 4px 4px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.18); white-space: nowrap }
+.agg-chip button { min-height: 44px; padding: 0 16px; border-radius: 99px; background: var(--ac); color: #0B0D11; font-weight: 700 }

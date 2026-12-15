@@ -248,7 +248,7 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
         <div class="grp" style="margin-top:0"><div class="blk"><InstallaRiga i={p.installa} /></div></div>
       </Sez>
 
-      <p class="ver">Viaggio · fette 0-6, anteprima · versione {__VERSIONE__} UTC</p>
+      <p class="ver">Viaggio · fette 0-7, anteprima · versione {__VERSIONE__} UTC</p>
     </div>
   </div>;
 }

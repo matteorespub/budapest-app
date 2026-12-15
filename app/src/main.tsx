@@ -3,8 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import '@fontsource-variable/geist';
 import './ui/stile.css';
 import { Icone } from './ui/icone';
-import { CercaSchermata } from './schermate/cerca';
-import { Strumenti } from './schermate/strumenti';
+import { pigro } from './ui/pigro';
 import { Prepara } from './schermate/prepara';
 import { Adesso, Benvenuto } from './schermate/adesso';
 import { Unisciti, StatoInsieme, ConflittiInsieme } from './schermate/insieme';
@@ -12,7 +11,11 @@ import { SentinellaDiFondo } from './schermate/avvisi';
 import { avviaInsieme } from './servizi/insieme';
 import { registraEvento, impostaDiario, nomeSchermata } from './servizi/diario';
 import { Crea, PASSI } from './schermate/crea';
-import { Impostazioni as SchermataImpostazioni, type Installa } from './schermate/impostazioni';
+import type { Installa } from './schermate/impostazioni';
+// Cerca, Strumenti e Impostazioni si caricano quando si aprono (fetta 7: primo avvio più leggero)
+const CercaSchermata = pigro(() => import('./schermate/cerca').then((m) => m.CercaSchermata));
+const Strumenti = pigro(() => import('./schermate/strumenti').then((m) => m.Strumenti));
+const SchermataImpostazioni = pigro(() => import('./schermate/impostazioni').then((m) => m.Impostazioni));
 import { leggiImpostazioni, salvaImpostazioni, leggiViaggio, leggiPrenotazioni, leggiTratte, type Impostazioni, type Viaggio } from './dati/db';
 import type { Prenotazione } from './motore/prenotazioni';
 import type { Tratta } from './motore/logistica';
@@ -20,6 +23,7 @@ import type { Tratta } from './motore/logistica';
 export type Salva = (cambia: (i: Impostazioni) => Impostazioni) => void;
 export interface Dati { viaggio: Viaggio | null; prenotazioni: Prenotazione[]; tratte: Tratta[]; ricarica: () => Promise<void> }
 import { temaDa } from './motore/tema';
+import { AggiornaApp } from './ui/aggiorna';
 import { impostaModoSimulato, simulatoAttivo } from './ai/simulato';
 import { BUDAPEST } from './motore/tramonto';
 
@@ -142,6 +146,7 @@ function App() {
       </main>
       {dati.viaggio && <SentinellaDiFondo dati={tutto} imp={imp} />}
       <StatoInsieme />
+      <AggiornaApp />
       {dati.viaggio && <ConflittiInsieme dati={tutto} imp={imp} />}
       {rotta !== 'impostazioni' && rotta !== 'crea' && !mappaPiena && !sottopagina && (
         <div class="schede">

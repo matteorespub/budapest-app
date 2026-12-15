@@ -55,6 +55,9 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
   const anteprima = simulatoAttivo(p.imp);
   const prova = anteprima ? leggiProva(p.hash) : null;
   const [scr, setScr] = useState<Scr>('home');
+  // senza rete Cerca non può trovare posti né rispondere: lo dice subito (fetta 7, offline completo)
+  const [inRete, setInRete] = useState(navigator.onLine);
+  useEffect(() => { const f = () => setInRete(navigator.onLine); addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; }, []);
   const [cat, setCat] = useState<TipoCerca>('mangiare');
   const [cr, setCr] = useState<Criteri>(criteriBase('mangiare'));
   const [fonte, setFonte] = useState<Fonte | null>(null);
@@ -208,6 +211,7 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
       <Top t="Cerca" sub={`${dataLunga(data)} · ${hm(t)}`} />
       {anteprima && <ProvaMomento data={data} t={t} v={v} />}
       <div class="pg">
+        {!inRete && <div class="avv" role="alert"><span class="ic"><GI.warn /></span><div><b>Senza rete Cerca non funziona</b> Per trovare posti e rispondere serve internet. Il piano, i documenti e la scheda sicurezza si aprono lo stesso.</div></div>}
         <div class="ctx"><span class="ic"><GI.pin /></span><div><b>{dove.titolo}</b><span class="mu">{dove.piano}</span></div></div>
         <form class="big" onSubmit={(e) => { e.preventDefault(); const q = String(new FormData(e.currentTarget).get('q') ?? '').trim(); if (q) barra(q); }}>
           <input name="q" aria-label="Cosa cercate" placeholder="Cosa cercate?" autocomplete="off" enterkeyhint="search" />
