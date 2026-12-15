@@ -3,7 +3,7 @@ import { albaTramonto, eNotte, oraLocale, BUDAPEST } from './tramonto';
 import { temaDa } from './tema';
 import { euro, fiorini, inEuro, inFiorini } from './valuta';
 import { sceltaPer, nomeBreve } from './modelli';
-import { costoDollari, totaleDelMese, dollari, totaleDelGiorno, controllaTetti, stimaChiamata } from './spesa';
+import { costoDollari, totaleDelMese, dollari, totaleDelGiorno, controllaTetti, stimaChiamata, costoTipicoEuro, circaEuro } from './spesa';
 import { filtra, mascheraTesto } from './privacy';
 
 const minuti = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -171,7 +171,13 @@ describe('tetti di spesa', () => {
     const r = controllaTetti({ voci: [voce('2026-12-02T08:00:00', 1_000_000)], adesso, stimaDollari: 0.1, tettoGiornoEuro: 5, tettoMeseDollari: 20 });
     expect(r.ok === false && r.quale === 'mese').toBe(true);
   });
-  it('stima prudente: metà del massimo in uscita', () => {
-    expect(stimaChiamata({ modello: 'claude-sonnet-5-5', caratteri: 3500, maxToken: 2000 })).toBeCloseTo(0.002 + 0.01, 6);
+  it('stima prudente: richiesta come scrittura in cache (×1,25) e uscita al massimo dei token', () => {
+    // 1000 token × 2 $/M × 1,25 = 0,0025; 2000 token × 10 $/M = 0,02
+    expect(stimaChiamata({ modello: 'claude-sonnet-5-5', caratteri: 3500, maxToken: 2000 })).toBeCloseTo(0.0025 + 0.02, 6);
+  });
+  it('costo tipico: costruire l\'itinerario con Opus costa circa 10 centesimi', () => {
+    expect(circaEuro(costoTipicoEuro('proponi', 'bilanciato'))).toBe('circa 0,11 €');
+    expect(costoTipicoEuro('sistema', 'bilanciato')).toBeLessThan(0.01);
+    expect(circaEuro(0.004)).toBe('meno di 1 centesimo');
   });
 });

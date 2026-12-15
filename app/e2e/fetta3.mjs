@@ -168,6 +168,23 @@ try {
   await p.fill('#servizio', 'https://viaggio.esempio.workers.dev/'); await p.click('button:has-text("Salva l\'indirizzo")'); await pausa(400);
   ok('impostazioni: indirizzo del servizio salvato (solo il campo)', (await p.inputValue('#servizio')) === 'https://viaggio.esempio.workers.dev');
 
+  // ---- dopo mezzanotte, ancora fuori: resta la serata del giorno prima (revisione fetta 7)
+  await p.evaluate(async () => {
+    const db = await new Promise((ok) => { const r = indexedDB.open('viaggio'); r.onsuccess = () => ok(r.result); });
+    const pi = await new Promise((ok) => { const q = db.transaction('piano').objectStore('piano').get('corrente'); q.onsuccess = () => ok(q.result); });
+    pi.giorni = pi.giorni.map((g) => g.data !== '2026-12-18' ? g : { ...g, voci: g.voci.map((v) => v.id === 'c3' ? { ...v, bloccata: 23 * 60 + 15 } : v) });
+    await new Promise((ok) => { const tx = db.transaction('piano', 'readwrite'); tx.objectStore('piano').put(pi, 'corrente'); tx.oncomplete = ok; });
+    db.close();
+  });
+  await p.reload({ waitUntil: 'networkidle' }); await pausa(500);
+  await vai('#/adesso/2026-12-19/0020', 1200);
+  const mezzanotte = await p.textContent('.pg');
+  ok('00:20 ancora allo Szimpla: resta la serata di venerdì, non "prima di uscire" di sabato', /Siete qui/.test(mezzanotte) && /Szimpla Kert/.test(mezzanotte) && /ven(erdì)? 18/i.test(await p.textContent('.top .sub')), (await p.textContent('.top .sub')) + ' ' + mezzanotte.slice(0, 80));
+  ok('00:20: l\'ora si legge 00:20, non 24:20', /00:20/.test(await testo()) && !/2[45]:\d\d/.test(await testo()));
+  await foto('mezzanotte-0020');
+  await vai('#/adesso/2026-12-19/0430', 900);
+  ok('04:30: è sabato', /sab(ato)? 19/i.test(await p.textContent('.top .sub')));
+
   // ---- senza rete: dopo il primo caricamento l'app, il piano, i documenti e la sicurezza si aprono; l'AI lo dice
   await p.evaluate(async () => { await navigator.serviceWorker.ready; });
   await p.reload({ waitUntil: 'networkidle' }); await pausa(500);

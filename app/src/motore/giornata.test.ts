@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { calcolaGiorno, hm, CRITERI_BASE, type Luogo, type Voce, type ContestoGiorno } from './piano';
-import { conAnticipo, statoAdesso, daSapere, momenti, statoTransito, ANTICIPO } from './giornata';
+import { conAnticipo, statoAdesso, daSapere, momenti, statoTransito, ANTICIPO, giornoInCorso } from './giornata';
 
 const L = (id: string, nome: string, lat: number, lng: number, durata: number, x: Partial<Luogo> = {}): Luogo => ({ id, nome, lat, lng, tipo: 'monumento', durata, orari: null, allAperto: false, prenotare: false, fonte: 'ai', verificato: false, stato: 'parco', aggiunto: '2026-12-14', ...x });
 const luoghi: Record<string, Luogo> = {
@@ -95,3 +95,23 @@ describe('giorno di viaggio: la catena', () => {
 
 // tabella stampata per la documentazione
 it('tabella', () => { console.log(calc.righe.map((r) => `${hm(r.ora)} ${r.t} ${r.t === 'voce' ? r.luogo?.nome : r.t === 'spost' ? `${r.s.modo} ${r.s.minuti}′ → ${r.verso}` : r.t === 'pasto' ? r.tipo : r.t === 'libero' ? r.minuti : ''}`).join('\n')); });
+
+describe('dopo mezzanotte: la serata del giorno prima continua', () => {
+  // un locale bloccato alle 23:00 per 90 minuti: si rientra dopo l'una
+  const tardi = conAnticipo(calcolaGiorno([{ id: 's1', luogoId: 'ope', durata: 90, bloccata: 23 * 60, sera: true }], ctx));
+  it('il rientro supera la mezzanotte', () => { expect(tardi.rientro!).toBeGreaterThan(24 * 60); });
+  it('alle 00:20 ancora fuori: resta il giorno prima, con i minuti oltre le 24', () => {
+    const g = giornoInCorso('2026-12-17', 20, { data: '2026-12-16', calc: tardi });
+    expect(g).toEqual({ data: '2026-12-16', t: 24 * 60 + 20 });
+    expect(statoAdesso(tardi, g.t).tipo).toBe('voce');
+  });
+  it('dopo le 04:00 è il giorno nuovo', () => {
+    expect(giornoInCorso('2026-12-17', 4 * 60 + 5, { data: '2026-12-16', calc: tardi })).toEqual({ data: '2026-12-17', t: 245 });
+  });
+  it('se la sera prima si è rientrati presto, a mezzanotte e venti è già il giorno nuovo', () => {
+    expect(giornoInCorso('2026-12-17', 20, { data: '2026-12-16', calc })).toEqual({ data: '2026-12-17', t: 20 });
+  });
+  it('senza piano il giorno prima: il giorno nuovo', () => {
+    expect(giornoInCorso('2026-12-17', 20, null)).toEqual({ data: '2026-12-17', t: 20 });
+  });
+});

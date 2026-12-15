@@ -23,7 +23,9 @@ describe('Claude simulato', () => {
   it('attivo finché non c\'è una chiave; con la chiave segue la scelta', () => {
     expect(simulatoAttivo({})).toBe(true);
     expect(simulatoAttivo({ claudeSimulato: false })).toBe(true);
-    expect(simulatoAttivo({ chiave: 'sk-ant-x' })).toBe(false);
+    // chiave salvata ma interruttore mai toccato (anteprima vecchia): resta simulato
+    expect(simulatoAttivo({ chiave: 'sk-ant-x' })).toBe(true);
+    expect(simulatoAttivo({ chiave: 'sk-ant-x', claudeSimulato: false })).toBe(false);
     expect(simulatoAttivo({ chiave: 'sk-ant-x', claudeSimulato: true })).toBe(true);
     expect(claudeDisponibile({})).toBe(true);
   });

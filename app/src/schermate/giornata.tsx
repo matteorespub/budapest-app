@@ -8,7 +8,7 @@ import { DaSapere } from './avvisi';
 import { Mappa, type Segnaposto, type Tratto } from '../ui/mappa';
 import { Icone, iconaMezzo } from '../ui/icone';
 import { calcolaGiorno, cosaCambia, hm, durataTesto, nomeVoce, NOMI_GIORNO, giornoSettimana, type Riga, type Voce, type Giorno, type Cambio, type Luogo, type PercorsiNoti, type Punto, type Linea, type Calcolo } from '../motore/piano';
-import { conAnticipo, statoAdesso, prossimaVoce, spostVerso, ultimaVoce, momenti, daSapere, statoTransito, durata, fineRiga, ANTICIPO, type StatoGiornata } from '../motore/giornata';
+import { conAnticipo, statoAdesso, prossimaVoce, spostVerso, ultimaVoce, momenti, daSapere, statoTransito, durata, fineRiga, ANTICIPO, CAMBIO_GIORNO, giornoInCorso, type StatoGiornata } from '../motore/giornata';
 import { catena, nomePosto } from '../motore/catena';
 import { scalo } from '../motore/aeroporti';
 import { controllaCatena, type Tratta } from '../motore/logistica';
@@ -141,8 +141,12 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
   const v = p.dati.viaggio!;
   const fuso = ctx?.dest.fuso ?? 'Europe/Budapest';
   const ora = new Date();
-  const data = prova?.data ?? dataIn(ora, fuso);
-  const t = prova?.min ?? minutiIn(ora, fuso);
+  const data0 = prova?.data ?? dataIn(ora, fuso);
+  const t0 = prova?.min ?? minutiIn(ora, fuso);
+  // dopo mezzanotte, ancora fuori: vale la serata del giorno prima (minuti oltre le 24:00)
+  const ieri = sposta(data0, -1);
+  const gIeri = t0 < CAMBIO_GIORNO && ctx ? ctx.piano?.giorni.find((x) => x.data === ieri) : undefined;
+  const { data, t } = giornoInCorso(data0, t0, gIeri && ctx ? { data: ieri, calc: conAnticipo(calcolaGiorno(gIeri.voci, ctx.contesto(ieri))) } : null);
   const g = ctx?.piano?.giorni.find((x) => x.data === data);
   const perc = usePercorsiGiorno(ctx, g?.voci ?? [], data);
   const centro = ctx?.alloggio ?? { lat: 47.4979, lng: 19.0402 };

@@ -1,5 +1,6 @@
 // Claude simulato: risposte registrate, gratis, per lo sviluppo e per provare l'app senza chiave.
-// È ATTIVO finché non c'è una chiave vera, salvo scelta diversa in Impostazioni.
+// È ATTIVO finché l'utente non lo spegne in Impostazioni, anche con la chiave salvata (revisione fetta 7:
+// chi aggiornava dall'anteprima con la chiave già salvata si ritrovava Claude vero senza saperlo).
 //
 // Come aggiungere le risposte della propria area: create un file in src/ai/simulazioni/<area>.ts che chiama
 //   registraSimulazione('area.compito', (r) => ({ ...risposta nello schema... }))
@@ -40,10 +41,10 @@ export function simulazione(chiave: string): Simulatore | undefined {
   return REGISTRO.get(chiave);
 }
 
-/** Claude simulato è attivo? Se l'utente non ha mai scelto: sì finché non c'è una chiave. Senza chiave è sempre attivo. */
+/** Claude simulato è attivo? Senza chiave sempre; con la chiave finché l'utente non lo spegne esplicitamente (claudeSimulato === false). */
 export function simulatoAttivo(imp: { chiave?: string; claudeSimulato?: boolean }): boolean {
   if (!imp.chiave) return true;
-  return imp.claudeSimulato ?? false;
+  return imp.claudeSimulato !== false;
 }
 
 /** Si può chiedere qualcosa a Claude (vero o simulato)? Da usare al posto di "c'è la chiave?" nelle schermate. */

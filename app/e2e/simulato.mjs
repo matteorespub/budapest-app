@@ -123,13 +123,21 @@ await p.evaluate(async () => {
   await new Promise((ok) => { const tx = db.transaction('impostazioni', 'readwrite'); tx.objectStore('impostazioni').put({ ...imp, chiave: 'sk-ant-api03-' + 'x'.repeat(30) + 'VALIDA', chiaveEsito: { esito: 'verificata', quando: '2026-12-14T10:00:00Z' } }, 'principali'); tx.oncomplete = ok; });
 });
 await p.goto(URL + '#/impostazioni'); await p.reload({ waitUntil: 'networkidle' }); await pausa(300);
-ok('con la chiave: spento e attivabile', !(await sw.isChecked()) && !(await sw.isDisabled()));
-await p.locator('label.interruttore', { hasText: 'Claude simulato' }).click(); await pausa(300);
-ok('acceso a mano', await sw.isChecked() && (await testo()).includes('Claude non viene chiamato'));
-await p.reload({ waitUntil: 'networkidle' }); await pausa(300);
-ok('la scelta resta dopo la ricarica', await sw.isChecked());
+ok('con la chiave salvata e interruttore mai toccato: resta ACCESO (aggiornamento dall\'anteprima)', await sw.isChecked() && !(await sw.isDisabled()));
+ok('dice chiaramente che le prove non costano', (await testo()).includes('Claude simulato: acceso') && (await testo()).includes('non costano nulla'));
 await sw.scrollIntoViewIfNeeded(); await foto('impostazioni-con-chiave', false);
-await p.locator('label.interruttore', { hasText: 'Claude simulato' }).click(); await pausa(300);
+await p.locator('label.interruttore:has([aria-label="Claude simulato"])').click(); await pausa(300);
+ok('spegnerlo chiede conferma con i costi indicativi', (await testo()).includes('Passare a Claude vero?') && /Costruire l'itinerario \(Proponi\)circa 0,\d\d €/.test(await testo()));
+await p.locator('.blk[role=alertdialog]').scrollIntoViewIfNeeded(); await foto('impostazioni-conferma-vero', false);
+await p.getByRole('button', { name: 'Resta simulato' }).click(); await pausa(200);
+ok('"Resta simulato": non cambia nulla', await sw.isChecked());
+await p.locator('label.interruttore:has([aria-label="Claude simulato"])').click(); await pausa(200);
+await p.getByRole('button', { name: 'Sì, usa Claude vero' }).click(); await pausa(300);
+ok('confermato: Claude vero, dice che costa', !(await sw.isChecked()) && (await testo()).includes('Claude vero: ogni richiesta costa'));
+await p.reload({ waitUntil: 'networkidle' }); await pausa(300);
+ok('la scelta resta dopo la ricarica', !(await sw.isChecked()));
+await p.goto(URL + '#/prepara/capito'); await pausa(600);
+ok('con Claude vero il pulsante di Proponi mostra il costo', /circa 0,\d\d €/.test(await testo()), (await testo()).match(/(Proponi|Vedi cosa cambia)[^\n]{0,40}/)?.[0]);
 await p.goto(URL + '#/prepara/chiarisci'); await pausa(600);
 ok('spento: niente etichetta "simulato"', (await p.locator('.sim-tag').count()) === 0);
 } catch (e) { esiti.push({ nome: 'INTERROTTO: ' + e.message.split('\n')[0], ok: false }); await foto('ERRORE'); }

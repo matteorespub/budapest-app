@@ -3,7 +3,8 @@
 import './giornata.css';
 import { useEffect, useState } from 'preact/hooks';
 import { LIVELLI, sceltaPer, nomeBreve, type Livello } from '../motore/modelli';
-import { totaleDelMese, totaleDelGiorno, giornoDi, dollari, EURO_PER_DOLLARO, type VoceSpesa } from '../motore/spesa';
+import { totaleDelMese, totaleDelGiorno, giornoDi, dollari, EURO_PER_DOLLARO, costoTipicoEuro, circaEuro, type VoceSpesa } from '../motore/spesa';
+import type { Compito } from '../motore/modelli';
 import { simulatoAttivo } from '../ai/simulato';
 import { albaTramonto, oraLocale, BUDAPEST } from '../motore/tramonto';
 import type { SceltaTema } from '../motore/tema';
@@ -24,6 +25,7 @@ const quando = (iso: string) => new Date(iso).toLocaleString('it-IT', { day: 'nu
 function Seg<T extends string>(p: { valore: T; opzioni: { id: T; nome: string }[]; onScegli: (v: T) => void; etichetta: string }) {
   return <div class="seg2" role="group" aria-label={p.etichetta}>{p.opzioni.map((o) => <button type="button" aria-pressed={o.id === p.valore} onClick={() => p.onScegli(o.id)}>{o.nome}</button>)}</div>;
 }
+const COSTI: [Compito, string][] = [['proponi', 'Costruire l\'itinerario (Proponi)'], ['consulente', 'Chiarisci, Rivedi, schede dei luoghi'], ['cercatore', 'Una ricerca in Cerca'], ['guida', 'Un racconto della Guida'], ['sentinella', 'Proposte su un avviso'], ['sistema', 'Leggere una prenotazione']];
 const Sez = (p: { t: string; children: ComponentChildren; nota?: string }) => <><div class="sec"><h3>{p.t}</h3>{p.nota && <span>{p.nota}</span>}</div>{p.children}</>;
 
 const TESTO_ESITO: Record<EsitoChiave, [string, string]> = {
@@ -126,6 +128,7 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
   const [spese, setSpese] = useState<VoceSpesa[]>([]);
   const [prefs, setPrefs] = useState<{ titolo: string; sotto: string }[]>([]);
   const [eliminare, setEliminare] = useState(false);
+  const [spegnere, setSpegnere] = useState(false);
   useEffect(() => { leggiSpese().then(setSpese).catch(() => {}); ricorda<{ titolo: string; sotto: string }[]>('criteri').then((r) => setPrefs(r?.valore ?? [])).catch(() => {}); }, []);
   const mese = new Date().toISOString().slice(0, 7);
   const tot = totaleDelMese(spese, mese);
@@ -142,13 +145,22 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
       <div class="tt"><h1>Impostazioni</h1><div class="sub">Assistenti, servizi, dati</div></div>
     </div>
     <div class="pg">
-      <Sez t="Assistenti AI" nota={sim ? 'risposte simulate' : 'Claude vero'}>
+      <Sez t="Assistenti AI" nota={sim ? 'simulato, gratis' : 'Claude vero, a pagamento'}>
         <div class="grp" style="margin-top:0">
           <ChiaveClaude imp={imp} salva={salva} />
           <label class="ri interruttore">
-            <span class="c"><b>Claude simulato</b><small>{bloccato ? 'Senza la chiave di Claude le risposte sono sempre simulate: servono a provare l\'app, non sono consigli veri.' : sim ? 'Attivo: Claude non viene chiamato e non si spende nulla.' : 'Spento: risponde Claude vero, con la vostra chiave.'}</small></span>
-            <input type="checkbox" role="switch" class="sw" aria-label="Claude simulato" checked={sim} disabled={bloccato} onChange={(e) => { const v = (e.target as HTMLInputElement).checked; salva((i) => ({ ...i, claudeSimulato: v })); }} />
+            <span class="c"><b>{sim ? 'Claude simulato: acceso' : 'Claude vero: ogni richiesta costa'}</b><small>{bloccato ? 'Senza la chiave di Claude le risposte sono sempre simulate: servono a provare l\'app, non sono consigli veri.' : sim ? 'Le prove non costano nulla: Claude non viene chiamato. Spegnetelo per usare Claude vero.' : 'Risponde Claude vero, con la vostra chiave: ogni richiesta si paga ad Anthropic.'}</small></span>
+            <input type="checkbox" role="switch" class="sw" aria-label="Claude simulato" checked={sim && !spegnere} disabled={bloccato} onChange={(e) => { const v = (e.target as HTMLInputElement).checked; if (v) { setSpegnere(false); salva((i) => ({ ...i, claudeSimulato: true })); } else setSpegnere(true); }} />
           </label>
+          {spegnere && <div class="blk" role="alertdialog" aria-label="Passare a Claude vero">
+            <b style="display:block;font-size:15px">Passare a Claude vero?</b>
+            <p class="dnota" style="margin-top:4px">Da qui ogni richiesta si paga con la vostra chiave. Costi indicativi per richiesta, al livello {liv.nome}:</p>
+            <div style="display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:13px;margin-top:8px">
+              {COSTI.map(([c, n]) => <><span class="mu">{n}</span><b class="num">{circaEuro(costoTipicoEuro(c, imp.livello))}</b></>)}
+            </div>
+            <p class="dnota" style="margin-top:8px">I tetti di spesa qui sotto fermano l'app prima di superarli.</p>
+            <div class="row2"><button class="db ln" onClick={() => setSpegnere(false)}>Resta simulato</button><button class="db ln" onClick={() => { setSpegnere(false); salva((i) => ({ ...i, claudeSimulato: false })); }}>Sì, usa Claude vero</button></div>
+          </div>}
           <div class="blk">
             <b style="display:block;font-size:15px;font-weight:600">Livello</b>
             <div class="seg2" role="radiogroup" aria-label="Livello dell'AI">{LIVELLI.map((l) => <button type="button" role="radio" aria-checked={imp.livello === l.id} aria-pressed={imp.livello === l.id} onClick={() => salva((i) => ({ ...i, livello: l.id as Livello }))}>{l.nome}</button>)}</div>

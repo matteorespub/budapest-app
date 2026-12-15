@@ -148,3 +148,19 @@ export function statoTransito(tratte: Tratta[], adesso: Date): StatoTransito | n
 
 /** "2 h 58 min", "45 min" */
 export const durata = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${Math.max(0, m)} min`);
+
+/** Prima di quest'ora (04:00) la notte appartiene ancora alla serata del giorno prima, se siete ancora fuori. */
+export const CAMBIO_GIORNO = 4 * 60;
+
+/**
+ * Quale giorno del piano vale adesso. Dopo mezzanotte e prima delle 04:00 si resta nel giorno prima
+ * (con i minuti oltre le 24:00) se il rientro di quel giorno supera la mezzanotte o c'è una voce serale non finita:
+ * alle 00:20 ancora fuori non si passa a "prima di uscire" del giorno dopo.
+ */
+export function giornoInCorso(oggi: string, t: number, ieri?: { data: string; calc: Calcolo | null } | null): { data: string; t: number } {
+  if (t >= CAMBIO_GIORNO || !ieri?.calc) return { data: oggi, t };
+  const tIeri = t + 24 * 60;
+  const c = ieri.calc;
+  const fuori = (c.rientro ?? 0) > 24 * 60 || c.righe.some((r) => r.t === 'voce' && !!r.voce.sera && fineRiga(r) > tIeri);
+  return fuori ? { data: ieri.data, t: tIeri } : { data: oggi, t };
+}

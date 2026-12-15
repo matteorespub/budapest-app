@@ -2,7 +2,8 @@
 // Nasce dal markup del prototipo approvato (percorsi/prepara). La barra del Consulente è sempre in fondo.
 import './prepara.css';
 import type { ComponentChildren } from 'preact';
-import { claudeDisponibile, modoSimulato } from '../ai/simulato';
+import { claudeDisponibile, modoSimulato, simulatoAttivo } from '../ai/simulato';
+import { costoTipicoEuro, circaEuro } from '../motore/spesa';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { Icone } from '../ui/icone';
 import { fotoStatica, CREDITI_FOTO } from '../ui/foto-luoghi';
@@ -568,6 +569,9 @@ const ETICHETTE: Record<string, string> = { terme: 'Terme', ritmo: 'Ritmo', matt
 const etichetta = (d: { id: string; testo: string }) => ETICHETTE[d.id] ?? d.testo.split(' ').slice(0, 2).join(' ');
 const uguali = (a?: Risposta, b?: Risposta) => JSON.stringify({ s: [...(a?.scelte ?? [])].sort(), t: a?.testo?.trim() || '', d: !!a?.decidiTu }) === JSON.stringify({ s: [...(b?.scelte ?? [])].sort(), t: b?.testo?.trim() || '', d: !!b?.decidiTu });
 
+/** Con Claude vero, il costo stimato della proposta (Opus) da mostrare sul pulsante; con il simulato nulla. */
+const costoProposta = (imp: Impostazioni) => simulatoAttivo(imp) ? '' : ` · ${circaEuro(costoTipicoEuro('proponi', imp.livello))}`;
+
 /** Prepara una proposta: se c'è già un piano diventa una bozza da confrontare ("cosa cambia"), altrimenti è il primo piano. */
 async function preparaProposta(ctx: CtxPrepara): Promise<true | string> {
   const c = ctx.chiar;
@@ -634,7 +638,7 @@ function DomandaSchermo(p: { ctx: CtxPrepara; n: number }) {
         {cambiata && (
           <div class="cambiato">
             <Firma /><p style="margin-top:6px">Il piano è stato costruito con un'altra risposta. Vi mostro cosa cambierebbe prima di toccare qualcosa.</p>
-            <button class="pb as sm" style="margin-top:10px" disabled={inCorso} onClick={vediCosaCambia}>{inCorso ? 'Ricalcolo la proposta…' : 'Vedi cosa cambia nel piano'}</button>
+            <button class="pb as sm" style="margin-top:10px" disabled={inCorso} onClick={vediCosaCambia}>{inCorso ? 'Ricalcolo la proposta…' : `Vedi cosa cambia nel piano${costoProposta(ctx.imp)}`}</button>
           </div>
         )}
         {errore && <div class="err" role="alert">{errore}</div>}
@@ -693,7 +697,7 @@ function Capito(p: { ctx: CtxPrepara }) {
       </div>
       <div class="foot">
         <Comp placeholder="Correggete qualcosa…" onInvia={async (t) => { await aggiungiCriterio(ctx, t); setConv({ q: t, r: `Annotato: «${t}». Lo tengo presente quando propongo il piano.` }); }} />
-        <button class="pb as full" onClick={prepara}>{ctx.piano ? 'Vedi cosa cambia nel piano' : 'Proponi il piano completo'}</button>
+        <button class="pb as full" onClick={prepara}>{ctx.piano ? 'Vedi cosa cambia nel piano' : 'Proponi il piano completo'}{costoProposta(ctx.imp)}</button>
       </div>
       {conv && <Foglio etichetta="Risposta del Consulente" chiudi={() => setConv(null)}><Conv q={conv.q} r={conv.r} chiudi={() => setConv(null)} /></Foglio>}
     </>

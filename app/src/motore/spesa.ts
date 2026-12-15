@@ -2,7 +2,7 @@
 // che la risposta dichiara (campo usage). Prezzi in dollari per milione di token.
 // Fonte: listino Anthropic, controllato il 14 dicembre 2026. Da ricontrollare a ogni fetta.
 
-import type { Modello } from './modelli';
+import { sceltaPer, type Compito, type Livello, type Modello } from './modelli';
 
 interface Listino { input: number; output: number; cacheLettura: number }
 
@@ -77,11 +77,34 @@ export function totaleDelGiorno(voci: VoceSpesa[], giorno: string): number {
 }
 
 /**
- * Stima prudente di una chiamata, prima di farla: richiesta di circa 1 token ogni 3,5 caratteri,
- * risposta pari a metà del massimo concesso, più le ricerche web possibili.
+ * Stima prudente (per eccesso) di una chiamata, prima di farla, per il controllo dei tetti:
+ * richiesta di circa 1 token ogni 3,5 caratteri contata tutta come scrittura in cache (1,25 volte l'input),
+ * risposta pari al massimo concesso, più le ricerche web possibili.
  */
 export function stimaChiamata(o: { modello: Modello; caratteri: number; maxToken: number; ricercheWeb?: number }): number {
-  return costoDollari({ modello: o.modello, input: Math.ceil(o.caratteri / 3.5), output: Math.ceil(o.maxToken / 2), ricercheWeb: o.ricercheWeb ?? 0 });
+  return costoDollari({ modello: o.modello, input: 0, cacheScrittura: Math.ceil(o.caratteri / 3.5), output: o.maxToken, ricercheWeb: o.ricercheWeb ?? 0 });
+}
+
+/** Consumo tipico di una richiesta per compito (token), per i costi indicativi mostrati all'utente. Stime, non misure. */
+const TIPICO: Record<Compito, { input: number; output: number; ricercheWeb: number }> = {
+  sistema: { input: 3000, output: 800, ricercheWeb: 0 },
+  consulente: { input: 6000, output: 3000, ricercheWeb: 0 },
+  proponi: { input: 6000, output: 5000, ricercheWeb: 0 },
+  guida: { input: 2500, output: 800, ricercheWeb: 1 },
+  cercatore: { input: 4000, output: 1500, ricercheWeb: 1 },
+  sentinella: { input: 3000, output: 1000, ricercheWeb: 0 },
+};
+
+/** Costo indicativo in euro di una richiesta tipica per quel compito e livello. */
+export function costoTipicoEuro(compito: Compito, livello: Livello): number {
+  const t = TIPICO[compito];
+  return costoDollari({ modello: sceltaPer(compito, livello).modello, ...t }) * EURO_PER_DOLLARO;
+}
+
+/** "circa 0,10 €" (sotto il centesimo: "meno di 1 centesimo"). */
+export function circaEuro(euro: number): string {
+  if (euro < 0.01) return 'meno di 1 centesimo';
+  return 'circa ' + new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(euro) + ' €';
 }
 
 export type EsitoTetto = { ok: true } | { ok: false; quale: 'giorno' | 'mese'; messaggio: string };
