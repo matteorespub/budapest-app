@@ -1,6 +1,5 @@
-/* La giornata (Adesso durante il viaggio), Strumenti e Impostazioni: nasce dal CSS del prototipo approvato
-   (percorsi/giornata), con i token della tavola 3. Tutto sta sotto .gd; i nomi che esistono già in stile.css
-   hanno una d davanti (db, dcard, dstato, dora, dpassi, dfatto, dfonte, didea, dsim, dnota). L'assistente qui è la Guida. */
+/* Strumenti e Impostazioni (sotto .gd, dal prototipo percorsi/giornata) e, in fondo, Adesso durante il viaggio (sotto .gd.ad),
+   migrato al sistema di design (ui/sistema.css): testata, tasti, firma, righe, foglio e piede sono i componenti condivisi. */
 .gd { --sf: var(--card); --as: var(--guida); --asBg: var(--guidaBg); --okBg: rgba(19,137,95,.1); --warnBg: #FFF4E5;
   --shf: 0 -4px 24px rgba(16,24,40,.12); --piede: calc(65px + env(safe-area-inset-bottom)); margin: -6px -16px 0 }
 .con-cartolina .gd { margin-top: 0 }
@@ -16,8 +15,6 @@
 .gd .top .sub { font-size: 13px; color: var(--mu); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .gd .ib { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--sf); flex: none; color: var(--tx) }
 .gd .ib svg { width: 20px; height: 20px }
-.gd .wx { display: flex; align-items: center; gap: 6px; background: var(--sf); border-radius: 12px; height: 44px; padding: 0 10px; font-weight: 700; font-size: 15px; white-space: nowrap }
-.gd .wx small { font-weight: 500; color: var(--mu); font-size: 12px }
 .gd .dsim { margin: 10px 16px 0; border: 1.5px dashed var(--ln); border-radius: 14px; padding: 8px 10px }
 .gd .dsim .h { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--mu); letter-spacing: .04em; text-transform: uppercase; margin-bottom: 6px; gap: 8px }
 .gd .dsim .ch { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px }
@@ -38,50 +35,14 @@
 .gd .db[disabled] { opacity: .4; cursor: default }
 .gd .row2 { display: flex; gap: 8px; margin-top: 12px }
 .gd .row2 .db { flex: 1 }
-.gd .firma { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--as) }
-.gd .firma i { width: 20px; height: 20px; border-radius: 6px; background: var(--as); color: var(--bg); display: flex; align-items: center; justify-content: center }
-.gd .firma i svg { width: 14px; height: 14px }
-.gd .ph { display: flex; align-items: center; justify-content: center; font-weight: 800; color: #fff }
 .gd .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 26px 0 10px; gap: 10px }
 .gd .sec h3 { font-size: 18px }
 .gd .sec span { font-size: 13px; color: var(--mu) }
 .gd .dnota { font-size: 12px; color: var(--mu); margin-top: 14px }
 
 /* stato attuale */
-.gd .dora { font-size: 13px; font-weight: 600; color: var(--mu); display: flex; gap: 8px; align-items: center }
-.gd .dora .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px var(--okBg); flex: none }
 .gd .dstato { font-size: 30px; font-weight: 800; letter-spacing: -.045em; line-height: 1.06; margin: 6px 0 4px }
 .gd .dstato small { display: block; font-size: 16px; font-weight: 500; letter-spacing: -.01em; color: var(--mu); margin-top: 6px; line-height: 1.4 }
-.gd .hero { position: relative; border-radius: 22px; overflow: hidden; margin-top: 14px; background: var(--sf2) }
-.gd .hero > img, .gd .hero > .ph { height: 220px; font-size: 64px }
-.gd .hero .sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,14,0) 40%, rgba(8,10,14,.75)) }
-.gd .hero .cap { position: absolute; left: 16px; right: 16px; bottom: 14px; color: #fff }
-.gd .hero .cap b { display: block; font-size: 22px; letter-spacing: -.025em; line-height: 1.15 }
-.gd .hero .cap span { font-size: 13px; opacity: .9 }
-.gd .prog { height: 6px; border-radius: 9px; background: rgba(255,255,255,.3); margin-top: 10px; overflow: hidden }
-.gd .prog i { display: block; height: 100%; background: #fff; border-radius: 9px }
-.gd .mapbox { position: relative; height: 240px; border-radius: 22px; overflow: hidden; margin-top: 14px; background: var(--sf2); display: block; width: 100% }
-.gd .mapbox .mappa { position: absolute; inset: 0; height: 100% !important; border: 0; border-radius: 0 }
-.gd .mapbox .apri { position: absolute; right: 10px; bottom: 10px; z-index: 2; font-size: 13px; font-weight: 600; background: var(--bg); color: var(--tx); border-radius: 99px; padding: 0 12px; min-height: 36px; display: flex; gap: 6px; align-items: center; box-shadow: 0 1px 6px rgba(0,0,0,.15) }
-.gd .mapbox .apri svg { width: 16px; height: 16px }
-.gd .mapbox .eta { position: absolute; left: 10px; top: 10px; z-index: 2; background: var(--bg); border-radius: 12px; padding: 6px 10px; font-size: 13px; font-weight: 700; box-shadow: 0 1px 6px rgba(0,0,0,.15) }
-.gd .mapbox .copri { position: absolute; inset: 0; z-index: 1 }
-.gd .dpassi { margin-top: 12px }
-.gd .passo { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--ln); font-size: 15px }
-.gd .passo:last-child { border: 0 }
-.gd .passo .ic { width: 30px; height: 30px; border-radius: 9px; background: var(--sf); display: flex; align-items: center; justify-content: center; flex: none; color: var(--mu) }
-.gd .passo .ic svg { width: 16px; height: 16px }
-.gd .passo.now .ic { background: var(--as); color: var(--bg) }
-.gd .passo small { display: block; color: var(--mu); font-size: 13px }
-.gd .linea { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: 6px; font-size: 12px; font-weight: 800; vertical-align: 1px }
-.gd .poi { display: flex; gap: 12px; align-items: center; background: var(--sf); border-radius: 18px; padding: 10px; margin-top: 10px; width: 100% }
-.gd .poi img, .gd .poi .ph { width: 64px; height: 64px; border-radius: 13px; flex: none; font-size: 22px }
-.gd .poi .c { flex: 1; min-width: 0 }
-.gd .poi .t { font-weight: 700; font-size: 16px; letter-spacing: -.015em }
-.gd .poi .d { font-size: 13px; color: var(--mu) }
-.gd .poi .lg { font-size: 13px; margin-top: 3px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
-.gd .poi .lg svg { width: 14px; height: 14px }
-.gd .dcard { background: var(--sf); border-radius: 18px; padding: 14px }
 .gd .say { background: var(--asBg); border-radius: 4px 18px 18px 18px; padding: 14px; font-size: 15px }
 .gd .say p + p { margin-top: 8px }
 .gd .say .firma { margin-bottom: 6px }
@@ -103,26 +64,6 @@
 .gd .og small { font-weight: 400; color: var(--mu); font-size: 13px; margin-left: 4px }
 .gd .og .ico { display: inline-flex; vertical-align: -3px; margin-right: 6px; color: var(--mu) }
 .gd .og .ico svg { width: 16px; height: 16px }
-.gd .tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px }
-.gd .tools a { background: var(--sf); border-radius: 16px; padding: 12px 4px; text-align: center; font-size: 12px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 72px; justify-content: center }
-.gd .tools svg { width: 22px; height: 22px }
-.gd .dom { position: relative; border-radius: 20px; overflow: hidden; height: 150px; color: #fff; margin-top: 4px; display: block; width: 100%; background: var(--sf2) }
-.gd .dom img, .gd .dom > .ph { position: absolute; inset: 0; height: 100%; font-size: 60px }
-.gd .dom .sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,14,.1), rgba(8,10,14,.8)) }
-.gd .dom .band { position: absolute; left: 0; top: 0; bottom: 0; width: 6px }
-.gd .dom .tx { position: absolute; left: 20px; bottom: 14px; right: 14px }
-.gd .dom .tx b { font-size: 22px; letter-spacing: -.025em; display: block }
-.gd .dom .tx span { font-size: 13px; font-weight: 600; opacity: .9; text-transform: uppercase }
-.gd .brief { display: grid; gap: 8px; margin-top: 10px }
-.gd .brief > div { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; background: var(--sf); border-radius: 14px; padding: 10px 12px }
-.gd .brief > div > span:first-child { flex: none; color: var(--mu); margin-top: 1px }
-.gd .brief svg { width: 18px; height: 18px }
-.gd .didee { display: grid; gap: 8px; margin-top: 10px }
-.gd .didea { display: flex; gap: 12px; align-items: center; background: var(--sf); border-radius: 16px; padding: 12px; width: 100% }
-.gd .didea .ic { width: 36px; height: 36px; border-radius: 11px; background: var(--bg); display: flex; align-items: center; justify-content: center; flex: none }
-.gd .didea .ic svg { width: 20px; height: 20px }
-.gd .didea b { display: block; font-size: 15px }
-.gd .didea small { color: var(--mu); font-size: 13px }
 
 /* meteo ora per ora */
 .gd .ore { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 4px; padding-bottom: 2px }
@@ -134,29 +75,21 @@
 .gd .ore svg { width: 18px; height: 18px }
 .gd .ore .pp2 { font-size: 11px; color: var(--as) }
 
-/* barra della Guida, sopra le schede */
-.gd .foot { position: fixed; left: 50%; transform: translateX(-50%); bottom: var(--piede); width: 100%; max-width: 440px; background: var(--bg); padding: 8px 16px; border-top: 1px solid var(--ln); z-index: 20 }
 .gd .comp { display: flex; gap: 8px; align-items: center; background: var(--sf); border-radius: 14px; padding: 4px 4px 4px 12px; border: 1px solid var(--ln) }
 .gd .comp .ci { width: 24px; height: 24px; border-radius: 7px; background: var(--as); color: var(--bg); display: flex; align-items: center; justify-content: center; flex: none }
 .gd .comp .ci svg { width: 15px; height: 15px }
 .gd .comp input { flex: 1; border: 0; background: transparent; font: inherit; font-size: 16px; color: var(--tx); padding: 8px 0; outline: none; min-width: 0 }
 .gd .comp input::placeholder { color: var(--mu) }
 .gd .comp button { width: 40px; height: 40px; border-radius: 11px; background: var(--tx); color: var(--bg); display: flex; align-items: center; justify-content: center; flex: none }
-.gd .spacer { height: 90px }
 
 /* fogli */
 .gd .vel { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 40; animation: gd-v .2s }
 @keyframes gd-v { from { opacity: 0 } }
-.gd .sheet { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 440px; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); z-index: 41; box-shadow: var(--shf); animation: gd-su .22s; max-height: 88vh; overflow: auto }
+.gd .sheet:not(.u-foglio) { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; width: 100%; max-width: 440px; background: var(--bg); border-radius: 24px 24px 0 0; padding: 20px 16px calc(16px + env(safe-area-inset-bottom)); z-index: 41; box-shadow: var(--shf); animation: gd-su .22s; max-height: 88vh; overflow: auto }
 @keyframes gd-su { from { transform: translate(-50%, 30px); opacity: 0 } }
-.gd .sheet h3 { font-size: 21px; margin-bottom: 4px }
+.gd .sheet:not(.u-foglio) h3 { font-size: 21px; margin-bottom: 4px }
 .gd .sheet .himg { margin: -20px -16px 14px; height: 180px }
 .gd .sheet .himg img, .gd .sheet .himg .ph { height: 180px; border-radius: 24px 24px 0 0; font-size: 60px }
-.gd .dfatti { display: grid; gap: 10px; margin-top: 12px }
-.gd .dfatto { background: var(--sf); border-radius: 16px; padding: 12px 14px; font-size: 15px }
-.gd .dfatto b { display: block; margin-bottom: 2px }
-.gd .dfonte { font-size: 12px; color: var(--mu); margin-top: 10px }
-.gd .dfonte a { text-decoration: underline }
 .gd .diff { border: 1px solid var(--ln); border-radius: 18px; overflow: hidden; margin-top: 14px }
 .gd .dr { display: grid; grid-template-columns: 62px 1fr; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--ln); font-size: 14px }
 .gd .dr:last-child { border-bottom: 0 }
@@ -165,19 +98,10 @@
 .gd .dr .nv { font-weight: 600 }
 .gd .dr .w { font-size: 13px; color: var(--warn) }
 .gd .dr .okk { font-size: 13px; color: var(--ok) }
-.gd .conv { display: grid; gap: 10px }
 .gd .qk { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px }
 .gd .qk button, .gd .qk a { border: 1.5px solid var(--ln); border-radius: 99px; padding: 0 14px; min-height: 44px; display: inline-flex; align-items: center; font-size: 14px; font-weight: 600 }
 .gd .qk .on { background: var(--tx); color: var(--bg); border-color: var(--tx) }
-.gd .attesa { display: flex; gap: 10px; align-items: center; font-size: 14px; color: var(--mu); margin-top: 12px }
 
-/* mappa intera */
-.gd .mfull2 { position: fixed; inset: 0; z-index: 45; background: var(--bg); max-width: 440px; margin: 0 auto }
-.gd .mfull2 .mappa { position: absolute; inset: 0; height: 100% !important; border: 0; border-radius: 0 }
-.gd .mfull2 .bar { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; z-index: 2; display: flex; gap: 8px; align-items: center }
-.gd .mfull2 .bar .ib { background: var(--bg); box-shadow: 0 1px 6px rgba(0,0,0,.2) }
-.gd .mfull2 .bar .t { background: var(--bg); border-radius: 12px; padding: 11px 12px; font-weight: 700; font-size: 14px; box-shadow: 0 1px 6px rgba(0,0,0,.2) }
-.gd .mfull2 .pan { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--bg); border-radius: 22px 22px 0 0; padding: 16px 16px calc(14px + env(safe-area-inset-bottom)); box-shadow: var(--shf); max-height: 46vh; overflow: auto }
 
 /* Strumenti e Impostazioni: indice a schede grandi, una pagina per strumento */
 .gd .tit2 { font-size: 28px; font-weight: 800; letter-spacing: -.04em; line-height: 1.08; margin: 6px 0 4px }
@@ -258,3 +182,135 @@
 .gd .flusso .a { color: var(--mu); text-align: right }
 .gd .flusso small { grid-column: 1 / -1; color: var(--mu); font-size: 13px }
 .gd .ver { text-align: center; font-size: 12px; color: var(--mu); margin: 28px 0 8px }
+
+
+/* ================= Adesso (.gd.ad): lo stato del momento, poi "Poi", "Da sapere", "Oggi", meteo ================= */
+.gd.ad { margin: -6px -16px 0 }
+.gd.ad .pg { padding: 4px var(--margine) 0 }
+.ad .ad-stato { padding: var(--s4) 0 var(--s1) }
+.ad .dora { display: flex; align-items: center; gap: 8px; font: var(--f-sec); font-weight: 600; color: var(--mu) }
+.ad .dora .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ac); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac) 18%, transparent); flex: none }
+.ad .dstato { font: var(--f-display); letter-spacing: -.03em; margin: var(--s2) 0 0; text-wrap: balance }
+.ad .ad-frase { font: var(--f-corpo); color: var(--mu); margin-top: var(--s2) }
+.ad .ad-frase b { color: var(--tx); font-weight: 600 }
+.ad .ad-cta { margin-top: var(--s5) }
+.ad .ad-azioni { display: flex; gap: var(--s2); margin-top: var(--s2); flex-wrap: wrap }
+.ad .ad-guida { margin-top: var(--s6); padding-top: var(--s4); border-top: .5px solid var(--ln) }
+.ad .ad-fonte { margin: var(--s8) 0 0 }
+.ad .u-piede { margin-top: var(--s4) }
+/* la tappa attuale: una sola foto grande, il nome sopra la foto */
+.ad .hero { position: relative; margin: var(--s3) calc(-1 * var(--s1)) 0; border-radius: var(--r-scheda); overflow: hidden; aspect-ratio: 4 / 3; max-height: 300px; width: calc(100% + 2 * var(--s1)); background: var(--sf2) }
+.ad .hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.ad .hero .sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,14,0) 35%, rgba(8,10,14,.72)) }
+.ad .hero .cap { position: absolute; left: var(--s5); right: var(--s5); bottom: var(--s4); color: #fff }
+.ad .hero .cap .dora { color: rgba(255,255,255,.88) }
+.ad .hero .cap .dstato { color: #fff; margin-top: var(--s1) }
+.ad .prog { height: 4px; border-radius: 2px; background: var(--sf2); margin-top: var(--s3); overflow: hidden }
+.ad .prog i { display: block; height: 100%; background: var(--ac); border-radius: 2px }
+/* sezioni (anche "Da sapere" di avvisi.tsx) */
+.ad .sec { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s3); margin: var(--s8) 0 var(--s2) }
+.ad .sec h3 { font: var(--f-t2); letter-spacing: -.015em }
+.ad .sec span, .ad .sec a { font: var(--f-sec); color: var(--mu) }
+.ad .ad-tratto { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--mu) }
+.ad .ad-tratto svg { width: 16px; height: 16px }
+.ad .ad-tratto b { color: var(--tx); font-weight: 600 }
+.ad .linea { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: 5px; font: 700 12px/20px var(--font) }
+/* Da sapere: righe sobrie, icona e testo, nessun fondo pieno */
+.ad .avv { display: flex; gap: 12px; align-items: flex-start; padding: var(--s3) 0; font: var(--f-sec); color: var(--tx); text-decoration: none; background: none; border-radius: 0 }
+.ad .avv + .avv { border-top: .5px solid var(--ln) }
+.ad .avv b { display: block; font: var(--f-forte); margin-bottom: 2px }
+.ad .avv .ic { flex: none; color: var(--warn); margin-top: 2px }
+.ad .avv.info .ic { color: var(--mu) }
+.ad .avv .ic svg { width: 20px; height: 20px }
+.ad .avv .lnk { color: var(--tx) !important; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ln) }
+/* Oggi: cronologia. Ora a sinistra, una linea sottile, "adesso" in ac */
+.ad .oggi { display: grid; margin-top: var(--s1) }
+.ad .og { position: relative; display: grid; grid-template-columns: 48px 20px 1fr; gap: 8px; align-items: center; min-height: 44px; padding: 0; font: var(--f-corpo); color: var(--tx); width: 100%; text-align: left }
+.ad .og .h { font: var(--f-sec); font-weight: 600; color: var(--mu); font-variant-numeric: tabular-nums }
+.ad .og .b { position: relative; justify-self: center; width: 9px; height: 9px; border-radius: 50%; background: var(--bg); border: 1.5px solid var(--mu); z-index: 1 }
+.ad .og::before { content: ''; position: absolute; left: calc(48px + 8px + 10px - .5px); top: 0; bottom: 0; border-left: 1px solid var(--ln) }
+.ad .og:first-child::before { top: 50% } .ad .og:last-child::before { bottom: 50% }
+.ad .og.fatto { color: var(--mu) }
+.ad .og.fatto .b { background: var(--ln); border-color: var(--ln) }
+.ad .og.ora { font-weight: 600 }
+.ad .og.ora .h { color: var(--ac) }
+.ad .og.ora .b { width: 11px; height: 11px; background: var(--ac); border-color: var(--ac); box-shadow: 0 0 0 4px color-mix(in srgb, var(--ac) 18%, transparent) }
+.ad .og .n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ad .og small { font: var(--f-sec); color: var(--mu); margin-left: 6px }
+.ad .og.ora small { color: var(--ac); font-weight: 600 }
+.ad .og .ico { display: inline-flex; vertical-align: -3px; margin-right: 6px; color: var(--mu) }
+.ad .og .ico svg { width: 16px; height: 16px }
+/* meteo ora per ora: una riga che scorre, senza tessere */
+.ad .ore { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--margine)); padding: 0 var(--margine) }
+.ad .ore::-webkit-scrollbar { display: none }
+.ad .ore > div { flex: none; width: 50px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; font: var(--f-did); color: var(--mu); border-radius: 12px; background: none }
+.ad .ore > div b { font: var(--f-forte); color: var(--tx) }
+.ad .ore > div.on { background: var(--sf2); color: var(--tx) }
+.ad .ore > div.on b { color: var(--tx) }
+.ad .ore svg { width: 20px; height: 20px; color: var(--tx) }
+.ad .ore .pp2 { font: var(--f-did); color: var(--cons) }
+/* in viaggio: mappa e passi */
+.ad .mapbox { position: relative; display: block; width: 100%; height: 220px; margin-top: var(--s4); border-radius: var(--r-scheda); overflow: hidden; background: var(--sf2) }
+.ad .mapbox .mappa { position: absolute; inset: 0; height: 100% !important; border: 0; border-radius: 0 }
+.ad .mapbox .copri { position: absolute; inset: 0; z-index: 1 }
+.ad .mapbox .eta, .ad .mapbox .apri { position: absolute; z-index: 2; background: var(--bg); color: var(--tx); border-radius: 12px; box-shadow: var(--ombra-1); display: flex; align-items: center; gap: 6px }
+.ad .mapbox .eta { left: 12px; top: 12px; padding: 6px 10px; font: var(--f-forte) }
+.ad .mapbox .apri { right: 12px; bottom: 12px; padding: 0 12px; min-height: 36px; font: var(--f-sec); font-weight: 600 }
+.ad .mapbox .apri svg { width: 16px; height: 16px }
+.B .ad .mapbox .eta, .B .ad .mapbox .apri { border: .5px solid var(--ln) }
+.gd .dpassi { margin-top: var(--s3) }
+.gd .passo { display: flex; gap: 14px; align-items: flex-start; padding: 12px 0; font: var(--f-corpo) }
+.gd .passo + .passo { border-top: .5px solid var(--ln) }
+.gd .passo .ic { width: 28px; height: 28px; display: grid; place-items: center; flex: none; color: var(--mu) }
+.gd .passo .ic svg { width: 20px; height: 20px }
+.gd .passo.now { font-weight: 600 } .gd .passo.now .ic { color: var(--ac) }
+.gd .passo small { display: block; font: var(--f-sec); color: var(--mu) }
+.gd .linea { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 20px; padding: 0 6px; border-radius: 5px; font: 700 12px/20px var(--font) }
+/* la sera: domani in una copertina con foto e tre righe */
+.ad .dom { position: relative; display: block; height: 168px; border-radius: var(--r-scheda); overflow: hidden; background: var(--sf2); color: #fff; text-decoration: none }
+.ad .dom img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.ad .dom .sh { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8,10,14,0) 30%, rgba(8,10,14,.7)) }
+.ad .dom .tx { position: absolute; left: var(--s5); right: var(--s5); bottom: var(--s4) }
+.ad .dom .tx span { display: flex; align-items: center; gap: 8px; font: var(--f-sec); font-weight: 600; opacity: .92 }
+.ad .dom .tx .pt { width: 8px; height: 8px; border-radius: 50% }
+.ad .dom .tx b { display: block; font: var(--f-t1); letter-spacing: -.025em; margin-top: 2px }
+.ad .dom:not(:has(img)) { color: var(--tx) } .ad .dom:not(:has(img)) .sh { display: none }
+.ad .brief { display: grid; margin-top: var(--s2) }
+.ad .brief > div { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; font: var(--f-corpo) }
+.ad .brief > div + div { border-top: .5px solid var(--ln) }
+.ad .brief > div > span:first-child { flex: none; color: var(--mu); margin-top: 2px }
+.ad .brief svg { width: 20px; height: 20px }
+/* fogli di Adesso (Foglio del sistema) */
+.ad-foglio .ad-foto { margin: 0 0 var(--s3); border-radius: var(--r-scheda); overflow: hidden; aspect-ratio: 16 / 9; background: var(--sf2) }
+.ad-foglio .ad-foto img { width: 100%; height: 100%; object-fit: cover; display: block }
+.ad-foglio .ad-foto .ph { display: none }
+.ad-foglio .ad-foto:not(:has(img)) { display: none }
+.ad-foglio .u-detto { margin-top: var(--s2) }
+.ad-foglio .qk { margin-top: var(--s4) }
+.ad-foglio .dfatti { display: grid; margin-top: var(--s3) }
+.ad-foglio .dfatto { display: flex; gap: 14px; padding: 14px 0; font: var(--f-corpo) }
+.ad-foglio .dfatto + .dfatto { border-top: .5px solid var(--ln) }
+.ad-foglio .dfatto .n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--sf2); display: grid; place-items: center; font: 700 12px/1 var(--font) }
+.ad-foglio .dfatto b { display: block; font: var(--f-forte); margin-bottom: 2px }
+.ad-foglio .dfonte { margin-top: var(--s3) }
+.ad-foglio .dfonte a { color: inherit }
+.ad-foglio .diff { margin-top: var(--s3) }
+.ad-foglio .dr { display: flex; flex-direction: column; gap: 2px; padding: 12px 0; font: var(--f-corpo) }
+.ad-foglio .dr + .dr { border-top: .5px solid var(--ln) }
+.ad-foglio .dr s { color: var(--mu) }
+.ad-foglio .dr .nv { font-weight: 600 }
+.ad-foglio .dr .okk { font: var(--f-sec); color: var(--ok) }
+.ad-foglio .t-me { font: var(--f-sec); color: var(--mu); margin-bottom: var(--s3) }
+/* mappa a schermo intero (sopra tutto) */
+.gd .mfull2 { position: fixed; inset: 0; z-index: 45; background: var(--bg); max-width: 440px; margin: 0 auto }
+.gd .mfull2 .mappa { position: absolute; inset: 0; height: 100% !important; border: 0; border-radius: 0 }
+.gd .mfull2 .bar { position: absolute; top: calc(env(safe-area-inset-top) + 12px); left: 12px; right: 12px; z-index: 2; display: flex; gap: 8px; align-items: center }
+.gd .mfull2 .bar .u-icona { background: var(--bg); box-shadow: var(--ombra-1) }
+.gd .mfull2 .bar .t { background: var(--bg); border-radius: 12px; padding: 11px 14px; font: var(--f-sec); font-weight: 600; box-shadow: var(--ombra-1) }
+.gd .mfull2 .pan { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; background: var(--bg); border-radius: var(--r-foglio) var(--r-foglio) 0 0; padding: var(--s5) var(--margine) calc(var(--s4) + env(safe-area-inset-bottom)); box-shadow: var(--ombra-foglio); max-height: 46vh; overflow: auto }
+.gd .mfull2 .pan .pt2 { font: var(--f-t2); letter-spacing: -.015em }
+.ad .og { align-items: start; padding: 11px 0; min-height: 44px }
+.ad .og .h { line-height: 22px }
+.ad .og .b { margin-top: 6px }
+.ad .og.ora .b { margin-top: 5px }
+.ad .og small { display: block; margin-left: 0; margin-top: 1px }

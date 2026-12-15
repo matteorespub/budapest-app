@@ -3,11 +3,12 @@
 import './giornata.css';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
-import { useCtx, Foto, toast, type CtxPrepara } from './prepara';
+import { useCtx, Foto, useFoto, toast, type CtxPrepara } from './prepara';
+import { fotoStatica } from '../ui/foto-luoghi';
 import { DaSapere } from './avvisi';
 import { Mappa, type Segnaposto, type Tratto } from '../ui/mappa';
 import { Icone, iconaMezzo } from '../ui/icone';
-import { Prova } from '../ui/sistema';
+import { Prova, Testata, Tasto, Firma, BarraAssistente, RigaLuogo, Piede, Foglio, Vuoto } from '../ui/sistema';
 import { calcolaGiorno, cosaCambia, hm, durataTesto, nomeVoce, NOMI_GIORNO, giornoSettimana, type Riga, type Voce, type Giorno, type Cambio, type Luogo, type PercorsiNoti, type Punto, type Linea, type Calcolo } from '../motore/piano';
 import { conAnticipo, statoAdesso, prossimaVoce, spostVerso, ultimaVoce, momenti, daSapere, statoTransito, durata, fineRiga, ANTICIPO, CAMBIO_GIORNO, giornoInCorso, type StatoGiornata } from '../motore/giornata';
 import { catena, nomePosto } from '../motore/catena';
@@ -19,7 +20,7 @@ import { albaTramonto } from '../motore/tramonto';
 import { temaDa } from '../motore/tema';
 import { salvaPiano, ricorda } from '../dati/db';
 import { percorsi as chiediPercorsi, chiavePercorso } from '../servizi/google';
-import { simulatoAttivo, modoSimulato } from '../ai/simulato';
+import { simulatoAttivo } from '../ai/simulato';
 import { racconto as chiediRacconto, type Racconto, type RispostaGuida } from '../ai/guida';
 import { ErroreAI } from '../ai/errore';
 import { useTurno, VistaTurno, anteprimaPiano, annotaCriterio, tappeDi, parcoDi, preferenzeDi, meteoFasce } from '../ui/turno';
@@ -58,9 +59,7 @@ export const GI = {
   lock: sv(<><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 018 0v3" /></>, 2.2),
 };
 
-export function FirmaGuida(p: { t?: string }) {
-  return <span class="firma"><i aria-hidden="true"><Icone.guida /></i>{p.t ?? 'Guida'}{modoSimulato() && <span class="sim-tag" title="Claude simulato: risposte registrate, nessuna spesa">simulato</span>}</span>;
-}
+export function FirmaGuida(p: { t?: string }) { return <Firma ruolo="guida" testo={p.t} />; }
 
 // ---------- tempo ----------
 export const minutiIn = (d: Date, fuso: string) => { const [h, m] = oraIn(d, fuso).split(':').map(Number); return (h % 24) * 60 + m; };
@@ -167,11 +166,10 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
   // la Guida a parole: turno comune con memoria per giorno; il contesto si costruisce al momento dell'invio
   const contestoGuida = useRef<() => ContestoTurno | null>(() => null);
   const tg = useTurno({ imp: p.imp, memoria: `adesso:${data}`, contesto: () => contestoGuida.current(), ricercaWeb: true });
-  if (!ctx) return <div class="gd"><p class="dnota" role="status" style="padding:16px">Carico…</p></div>;
+  if (!ctx) return <div class="gd ad"><p class="u-sec" role="status" style="padding:20px">Carico…</p></div>;
 
   const meteoG = ctx.meteo?.giorni.find((x) => x.data === data);
   const oraMeteo = meteoG?.ore?.find((o) => o.ora === Math.floor(t / 60));
-  const notteOra = tram !== undefined && t >= tram;
   const nGiorno = notti(v.dal, data) + 1, tot = notti(v.dal, v.al) + 1;
   const nomeR = (r: RigaV) => nomeVoce(r.voce, ctx.mappa);
   const tratte = catena(v, ctx.dest, p.dati.prenotazioni, p.dati.tratte);
@@ -223,71 +221,70 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
   let corpo: ComponentChildren;
   const io = posizione(calc, stato, t, ctx.alloggio);
   if (data < v.dal || data > v.al) {
-    corpo = <><div class="dora"><span class="dot" />{data > v.al ? 'Bentornati' : 'Prima della partenza'}</div><div class="dstato">{data > v.al ? 'Viaggio concluso' : 'Il viaggio non è ancora cominciato'}<small>{data > v.al ? 'Il piano e i documenti restano qui, se vi servono.' : 'Questa schermata si accende il giorno della partenza.'}</small></div></>;
+    corpo = <Titolo occhiello={data > v.al ? 'Bentornati' : 'Prima della partenza'} tit={data > v.al ? 'Viaggio concluso' : 'Il viaggio non è ancora cominciato'}
+      frase={data > v.al ? 'Il piano e i documenti restano qui, se vi servono.' : 'Questa pagina si accende il giorno della partenza.'} />;
   } else if (transito) {
     corpo = <Transito tratte={transito} adesso={adessoAss} fuso={fuso} ritorno={transito === ritorno} v={v} ctx={ctx} />;
   } else if (!g) {
-    corpo = <><div class="dora"><span class="dot" />{giornoNome(data)}</div><div class="dstato">Il piano di oggi non c'è ancora<small>Preparatelo in Prepara: qui vedrete la giornata passo per passo.</small></div><a class="db as full" style="margin-top:14px" href="#/prepara">Apri Prepara</a></>;
+    corpo = <Vuoto titolo="Il piano di oggi non c'è ancora" testo="Preparatelo in Prepara: qui vedrete la giornata passo per passo, con gli spostamenti."><a class="u-tasto pri" href="#/prepara">Apri Prepara</a></Vuoto>;
   } else if (stato.tipo === 'vuoto') {
-    corpo = <><div class="dora"><span class="dot" />{giornoNome(data)}</div><div class="dstato">Giornata libera<small>Nessuna tappa in programma oggi. Se vi va, chiedete alla Guida o cercate qualcosa qui vicino.</small></div><a class="db as full" style="margin-top:14px" href="#/cerca"><GI.srch />Cerca qui vicino</a></>;
+    corpo = <><Titolo occhiello={giornoNome(data)} tit="Giornata libera" frase="Nessuna tappa oggi. Cercate qualcosa qui vicino, o chiedete alla Guida, per esempio «un caffè tranquillo»." />
+      <a class="u-tasto pri largo ad-cta" href="#/cerca"><Icone.cerca />Cerca qui vicino</a></>;
   } else {
     corpo = <Stato {...{ ctx, calc: calc!, stato, t, data, g, nomeR, meteoG, setSh, setPiena, salta, io, perc, tram }} />;
   }
   const av = transito ? avvisiTransito(transito) : calc && stato.tipo !== 'sera' ? daSapere(calc, t, { nome: nomeR, pioggia: meteoG?.pioggia, tramonto: tram }) : [];
   const fatti = calc ? calc.righe.filter((r) => r.t === 'voce' && fineRiga(r) <= t).length : 0;
   const totV = calc ? calc.righe.filter((r) => r.t === 'voce').length : 0;
+  const gradi = oraMeteo ? oraMeteo.t : meteoG?.max;
+  const titoloFoglio = !sh ? '' : sh.k === 'luogo' ? nomeR(sh.r) : sh.k === 'racconto' ? sh.l.nome : sh.k === 'resta' ? 'Quanto tempo in più?' : sh.k === 'cambia' ? sh.tit
+    : sh.k === 'cerca' ? (sh.tipo === 'caffe' ? 'Un caffè qui vicino' : sh.tipo === 'pranzo' ? 'Pranzo qui vicino' : 'Cena qui vicino') : sh.k === 'idea' ? sh.l.nome : '';
 
   return (
-    <div class="gd">
-      <div class="top">
-        <div class="tt"><h1>Adesso</h1><div class="sub">{dataLunga(data)}{data >= v.dal && data <= v.al ? ` · giorno ${nGiorno} di ${tot}` : ''}</div></div>
-        {(oraMeteo || meteoG) && (() => { const I = iconaMeteo(oraMeteo?.c ?? 0, notteOra); return <a class="wx num" href="#/strumenti/meteo" aria-label="Meteo"><I />{oraMeteo ? oraMeteo.t : meteoG!.max}°</a>; })()}
-        <button class="ib" aria-label={document.documentElement.classList.contains('B') ? 'Tema chiaro' : 'Tema notte'} onClick={() => p.salva((i) => ({ ...i, tema: document.documentElement.classList.contains('B') ? 'chiaro' : 'notte' }))}>{document.documentElement.classList.contains('B') ? <GI.sun /> : <GI.moon />}</button>
-        <a class="ib" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
-      </div>
+    <div class="gd ad">
+      <Testata titolo="Adesso" sotto={<>{dataLunga(data)}{data >= v.dal && data <= v.al ? ` · giorno ${nGiorno} di ${tot}` : ''}{gradi !== undefined ? ` · ${Math.round(gradi)}°` : ''}</>}
+        azione={<a class="u-icona" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>} />
       {anteprima && <Selettore v={v} ctx={ctx} data={data} t={t} prova={!!prova} />}
-      <div class="pg">
+      <div class="u-pagina pg">
         {corpo}
         <DaSapere oggi={data} altri={av} Ic={GI} />{/* avvisi della Sentinella prima, al massimo due in tutto (fetta 6) */}
-        {meteoG?.ore && !transito && stato.tipo !== 'sera' && <MeteoOre ore={meteoG.ore} t={t} tram={tram} />}
-        {!meteoG && !transito && stato.tipo !== 'sera' && <p class="dnota">Meteo non disponibile adesso: lo riprovo quando c'è rete.</p>}
         {calc && !transito && stato.tipo !== 'sera' && stato.tipo !== 'vuoto' && <>
-          <div class="sec"><h3>Oggi</h3><span>{fatti} di {totV} fatte</span></div>
+          <div class="sec"><h3>Oggi</h3><span class="num">{fatti} di {totV} fatte</span></div>
           <Oggi calc={calc} t={t} nomeR={nomeR} apri={(r) => setSh({ k: 'luogo', r })} />
         </>}
-        <div class="sec"><h3>Strumenti</h3></div>
-        <div class="tools">
-          <a href="#/strumenti/documenti"><GI.doc />Documenti</a>
-          <a href="#/strumenti/valuta"><GI.eur />Valuta</a>
-          <a href="#/strumenti/sicurezza"><GI.sos />Sicurezza</a>
-          <a href="#/strumenti/mappa"><GI.mapb />Mappa</a>
-        </div>
-        <p class="dnota">Orari, spostamenti e "cosa cambia" sono calcolati dall'app{perc.size ? '' : '; i tempi a piedi e con i mezzi sono stime in linea retta finché non c\'è la chiave di Google'}. Mappa: OpenFreeMap, © OpenStreetMap.</p>
-        <div class="spacer" />
+        {meteoG?.ore && !transito && stato.tipo !== 'sera' && <MeteoOre ore={meteoG.ore} t={t} tram={tram} />}
+        {!meteoG && !transito && stato.tipo !== 'sera' && <p class="u-did ad-fonte">Meteo non disponibile adesso: lo riprovo quando c'è rete.</p>}
+        <p class="u-did ad-fonte">{perc.size ? '' : 'Tempi a piedi e coi mezzi stimati in linea retta. '}Meteo Open-Meteo · mappa © OpenStreetMap.</p>
+        <Piede><div class="foot"><BarraAssistente ruolo="guida" segnaposto="Chiedete alla Guida…" etichetta="Chiedete alla Guida" onInvia={chiedi} /></div></Piede>
       </div>
-      <Barra onInvia={chiedi} />
-      {sh && <Foglio chiudi={() => setSh(null)}>
-        {sh.k === 'luogo' && <FoglioLuogo r={sh.r} nomeR={nomeR} apriRacconto={(l) => setSh({ k: 'racconto', l })} indicazioni={() => { const s = calc && spostVerso(calc, sh.r); setSh(null); setPiena(s ?? 'giorno'); }} chiudi={() => setSh(null)} />}
-        {sh.k === 'racconto' && <FoglioRacconto l={sh.l} imp={p.imp} citta={ctx.dest.nome} chiudi={() => setSh(null)} />}
-        {sh.k === 'resta' && <><h3>Quanto tempo in più?</h3><div class="mu" style="font-size:14px">Al {nomeR(sh.r)}. Vedrete prima cosa cambia nel resto della giornata.</div>
-          <div class="qk" style="margin-top:14px">{[15, 30, 45, 60].map((m) => <button onClick={() => proponi(g!.voci.map((x) => (x.id === sh.r.voce.id ? { ...x, durata: x.durata + m } : x)), `Restare ${m} minuti in più?`, `Altri ${m} minuti al ${nomeR(sh.r)}`)}>+ {m} min</button>)}</div>
-          <button class="db gh full" style="margin-top:14px" onClick={() => setSh(null)}>Annulla</button></>}
-        {sh.k === 'cambia' && <FoglioCambia s={sh} prova={!!prova} applica={() => applica(sh)} chiudi={() => setSh(null)} />}
-        {sh.k === 'cerca' && <><FirmaGuida /><h3 style="margin-top:6px">Cerca: {sh.tipo === 'caffe' ? 'un caffè' : sh.tipo} qui vicino</h3><div class="mu" style="font-size:14px;margin-top:4px">Apro Cerca con i vostri criteri già pronti:</div>
-          <div class="qk">{(sh.tipo === 'caffe' ? ['caffè storico', 'entro 10 min a piedi', 'aperto adesso'] : ['ungherese tradizionale', 'entro 10 min a piedi', 'aperto adesso', 'pochi turisti']).map((c) => <span class="pill" style="min-height:32px;padding:0 12px">{c}</span>)}</div>
-          <div class="row2" style="margin-top:14px"><a class="db as" href="#/cerca">Apri Cerca</a><button class="db ln" onClick={() => setSh(null)}>Chiudi</button></div></>}
-        {sh.k === 'conv' && <><div class="conv"><div class="me">{sh.q}</div>
-          {!sh.r && !sh.err && <div class="say"><FirmaGuida /><p class="mu">Ci penso…</p></div>}
-          {sh.err && <div class="avv"><span class="ic"><GI.warn /></span><div>{sh.err}</div></div>}
-          {sh.r && <div class="say"><FirmaGuida /><p>{sh.r.risposta}</p></div>}</div>
-          <div class="row2" style="margin-top:14px">{sh.r?.azione && <button class="db as" onClick={() => azioneGuida(sh.r!)}>{sh.r.bottone ?? 'Vai'}</button>}<button class="db ln" onClick={() => setSh(null)}>{sh.r?.azione ? 'Lascia così' : 'Ok'}</button></div></>}
+      {sh && <Foglio classe="sheet ad-foglio" etichetta={sh.k === 'turno' ? 'Conversazione con la Guida' : titoloFoglio || 'Guida'} titolo={titoloFoglio || undefined} chiudi={() => setSh(null)}
+        piede={sh.k === 'luogo' ? <div class="u-fila">{sh.r.luogo && <Tasto onClick={() => setSh({ k: 'racconto', l: sh.r.luogo! })}>Racconto della Guida</Tasto>}<Tasto tipo="sec" icona={Icone.mappa} onClick={() => { const s = calc && spostVerso(calc, sh.r); setSh(null); setPiena(s ?? 'giorno'); }}>Indicazioni</Tasto></div>
+          : sh.k === 'cerca' ? <a class="u-tasto pri largo" href="#/cerca">Apri Cerca</a>
+          : sh.k === 'idea' ? <Tasto largo onClick={() => { const dopo = calc ? ultimaVoce(calc, t) : undefined; const i = dopo ? g!.voci.findIndex((x) => x.id === dopo.voce.id) + 1 : 0; const nv = [...g!.voci]; nv.splice(i, 0, { id: Math.random().toString(36).slice(2, 10), luogoId: sh.l.id, durata: sh.l.durata }); proponi(nv, `Aggiungere ${sh.l.nome} adesso?`, `${sh.l.nome} aggiunto a oggi`); }}>Aggiungilo adesso</Tasto>
+          : sh.k === 'cambia' && (sh.c.righe.length || sh.c.nuoviAvvisi.length) ? (prova ? <Tasto tipo="sec" largo onClick={() => setSh(null)}>Solo prova: il piano non cambia</Tasto>
+            : <div class="u-fila"><Tasto onClick={() => applica(sh)}>Conferma</Tasto><Tasto tipo="sec" onClick={() => setSh(null)}>Annulla</Tasto></div>)
+          : undefined}>
+        {sh.k === 'luogo' && <FoglioLuogo r={sh.r} />}
+        {sh.k === 'racconto' && <FoglioRacconto l={sh.l} imp={p.imp} citta={ctx.dest.nome} />}
+        {sh.k === 'resta' && <><p class="u-sec">Al {nomeR(sh.r)}. Prima di confermare vedete cosa cambia nel resto della giornata.</p>
+          <div class="qk u-filtri">{[15, 30, 45, 60].map((m) => <button class="u-filtro" onClick={() => proponi(g!.voci.map((x) => (x.id === sh.r.voce.id ? { ...x, durata: x.durata + m } : x)), `Restare ${m} minuti in più?`, `Altri ${m} minuti al ${nomeR(sh.r)}`)}>+ {m} min</button>)}</div></>}
+        {sh.k === 'cambia' && <FoglioCambia s={sh} />}
+        {sh.k === 'cerca' && <><Firma ruolo="guida" /><p class="u-detto">Apro Cerca con i vostri criteri già pronti: {sh.tipo === 'caffe' ? 'un caffè storico, entro 10 minuti a piedi, aperto adesso' : 'cucina del posto, entro 10 minuti a piedi, aperto adesso, pochi turisti'}.</p></>}
+        {sh.k === 'conv' && <><p class="t-me">{sh.q}</p>
+          {!sh.r && !sh.err && <p class="u-sec" role="status">Ci penso…</p>}
+          {sh.err && <p class="u-nota warn"><Icone.avviso /><span>{sh.err}</span></p>}
+          {sh.r && <><Firma ruolo="guida" /><p class="u-detto">{sh.r.risposta}</p>{sh.r.azione && <div class="u-fila" style="margin-top:16px"><Tasto onClick={() => azioneGuida(sh.r!)}>{sh.r.bottone ?? 'Vai'}</Tasto><Tasto tipo="sec" onClick={() => setSh(null)}>Lascia così</Tasto></div>}</>}</>}
         {sh.k === 'turno' && <VistaTurno ruolo="guida" t={tg} anteprima={(ops, q) => { const a = anteprimaPiano(ctx, ops, q, data); return a && prova ? { ...a, conferma: async () => { toast('Solo prova: il piano non cambia'); } } : a; }} onCriterio={(c) => annotaCriterio(ctx, c)} />}
-        {sh.k === 'idea' && <><div class="himg"><Foto nome={sh.l.nome} fotoId={sh.l.foto?.id} /></div><h3>{sh.l.nome}</h3><div class="mu" style="font-size:14px">{sh.min} min a piedi da qui · {durataTesto(sh.l.durata)} · {sh.l.nota ?? ''}</div>
-          <div class="row2"><button class="db as" onClick={() => { const dopo = calc ? ultimaVoce(calc, t) : undefined; const i = dopo ? g!.voci.findIndex((x) => x.id === dopo.voce.id) + 1 : 0; const nv = [...g!.voci]; nv.splice(i, 0, { id: Math.random().toString(36).slice(2, 10), luogoId: sh.l.id, durata: sh.l.durata }); proponi(nv, `Aggiungere ${sh.l.nome} adesso?`, `${sh.l.nome} aggiunto a oggi`); }}>Aggiungilo adesso</button><button class="db ln" onClick={() => setSh(null)}>Chiudi</button></div></>}
+        {sh.k === 'idea' && <><div class="ad-foto"><Foto nome={sh.l.nome} fotoId={sh.l.foto?.id} /></div><p class="u-sec num">{sh.min} min a piedi da qui · {durataTesto(sh.l.durata)}</p>{sh.l.nota && <p class="u-detto">{sh.l.nota}</p>}</>}
       </Foglio>}
       {piena && <MappaPiena ctx={ctx} calc={calc} piena={piena} io={io} t={t} nomeR={nomeR} data={data} chiudi={() => setPiena(null)} />}
     </div>
   );
+}
+
+/** Il titolo dello stato: una riga piccola (quando, dove), il titolo grande, una frase. */
+function Titolo(p: { occhiello: ComponentChildren; tit: ComponentChildren; frase?: ComponentChildren }) {
+  return <div class="ad-stato"><div class="dora"><span class="dot" />{p.occhiello}</div><h2 class="dstato">{p.tit}</h2>{p.frase && <p class="ad-frase">{p.frase}</p>}</div>;
 }
 
 // ---------- gli stati della giornata ----------
@@ -299,19 +296,20 @@ function Stato(p: { ctx: CtxPrepara; calc: Calcolo; stato: StatoGiornata; t: num
     if (!n) return null;
     const s = spostVerso(calc, n);
     return <>
-      <div class="sec"><h3>{lbl}</h3>{s && <span class="num">partenza alle {hm(s.ora)}</span>}</div>
-      <button class="poi" onClick={() => setSh({ k: 'luogo', r: n })}><Foto nome={nomeR(n)} fotoId={n.luogo?.foto?.id} /><div class="c"><div class="d num">{hm(n.ora)} · {durataTesto(n.fine - n.ora)}{n.voce.bloccata !== undefined ? ' · orario fisso' : ''}</div><div class="t">{nomeR(n)}</div>{s && <div class="lg"><TrattoTesto s={s} /></div>}</div></button>
-      <div class="row2"><button class="db ln sm" onClick={() => p.setPiena(s ?? 'giorno')}><GI.map />Indicazioni</button><button class="db ln sm" onClick={() => p.salta(n)}>Saltiamolo</button></div>
+      <div class="sec"><h3>{lbl}</h3>{s && <span class="num">si parte alle {hm(s.ora)}</span>}</div>
+      <div class="u-lista"><RigaFoto nome={nomeR(n)} fotoId={n.luogo?.foto?.id} onApri={() => setSh({ k: 'luogo', r: n })}
+        meta={<span class="num">{hm(n.ora)} · {durataTesto(n.fine - n.ora)}{n.voce.bloccata !== undefined ? ' · orario fisso' : ''}</span>}
+        nota={s && <span class="ad-tratto"><TrattoTesto s={s} /></span>} /></div>
+      <div class="ad-azioni"><Tasto tipo="sec" piccolo icona={Icone.mappa} onClick={() => p.setPiena(s ?? 'giorno')}>Indicazioni</Tasto><Tasto tipo="ter" piccolo onClick={() => p.salta(n)}>Saltiamolo</Tasto></div>
     </>;
   };
   if (stato.tipo === 'prima') {
     const p0 = calc.righe.find((x): x is RigaV => x.t === 'voce')!;
-    const m = p.meteoG;
     const fisso = p0.voce.bloccata !== undefined;
     return <>
-      <div class="dora"><span class="dot" />Buongiorno · {giornoNome(p.data)}</div>
-      <div class="dstato">Si parte tra {durataLunga(calc.righe[0].ora - t)}<small>Uscite alle {hm(calc.righe[0].ora)} per essere {alA(nomeR(p0))} {fisso ? `alle ${hm(p0.ora - ANTICIPO)}, un quarto d'ora prima della visita` : `alle ${hm(p0.ora)}`}.</small></div>
-      <div class="say" style="margin-top:14px"><FirmaGuida /><p>{briefing(calc, m, nomeR, p.tram)}</p></div>
+      <Titolo occhiello={<>Buongiorno · {giornoNome(p.data)}</>} tit={<>Si parte tra {durataLunga(calc.righe[0].ora - t)}</>}
+        frase={<>Uscite alle <b class="num">{hm(calc.righe[0].ora)}</b> per essere {alA(nomeR(p0))} {fisso ? <>alle <span class="num">{hm(p0.ora - ANTICIPO)}</span>, un quarto d'ora prima della visita</> : <>alle <span class="num">{hm(p0.ora)}</span></>}.</>} />
+      <div class="ad-guida"><Firma ruolo="guida" testo="La Guida · la giornata in breve" /><p class="u-detto">{briefing(calc, p.meteoG, nomeR, p.tram)}</p></div>
       {poi(t, 'La prima tappa')}
     </>;
   }
@@ -319,9 +317,12 @@ function Stato(p: { ctx: CtxPrepara; calc: Calcolo; stato: StatoGiornata; t: num
     const pr = Math.max(0, Math.min(100, Math.round(((t - r.ora) / (r.fine - r.ora)) * 100)));
     const entra = stato.tipo === 'attesa';
     return <>
-      <div class="dora"><span class="dot" />{entra ? 'Siete arrivati' : 'Siete qui'}</div>
-      <div class="hero"><Foto nome={nomeR(r)} fotoId={r.luogo?.foto?.id} /><div class="sh" /><div class="cap"><b>{nomeR(r)}</b><span class="num">{entra ? `si entra alle ${hm(r.ora)} · tra ${r.ora - t} min` : `fino alle ${hm(r.fine)} circa · restano ${r.fine - t} min`}</span>{!entra && <div class="prog"><i style={{ width: `${pr}%` }} /></div>}</div></div>
-      <div class="row2">{r.luogo && <button class="db as" onClick={() => setSh({ k: 'racconto', l: r.luogo! })}>Racconto della Guida</button>}{!entra && <button class="db ln" onClick={() => setSh({ k: 'resta', r })}>Restiamo di più</button>}</div>
+      <div class="hero"><Foto nome={nomeR(r)} fotoId={r.luogo?.foto?.id} /><div class="sh" />
+        <div class="cap"><div class="dora"><span class="dot" />{entra ? 'Siete arrivati' : 'Siete qui'}</div><h2 class="dstato">{nomeR(r)}</h2></div></div>
+      <p class="ad-frase num">{entra ? `Si entra alle ${hm(r.ora)}, tra ${r.ora - t} min.` : `Fino alle ${hm(r.fine)} circa · restano ${r.fine - t} min`}</p>
+      {!entra && <div class="prog" role="progressbar" aria-valuenow={pr} aria-valuemin={0} aria-valuemax={100} aria-label="Tempo passato alla tappa"><i style={{ width: `${pr}%` }} /></div>}
+      {r.luogo && <Tasto largo class="ad-cta" onClick={() => setSh({ k: 'racconto', l: r.luogo! })}>Racconto della Guida</Tasto>}
+      {!entra && <div class="ad-azioni"><Tasto tipo="sec" piccolo onClick={() => setSh({ k: 'resta', r })}>Restiamo di più</Tasto></div>}
       {poi(t)}
     </>;
   }
@@ -331,24 +332,25 @@ function Stato(p: { ctx: CtxPrepara; calc: Calcolo; stato: StatoGiornata; t: num
     const dest = calc.righe[calc.righe.indexOf(r) + 1];
     const partito = t >= r.ora;
     return <>
-      <div class="dora"><span class="dot" />{stato.tipo === 'rientro' ? 'Rientro' : partito ? 'In viaggio' : `Si parte alle ${hm(r.ora)}`}</div>
-      <div class="dstato">Verso {verso}<small>Arrivo alle {hm(arrivo)} · {r.s.modo === 'mezzi' ? (r.s.linee?.length ? `con ${r.s.linee.map((l) => l.nome).join(' e ')}` : 'con i mezzi') : 'a piedi'}{r.s.fonte === 'stima' ? ' · tempo stimato' : ''}</small></div>
+      <Titolo occhiello={stato.tipo === 'rientro' ? 'Rientro' : partito ? 'In viaggio' : `Si parte alle ${hm(r.ora)}`} tit={<>Verso {verso}</>}
+        frase={<>Arrivo alle <b class="num">{hm(arrivo)}</b> · {r.s.modo === 'mezzi' ? (r.s.linee?.length ? `con ${r.s.linee.map((l) => l.nome).join(' e ')}` : 'con i mezzi') : 'a piedi'}{r.s.fonte === 'stima' ? ', tempo stimato' : ''}</>} />
       <button class="mapbox" onClick={() => p.setPiena(r)} aria-label="Mappa a schermo intero">
-        <Mappa punti={puntiTratto(p.io, r, stato.tipo === 'rientro')} tratti={[trattoDi(p.io, r)]} etichetta={`Percorso verso ${verso}`} altezza="240px" />
-        <span class="copri" /><span class="eta num">{partito ? `mancano ${Math.max(1, arrivo - t)} min` : `partenza tra ${r.ora - t} min`}</span><span class="apri"><GI.map />A schermo intero</span>
+        <Mappa punti={puntiTratto(p.io, r, stato.tipo === 'rientro')} tratti={[trattoDi(p.io, r)]} etichetta={`Percorso verso ${verso}`} altezza="220px" />
+        <span class="copri" /><span class="eta num">{partito ? `${Math.max(1, arrivo - t)} min` : `tra ${r.ora - t} min`}</span><span class="apri"><Icone.mappa />Apri</span>
       </button>
       <Passi s={r} t={t} verso={verso} />
-      {dest?.t === 'voce' && <><div class="sec"><h3>Arrivati</h3></div><button class="poi" onClick={() => setSh({ k: 'luogo', r: dest })}><Foto nome={nomeR(dest)} fotoId={dest.luogo?.foto?.id} /><div class="c"><div class="d">{dest.voce.bloccata !== undefined ? `orario fisso alle ${hm(dest.ora)}` : `dalle ${hm(dest.ora)}`}{dest.luogo?.zona ? ` · ${dest.luogo.zona}` : ''}</div><div class="t">{nomeR(dest)}</div></div></button></>}
+      {dest?.t === 'voce' && <><div class="sec"><h3>All'arrivo</h3></div>
+        <div class="u-lista"><RigaFoto nome={nomeR(dest)} fotoId={dest.luogo?.foto?.id} onApri={() => setSh({ k: 'luogo', r: dest })} meta={<span class="num">{dest.voce.bloccata !== undefined ? `orario fisso alle ${hm(dest.ora)}` : `dalle ${hm(dest.ora)}`}{dest.luogo?.zona ? ` · ${dest.luogo.zona}` : ''}</span>} /></div></>}
     </>;
   }
   if (stato.tipo === 'pasto' && r?.t === 'pasto') {
     const pranzo = r.tipo === 'pranzo';
     const vicino = ultimaVoce(calc, t);
     return <>
-      <div class="dora"><span class="dot" />{pranzo ? 'Pausa pranzo' : 'Cena'}</div>
-      <div class="dstato">{pranzo ? (r.veloce ? 'Pranzo veloce' : 'Pranzo libero') : 'Cena libera'}<small>Fino alle {hm(r.fine)}.{vicino ? ` Siete vicino ${alA(nomeR(vicino))}.` : ''}</small></div>
-      <button class="db as full" style="margin-top:14px" onClick={() => setSh({ k: 'cerca', tipo: r.tipo })}><GI.srch />Cerca dove mangiare qui vicino</button>
-      <div class="say" style="margin-top:12px"><FirmaGuida /><p>{pranzo ? 'Per mangiare ungherese vero conviene un\'étkezde: piatti di casa, pochi turisti, si paga poco. Con Cerca vi mostro quelle aperte qui vicino.' : 'In centro trovate posti aperti fino a tardi; il venerdì e il sabato conviene prenotare.'}</p></div>
+      <Titolo occhiello={pranzo ? 'Pausa pranzo' : 'Cena'} tit={pranzo ? (r.veloce ? 'Pranzo veloce' : 'Pranzo libero') : 'Cena libera'}
+        frase={<>Fino alle <span class="num">{hm(r.fine)}</span>.{vicino ? ` Siete vicino ${alA(nomeR(vicino))}.` : ''}</>} />
+      <Tasto largo class="ad-cta" icona={Icone.mangiare} onClick={() => setSh({ k: 'cerca', tipo: r.tipo })}>Cerca dove mangiare</Tasto>
+      <div class="ad-guida"><Firma ruolo="guida" /><p class="u-detto">{pranzo ? 'Per mangiare come i locali conviene una trattoria di cucina di casa, lontana dalle vie turistiche: pochi piatti, si paga poco.' : 'In centro trovate posti aperti fino a tardi; il venerdì e il sabato conviene prenotare.'}</p></div>
       {poi(t)}
     </>;
   }
@@ -359,12 +361,11 @@ function Stato(p: { ctx: CtxPrepara; calc: Calcolo; stato: StatoGiornata; t: num
       .filter((x) => x.min <= 20 && x.l.durata <= fine - t).sort((a, b) => a.min - b.min).slice(0, 1);
     const casa = Math.max(2, Math.round((distanzaKm(p.io, ctx.alloggio) * 1.3 / 4.5) * 60));
     return <>
-      <div class="dora"><span class="dot" />Tempo libero</div>
-      <div class="dstato">Liberi fino alle {hm(fine)}<small>{durata(fine - t)} senza programmi. Qualche idea qui vicino, se vi va.</small></div>
-      <div class="didee">
-        {idee.map((x) => <button class="didea" onClick={() => setSh({ k: 'idea', l: x.l, min: x.min })}><span class="ic"><GI.pin /></span><span><b>{x.l.nome}</b><small>{x.min} min a piedi · dal vostro parco</small></span></button>)}
-        <a class="didea" href="#/cerca"><span class="ic"><GI.caffe /></span><span><b>Un caffè o un dolce</b><small>con Cerca, aperti adesso qui vicino</small></span></a>
-        <button class="didea" onClick={() => toast(`Alloggio a circa ${casa} minuti a piedi`)}><span class="ic"><GI.ca /></span><span><b>Riposo in alloggio</b><small>{casa} min a piedi, poi si riparte</small></span></button>
+      <Titolo occhiello="Tempo libero" tit={<>Liberi fino alle <span class="num">{hm(fine)}</span></>} frase={`${durata(fine - t)} senza programmi. Qualche idea qui vicino, se vi va.`} />
+      <div class="u-lista ad-idee">
+        {idee.map((x) => <RigaFoto nome={x.l.nome} fotoId={x.l.foto?.id} meta={`${x.min} min a piedi · dal vostro parco`} onApri={() => setSh({ k: 'idea', l: x.l, min: x.min })} />)}
+        <RigaLuogo piccola icona={Icone.caffe} nome="Un caffè o un dolce" meta="con Cerca, aperti adesso qui vicino" href="#/cerca" destra={<Icone.avanti />} />
+        <RigaLuogo piccola icona={GI.ca} nome="Riposo in alloggio" meta={`${casa} min a piedi, poi si riparte`} onApri={() => toast(`Alloggio a circa ${casa} minuti a piedi`)} />
       </div>
       {poi(t)}
     </>;
@@ -372,10 +373,20 @@ function Stato(p: { ctx: CtxPrepara; calc: Calcolo; stato: StatoGiornata; t: num
   // sera: giornata finita, il briefing di domani
   const tutte = calc.righe.filter((x) => x.t === 'voce').length;
   return <>
-    <div class="dora"><span class="dot" />Buonanotte</div>
-    <div class="dstato">Giornata finita<small>{tutte === 1 ? 'Una tappa su una' : `${numero(tutte).replace(/^./, (c) => c.toUpperCase())} tappe su ${numero(tutte)}`}. Ecco cosa vi aspetta domani.</small></div>
+    <Titolo occhiello="Buonanotte" tit="Giornata finita" frase={`${tutte === 1 ? 'Una tappa su una' : `${numero(tutte).replace(/^./, (c) => c.toUpperCase())} tappe su ${numero(tutte)}`}. Ecco cosa vi aspetta domani.`} />
     <Domani ctx={ctx} data={sposta(p.data, 1)} />
   </>;
+}
+
+/** Riga di lista con la foto vera del luogo (Google o quelle dell'app); senza foto, l'icona del luogo. */
+function RigaFoto(p: { nome: string; fotoId?: string; meta?: ComponentChildren; nota?: ComponentChildren; onApri?: () => void }) {
+  const url = fotoLuogo(p.nome, p.fotoId);
+  return <RigaLuogo nome={p.nome} meta={p.meta} nota={p.nota} foto={url ?? undefined} icona={url ? undefined : Icone.luogo} onApri={p.onApri} destra={<Icone.avanti />} />;
+}
+function fotoLuogo(nome: string, fotoId?: string): string | null {
+  // eslint-disable-next-line react-hooks/rules-of-hooks
+  const g = useFoto(fotoId);
+  return g ?? fotoStatica(nome);
 }
 
 const durataLunga = (m: number) => (m < 60 ? `${Math.max(1, m)} ${m === 1 ? 'minuto' : 'minuti'}` : durata(m));
@@ -438,7 +449,7 @@ function Oggi(p: { calc: Calcolo; t: number; nomeR: (r: RigaV) => string; apri: 
     const st = p.t >= fine ? 'fatto' : p.t >= r.ora ? 'ora' : '';
     const n = r.t === 'voce' ? p.nomeR(r) : r.t === 'pasto' ? (r.tipo === 'pranzo' ? 'Pranzo libero' : 'Cena libera') : i === 0 ? 'Partenza dall\'alloggio' : 'Rientro in alloggio';
     const Tag = r.t === 'voce' ? 'button' : 'div';
-    return <Tag class={`og ${st}`} onClick={r.t === 'voce' ? () => p.apri(r) : undefined}><span class="h num">{hm(r.ora)}</span><span class="b" /><span>{n}{st === 'ora' && <small>adesso</small>}</span></Tag>;
+    return <Tag class={`og ${st}`} onClick={r.t === 'voce' ? () => p.apri(r) : undefined}><span class="h num">{hm(r.ora)}</span><span class="b" /><span class="n">{n}{st === 'ora' && <small>adesso</small>}</span></Tag>;
   })}</div>;
 }
 
@@ -447,7 +458,7 @@ function MeteoOre(p: { ore: { ora: number; t: number; p: number; c: number }[]; 
   const ore = p.ore.filter((o) => o.ora >= Math.max(7, h) && o.ora <= 23).slice(0, 10);
   if (!ore.length) return null;
   return <>
-    <div class="sec"><h3>Meteo ora per ora</h3><span>Open-Meteo</span></div>
+    <div class="sec"><h3>Meteo</h3><span>ora per ora</span></div>
     <div class="ore" role="list" aria-label="Meteo ora per ora">{ore.map((o) => { const I = iconaMeteo(o.c, p.tram !== undefined && o.ora * 60 >= p.tram); return <div role="listitem" class={o.ora === h ? 'on' : ''}><span class="num">{o.ora === h ? 'ora' : `${o.ora}`}</span><I /><b class="num">{o.t}°</b>{o.p >= 30 ? <span class="pp2 num">{o.p}%</span> : <span class="pp2" aria-hidden="true">&nbsp;</span>}</div>; })}</div>
   </>;
 }
@@ -472,8 +483,8 @@ function Domani(p: { ctx: CtxPrepara; data: string }) {
   const lasciate = ctx.finestre[g.data]?.a;
   return <>
     <div class="sec"><h3>Domani</h3><span>{giornoNome(g.data)}</span></div>
-    <a class="dom" href={`#/prepara/giorno/${g.data}`}>{l ? <Foto nome={l.nome} fotoId={l.foto?.id} /> : <div class="ph" style={{ background: `var(--g${(i % 6) + 1}, #2F62F5)` }} />}<div class="sh" /><div class="band" style={{ background: `var(--g${(i % 6) + 1}, #2F62F5)` }} />
-      <div class="tx"><span>Giorno {i + 1}{m ? ` · ${m.max}°` : ''}{m?.pioggia.length ? ` · pioggia dalle ${m.pioggia[0]}` : ''}</span><b>{g.titolo}</b></div></a>
+    <a class="dom" href={`#/prepara/giorno/${g.data}`}>{l && <Foto nome={l.nome} fotoId={l.foto?.id} />}<div class="sh" />
+      <div class="tx"><span><i class="pt" style={{ background: `var(--g${(i % 6) + 1}, #2F62F5)` }} />Giorno {i + 1}{m ? ` · ${m.max}°` : ''}</span><b>{g.titolo}</b></div></a>
     <div class="brief">
       {c.righe[0] && g.voci.length > 0 && <div><span><GI.ca /></span><span>Si parte alle <b class="num">{hm(c.righe[0].ora)}</b>{primo ? (primo.s.modo === 'mezzi' ? <>, con {primo.s.linee?.length ? primo.s.linee.map((x) => x.nome).join(' e ') : 'i mezzi'} verso {primo.verso}.</> : <>, a piedi verso {primo.verso}.</>) : '.'}</span></div>}
       {fisse.map((r) => <div><span><GI.cal /></span><span>{nomeVoce(r.voce, ctx.mappa)} alle <b class="num">{hm(r.ora)}</b>: orario fisso, arrivate un quarto d'ora prima.</span></div>)}
@@ -505,9 +516,8 @@ function Transito(p: { tratte: Tratta[]; adesso: Date; fuso: string; ritorno: bo
   else if (s.tipo === 'attesa') { tit = s.prossima.mezzo === 'aereo' ? `All'${nomePosto(s.prossima.da).replace(/^Aeroporto/, 'aeroporto')}` : `A ${nomePosto(s.dopo.a)}`; sub = `${titoloT(s.prossima)} alle ${ora(s.prossima, 'partenza')}, tra ${durata(s.tra)}.`; }
   else { tit = p.ritorno ? 'Siete a casa' : 'Arrivati'; sub = p.ritorno ? 'Bentornati.' : 'Benvenuti: da qui comincia la giornata.'; }
   return <>
-    <div class="dora"><span class="dot" />Giorno di viaggio · {p.ritorno ? 'ritorno' : 'andata'}</div>
-    <div class="dstato">{tit}<small>{sub}</small></div>
-    {volo && <a class="db as full" style="margin-top:14px" href="#/strumenti/documenti"><GI.doc />Apri le carte d'imbarco</a>}
+    <Titolo occhiello={`Giorno di viaggio · ${p.ritorno ? 'ritorno' : 'andata'}`} tit={tit} frase={sub} />
+    {volo && <a class="u-tasto pri largo ad-cta" href="#/strumenti/documenti"><GI.doc />Apri le carte d'imbarco</a>}
     <div class="sec"><h3>{p.ritorno ? 'Il ritorno' : 'La catena di oggi'}</h3><span>{c.filter((x) => new Date(x.arrivo) <= p.adesso).length} di {c.length} fatte</span></div>
     <div class="oggi">
       {c.map((x) => {
@@ -520,25 +530,17 @@ function Transito(p: { tratte: Tratta[]; adesso: Date; fuso: string; ritorno: bo
   </>;
 }
 
-// ---------- fogli ----------
-function Foglio(p: { chiudi: () => void; children: ComponentChildren }) {
-  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === 'Escape') p.chiudi(); }; addEventListener('keydown', k); return () => removeEventListener('keydown', k); }, []);
-  return <><div class="vel" onClick={p.chiudi} /><div class="sheet" role="dialog" aria-modal="true">{p.children}</div></>;
-}
-
-function FoglioLuogo(p: { r: RigaV; nomeR: (r: RigaV) => string; apriRacconto: (l: Luogo) => void; indicazioni: () => void; chiudi: () => void }) {
+// ---------- fogli (il Foglio è quello del sistema) ----------
+function FoglioLuogo(p: { r: RigaV }) {
   const l = p.r.luogo;
   return <>
-    <div class="himg"><Foto nome={p.nomeR(p.r)} fotoId={l?.foto?.id} /></div>
-    <h3>{p.nomeR(p.r)}</h3>
-    <div class="mu num" style="font-size:14px">{hm(p.r.ora)} · {durataTesto(p.r.fine - p.r.ora)}{p.r.voce.bloccata !== undefined ? ' · orario fisso' : ''}{l?.zona ? ` · ${l.zona}` : ''}</div>
-    {l?.nota && <p style="font-size:15px;margin-top:8px">{l.nota}</p>}
-    <div class="row2">{l && <button class="db as" onClick={() => p.apriRacconto(l)}>Racconto della Guida</button>}<button class="db ln" onClick={p.indicazioni}><GI.map />Indicazioni</button></div>
-    <button class="db gh full" style="margin-top:6px" onClick={p.chiudi}>Chiudi</button>
+    <div class="ad-foto"><Foto nome={l?.nome ?? ''} fotoId={l?.foto?.id} /></div>
+    <p class="u-sec num">{hm(p.r.ora)} · {durataTesto(p.r.fine - p.r.ora)}{p.r.voce.bloccata !== undefined ? ' · orario fisso' : ''}{l?.zona ? ` · ${l.zona}` : ''}</p>
+    {l?.nota && <p class="u-detto">{l.nota.charAt(0).toUpperCase() + l.nota.slice(1)}</p>}
   </>;
 }
 
-function FoglioRacconto(p: { l: Luogo; imp: Impostazioni; citta: string; chiudi: () => void }) {
+function FoglioRacconto(p: { l: Luogo; imp: Impostazioni; citta: string }) {
   const [r, setR] = useState<(Racconto & { quando: string }) | null>(null);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
@@ -548,35 +550,31 @@ function FoglioRacconto(p: { l: Luogo; imp: Impostazioni; citta: string; chiudi:
     return () => { vivo = false; };
   }, [p.l.id]);
   return <>
-    <div class="himg"><Foto nome={p.l.nome} fotoId={p.l.foto?.id} /></div>
-    <FirmaGuida t="Guida · racconto" /><h3 style="margin-top:6px">{p.l.nome}</h3>
-    {!r && !err && <p class="attesa" role="status">La Guida sta preparando il racconto…</p>}
-    {err && <div class="avv"><span class="ic"><GI.warn /></span><div>{err}</div></div>}
-    {r && <><div class="dfatti">{r.fatti.map((f) => <div class="dfatto"><b>{f.titolo}</b>{f.testo}</div>)}</div>
-      <div class="dfonte">{r.fonti.length ? <>Fonti: {r.fonti.map((f, i) => <>{i ? ', ' : ''}<a href={f.url} target="_blank" rel="noopener">{f.titolo}</a></>)} · </> : 'Senza fonti: prendetelo con cautela · '}letto il {new Date(r.quando).toLocaleDateString('it-IT')}. Resta sul telefono anche senza rete.</div></>}
-    <button class="db ln full" style="margin-top:14px" onClick={p.chiudi}>Chiudi</button>
+    <div class="ad-foto"><Foto nome={p.l.nome} fotoId={p.l.foto?.id} /></div>
+    <Firma ruolo="guida" testo="Il racconto della Guida" />
+    {!r && !err && <p class="u-sec" role="status" style="margin-top:8px">La Guida sta preparando il racconto…</p>}
+    {err && <p class="u-nota warn"><Icone.avviso /><span>{err}</span></p>}
+    {r && <><div class="dfatti">{r.fatti.map((f, i) => <div class="dfatto"><span class="n num">{i + 1}</span><div><b>{f.titolo}</b><p>{f.testo}</p></div></div>)}</div>
+      <p class="u-did dfonte">{r.fonti.length ? <>Fonti: {r.fonti.map((f, i) => <>{i ? ', ' : ''}<a href={f.url} target="_blank" rel="noopener">{f.titolo}</a></>)} · </> : 'Senza fonti: prendetelo con cautela · '}letto il {new Date(r.quando).toLocaleDateString('it-IT')}. Resta sul telefono anche senza rete.</p></>}
   </>;
 }
 
-/** `prova`: giorno/ora scelti col selettore. Si vede cosa cambierebbe, ma il piano vero non si tocca. */
-function FoglioCambia(p: { s: Extract<Sh, { k: 'cambia' }>; prova?: boolean; applica: () => void; chiudi: () => void }) {
+/** Cosa cambia nel resto della giornata: prima barrato, dopo in evidenza. I tasti stanno nel piede del foglio. */
+function FoglioCambia(p: { s: Extract<Sh, { k: 'cambia' }> }) {
   const { c } = p.s;
-  if (!c.righe.length && !c.nuoviAvvisi.length) return <><h3>Non cambia niente</h3><button class="db ln full" style="margin-top:14px" onClick={p.chiudi}>Chiudi</button></>;
+  if (!c.righe.length && !c.nuoviAvvisi.length) return <p class="u-sec">Non cambia niente nel resto della giornata.</p>;
   return <div role="region" aria-label="Cosa cambia">
-    <FirmaGuida /><h3 style="margin-top:8px">{p.s.tit}</h3>
-    <div class="mu" style="font-size:14px">Ecco cosa cambia nel resto della giornata{c.nuoviAvvisi.length ? ', e una cosa da sapere' : ''}.</div>
+    <p class="u-sec">Ecco cosa cambia nel resto della giornata{c.nuoviAvvisi.length ? ', e una cosa da sapere' : ''}.</p>
     <div class="diff">
-      {c.righe.map((r) => <div class="dr"><span class="g">oggi</span><div>
-        {r.tipo === 'tolta' ? <><s>{r.prima !== undefined ? hm(r.prima) : ''} {r.nome}</s><div class="okk">{/Pranzo|Cena/.test(r.nome) ? 'non serve più' : 'torna nel parco'}</div></>
-          : r.tipo === 'aggiunta' ? <><div class="nv">{r.dopo !== undefined ? hm(r.dopo) : ''} {r.nome}</div><div class="okk">aggiunto</div></>
-          : (r.tipo === 'ora' || r.tipo === 'rientro') && r.prima !== undefined && r.dopo !== undefined ? <><s>{hm(r.prima)} {r.nome}</s><div class="nv">{hm(r.dopo)} {r.nome}</div></>
-          : <><div class="nv">{r.nome}</div><div class="mu" style="font-size:13px">{r.testo}</div></>}
-      </div></div>)}
-      {c.nuoviAvvisi.map((a) => <div class="dr"><span class="g" style="color:var(--warn)">Nota</span><div class="w">{a.testo}</div></div>)}
-      {c.avvisiRisolti.map((a) => <div class="dr"><span class="g" style="color:var(--ok)">Risolto</span><div class="okk">{a.testo}</div></div>)}
+      {c.righe.map((r) => <div class="dr">
+        {r.tipo === 'tolta' ? <><s class="num">{r.prima !== undefined ? hm(r.prima) : ''} {r.nome}</s><span class="okk">{/Pranzo|Cena/.test(r.nome) ? 'non serve più' : 'torna nel parco'}</span></>
+          : r.tipo === 'aggiunta' ? <><span class="nv num">{r.dopo !== undefined ? hm(r.dopo) : ''} {r.nome}</span><span class="okk">aggiunto</span></>
+          : (r.tipo === 'ora' || r.tipo === 'rientro') && r.prima !== undefined && r.dopo !== undefined ? <><span class="nv"><s class="num">{hm(r.prima)}</s> <span class="num">{hm(r.dopo)}</span> {r.nome}</span></>
+          : <><span class="nv">{r.nome}</span><span class="u-sec">{r.testo}</span></>}
+      </div>)}
+      {c.nuoviAvvisi.map((a) => <p class="u-nota warn"><Icone.avviso /><span>{a.testo}</span></p>)}
+      {c.avvisiRisolti.map((a) => <p class="u-nota"><Icone.ok /><span>{a.testo}</span></p>)}
     </div>
-    {p.prova ? <div class="row2" style="margin-top:14px"><button class="db tx" onClick={p.chiudi}>Solo prova: il piano non cambia</button></div>
-      : <div class="row2" style="margin-top:14px"><button class="db tx" onClick={p.applica}>Conferma</button><button class="db ln" onClick={p.chiudi}>Annulla</button></div>}
   </div>;
 }
 
@@ -587,27 +585,18 @@ function MappaPiena(p: { ctx: CtxPrepara; calc: Calcolo | null; piena: RigaS | '
     const punti: Segnaposto[] = [{ ...p.ctx.alloggio, testo: 'casa', casa: true, titolo: 'Alloggio' }, ...voci.map((r, i) => ({ lat: r.luogo!.lat, lng: r.luogo!.lng, testo: String(i + 1), colore: col, titolo: p.nomeR(r) }))];
     const tratti: Tratto[] = (p.calc?.righe.filter((r): r is RigaS => r.t === 'spost') ?? []).map((r) => ({ da: [r.da.lat, r.da.lng], a: [r.a.lat, r.a.lng], modo: r.s.modo, poly: r.s.poly, colore: col }));
     return <div class="mfull2"><Mappa punti={punti} tratti={tratti} interattiva etichetta="Mappa del giorno" altezza="100%" />
-      <div class="bar"><button class="ib" aria-label="Chiudi" onClick={p.chiudi}><GI.x /></button><span class="t">Oggi, {giornoNome(p.data)}</span></div></div>;
+      <div class="bar"><button class="u-icona piena" aria-label="Chiudi" onClick={p.chiudi}><Icone.chiudi /></button><span class="t">Oggi, {giornoNome(p.data)}</span></div></div>;
   }
   const r = p.piena;
   const casa = p.calc.righe[p.calc.righe.indexOf(r) + 1]?.t === 'casa';
   const verso = casa ? 'casa' : r.verso;
   return <div class="mfull2"><Mappa punti={puntiTratto(p.io, r, casa)} tratti={[trattoDi(p.io, r)]} interattiva etichetta={`Percorso verso ${verso}`} altezza="100%" />
-    <div class="bar"><button class="ib" aria-label="Chiudi" onClick={p.chiudi}><GI.x /></button><span class="t">Verso {verso}</span></div>
-    <div class="pan"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b style="font-size:20px;letter-spacing:-.02em">{r.s.minuti} min {r.s.modo === 'mezzi' ? (r.s.linee?.length ? `con ${r.s.linee.map((l) => l.nome).join(' e ')}` : 'con i mezzi') : 'a piedi'}</b><span class="mu num">arrivo {hm(Math.max(p.t, r.ora) + r.s.minuti)}</span></div>
+    <div class="bar"><button class="u-icona piena" aria-label="Chiudi" onClick={p.chiudi}><Icone.chiudi /></button><span class="t">Verso {verso}</span></div>
+    <div class="pan"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b class="pt2">{r.s.minuti} min {r.s.modo === 'mezzi' ? (r.s.linee?.length ? `con ${r.s.linee.map((l) => l.nome).join(' e ')}` : 'con i mezzi') : 'a piedi'}</b><span class="u-sec num">arrivo {hm(Math.max(p.t, r.ora) + r.s.minuti)}</span></div>
       <Passi s={r} t={p.t} verso={verso} />
-      <div class="mu" style="font-size:12px;margin-top:8px">{r.s.fonte === 'google' ? 'Percorso di Google.' : 'Tracciato in linea retta e tempo stimato: con la chiave di Google, percorso e linee vere.'}</div></div></div>;
+      <div class="u-did" style="margin-top:8px">{r.s.fonte === 'google' ? 'Percorso di Google.' : 'Tracciato in linea retta e tempo stimato: con la chiave di Google, percorso e linee vere.'}</div></div></div>;
 }
 
-/** La barra della Guida, sempre in fondo: testo libero. */
-function Barra(p: { onInvia: (t: string) => void }) {
-  const [t, setT] = useState('');
-  return <div class="foot"><form class="comp" onSubmit={(e) => { e.preventDefault(); const x = t.trim(); if (!x) return; setT(''); p.onInvia(x); }}>
-    <span class="ci" aria-hidden="true"><Icone.guida /></span>
-    <input aria-label="Chiedete alla Guida" placeholder="Chiedete alla Guida…" value={t} autocomplete="off" enterkeyhint="send" onInput={(e) => setT((e.target as HTMLInputElement).value)} />
-    <button type="submit" aria-label="Invia" disabled={!t.trim()}><GI.send /></button>
-  </form></div>;
-}
 
 /** Selettore d'ora di prova: SOLO in anteprima / Claude simulato, per provare la giornata prima di partire. */
 export function Selettore(p: { v: CtxPrepara['v']; ctx: CtxPrepara; data: string; t: number; prova: boolean }) {

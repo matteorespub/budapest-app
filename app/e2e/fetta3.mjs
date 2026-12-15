@@ -71,7 +71,7 @@ try {
       await vai(`#/adesso/2026-12-16/${ora}`, n === 'in-viaggio' ? 2500 : 900);
       const s = await p.textContent('.gd .pg');
       ok(`${t} 16 dic ${ora}: ${n}`, re.test(s), s.slice(0, 90));
-      ok(`${t} ${ora}: una sola azione principale piena`, (await p.locator('.gd .pg .db.as, .gd .pg .db.ac').count()) <= 1);
+      ok(`${t} ${ora}: una sola azione principale piena`, (await p.locator('.gd .pg .u-tasto.pri').count()) <= 1);
       await foto(`${nome}-16-${ora}-${n}`);
     }
     // ---- il 15 dicembre: catena della logistica
@@ -92,7 +92,7 @@ try {
   await p.waitForSelector('.dfatto', { timeout: 8000 });
   ok('racconto della Guida: curiosità con fonte e data', /Lo stesso numero, due volte/.test(await p.textContent('.sheet')) && /Fonti:/.test(await p.textContent('.sheet')));
   await foto('A-racconto');
-  await p.click('.sheet button:has-text("Chiudi")'); await pausa();
+  await p.click('.sheet button[aria-label=Chiudi]'); await pausa();
 
   // ---- Restiamo di più: cosa cambia, poi conferma
   await p.click('button:has-text("Restiamo di più")'); await pausa();
@@ -113,7 +113,7 @@ try {
   await p.click('.sheet button:has-text("+ 30 min")'); await pausa(400);
   await p.click('.sheet button:has-text("Conferma")'); await pausa(700);
   const pianoDopo = await p.evaluate(async () => { const db = await new Promise((ok) => { const r = indexedDB.open('viaggio'); r.onsuccess = () => ok(r.result); }); return new Promise((ok) => { const q = db.transaction('piano').objectStore('piano').get('corrente'); q.onsuccess = () => ok(q.result); }); });
-  ok('confermato: Parlamento 2 h nel piano, fino alle 12:00', pianoDopo.giorni[1].voci[0].durata === 120 && /fino alle 12:00/.test(await p.textContent('.hero')));
+  ok('confermato: Parlamento 2 h nel piano, fino alle 12:00', pianoDopo.giorni[1].voci[0].durata === 120 && /fino alle 12:00/i.test(await p.textContent('.ad-frase')));
   await p.clock.setSystemTime(new Date('2026-12-14T15:00:00Z'));
 
   // ---- Chiedete alla Guida (simulata): saltare una tappa propone, non cambia
@@ -190,11 +190,11 @@ try {
   await p.reload({ waitUntil: 'networkidle' }); await pausa(500);
   await vai('#/adesso/2026-12-19/0020', 1200);
   const mezzanotte = await p.textContent('.pg');
-  ok('00:20 ancora allo Szimpla: resta la serata di venerdì, non "prima di uscire" di sabato', /Siete qui/.test(mezzanotte) && /Szimpla Kert/.test(mezzanotte) && /ven(erdì)? 18/i.test(await p.textContent('.top .sub')), (await p.textContent('.top .sub')) + ' ' + mezzanotte.slice(0, 80));
+  ok('00:20 ancora allo Szimpla: resta la serata di venerdì, non "prima di uscire" di sabato', /Siete qui/.test(mezzanotte) && /Szimpla Kert/.test(mezzanotte) && /ven(erdì)? 18/i.test(await p.textContent('.u-testata .u-sotto')), (await p.textContent('.u-testata .u-sotto')) + ' ' + mezzanotte.slice(0, 80));
   ok('00:20: l\'ora si legge 00:20, non 24:20', /00:20/.test(await testo()) && !/2[45]:\d\d/.test(await testo()));
   await foto('mezzanotte-0020');
   await vai('#/adesso/2026-12-19/0430', 900);
-  ok('04:30: è sabato', /sab(ato)? 19/i.test(await p.textContent('.top .sub')));
+  ok('04:30: è sabato', /sab(ato)? 19/i.test(await p.textContent('.u-testata .u-sotto')));
 
   // ---- senza rete: dopo il primo caricamento l'app, il piano, i documenti e la sicurezza si aprono; l'AI lo dice
   await p.evaluate(async () => { await navigator.serviceWorker.ready; });
