@@ -6,7 +6,7 @@ import { calcolaGiorno, cosaCambia, controllaPiano, hm, durataTesto, nomeVoce, N
 import { nomeGiorno } from '../motore/osservazioni';
 import { catena } from '../motore/catena';
 import { oraIn } from '../motore/date';
-import { salvaPiano, salvaLuogo, memorizza, ricorda } from '../dati/db';
+import { salvaPiano, salvaLuogo, memorizza } from '../dati/db';
 import { percorsi as chiediPercorsi, chiavePercorso, ErroreGoogle } from '../servizi/google';
 import { istante } from '../motore/date';
 import { SoluzioniMezzi, IndicazioniPiedi } from '../ui/mezzi-pigro';
@@ -25,24 +25,30 @@ const METEO: Record<string, string> = { sereno: 'sereno', nuvoloso: 'nuvoloso', 
 function usePercorsi(ctx: CtxPrepara, giorni: Giorno[]): { mappa: Map<string, PercorsiNoti>; stato: string | null } {
   const [mappa, setMappa] = useState(new Map<string, PercorsiNoti>());
   const [stato, setStato] = useState<string | null>(null);
-  const firma = JSON.stringify(giorni.map((g) => g.voci.map((v) => v.luogoId ?? '')));
+  const firma = JSON.stringify([giorni, ctx.alloggio, ctx.mappa, ctx.piano?.criteri, ctx.finestre]);
   useEffect(() => {
     let vivo = true;
     (async () => {
-      const coppie: { a: { lat: number; lng: number }; b: { lat: number; lng: number }; quando: Date }[] = [];
+      const coppie: { data: string; a: { lat: number; lng: number }; b: { lat: number; lng: number }; quando: Date }[] = [];
       for (const g of giorni) {
         const c = calcolaGiorno(g.voci, ctx.contesto(g.data));
-        for (const r of c.righe) if (r.t === 'spost') coppie.push({ a: r.da, b: r.a, quando: istante(g.data, hm(r.ora), ctx.dest.fuso) });
+        for (const r of c.righe) if (r.t === 'spost') coppie.push({ data: g.data, a: r.da, b: r.a, quando: istante(g.data, hm(r.ora), ctx.dest.fuso) });
       }
       const m = new Map<string, PercorsiNoti>();
-      for (const x of coppie) { const k = chiavePercorso(x.a, x.b); const r = await ricorda<PercorsiNoti>(k); if (r) m.set(k, r.valore); }
       if (vivo) setMappa(new Map(m));
       const g = ctx.imp.chiaveGoogle;
       const mancano = coppie.filter((x) => !m.has(chiavePercorso(x.a, x.b)));
       if (!g || !mancano.length || !navigator.onLine) return;
       setStato(`Calcolo ${mancano.length} percorsi con Google…`);
       try {
-        for (const x of mancano) { if (!vivo) return; m.set(chiavePercorso(x.a, x.b), await chiediPercorsi(g, x.a, x.b, x.quando)); }
+        for (const x of mancano) {
+          if (!vivo) return;
+          const giorno = giorni.find(z => z.data === x.data)!;
+          const aggiornato = calcolaGiorno(giorno.voci, ctx.contesto(x.data, m));
+          const tratto = aggiornato.righe.find(r => r.t === 'spost' && chiavePercorso(r.da, r.a) === chiavePercorso(x.a, x.b));
+          const quando = tratto ? istante(x.data, hm(tratto.ora), ctx.dest.fuso) : x.quando;
+          m.set(`${x.data}:${chiavePercorso(x.a, x.b)}`, await chiediPercorsi(g, x.a, x.b, quando));
+        }
         if (vivo) { setMappa(new Map(m)); setStato(null); }
       } catch (e) { if (vivo) setStato(e instanceof ErroreGoogle ? `Percorsi: ${e.message} Uso le stime.` : 'Percorsi non disponibili: uso le stime.'); }
     })();
@@ -187,7 +193,7 @@ export function Proponi(p: { ctx: CtxPrepara }) {
       <div class="u-piede foot">
         {pensa && <div class="pensa" role="status">Ci penso…</div>}
         {piano && !bozza && <Comp placeholder="Chiedete un parere o un cambio…" onInvia={chiedi} inCorso={pensa} />}
-        {bozza && piano ? null : tutti ? <div class="row"><a class="pb ln" href="#/prepara/mappa/tutti"><I.map /> Mappa</a><a class="pb tx" href="#/prepara/rivedi">Rivedi i giorni</a></div>
+        {bozza && piano ? null : tutti ? <div class="row"><a class="pb ln" href="#/prepara/rivedi">Rivedi i giorni</a><a class="pb tx" href="#/adesso">Vai al viaggio</a></div>
           : <div class="row"><a class="pb ln" href={`#/prepara/giorno/${mostrata.giorni[0].data}`}>Rivedi i giorni</a><button class="pb tx" onClick={async () => { await salvaPiano({ ...piano!, confermati: piano!.giorni.map((g) => g.data) }, { testo: 'Confermati tutti i giorni', da: 'voi' }); await ctx.ricarica(); scrollTo(0, 0); toast('Piano confermato. Da qui cambia solo se lo decidete voi.'); }}>Conferma tutto</button></div>}
       </div>
       {foglio?.k === 'luogo' && ctx.mappa[foglio.id] && <Foglio etichetta="Scheda del luogo" chiudi={() => setFoglio(null)}><SchedaLuogo ctx={ctx} l={ctx.mappa[foglio.id]} chiudi={() => setFoglio(null)} /></Foglio>}
@@ -201,6 +207,7 @@ export function Proponi(p: { ctx: CtxPrepara }) {
 // ---------- 4. Rivedi: il giorno ----------
 
 type FoglioG = null | { k: 'tappa'; voce: string } | { k: 'luogo'; id: string } | { k: 'sposta'; voce: string } | { k: 'durata'; voce: string } | { k: 'aggiungi' }
+  | { k: 'ordine'; voce: Voce }
   | { k: 'cambia'; nuovo: Piano; c: Cambio; testo: string; da: 'voi' | 'consulente' } | { k: 'conv'; q: string; r: string; azione?: { testo: string; fn: () => void } }
   | { k: 'corse' | 'piedi'; da: { lat: number; lng: number }; a: { lat: number; lng: number }; daNome: string; aNome: string; ora: number };
 const fasciaDi = (m: number) => (m < 13 * 60 ? 'MATTINA' : m < 18 * 60 ? 'POMERIGGIO' : 'SERA');
@@ -302,7 +309,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
         {s.modo === 'mezzi' ? <>{(s.linee ?? []).map((l) => <span class="linea" style={{ background: l.colore ?? 'var(--sf2)', color: l.testo ?? (l.colore ? '#fff' : 'var(--tx)') }}>{l.nome}</span>)}<span><b>{s.linee?.at(-1)?.fermata ? `fino a ${s.linee.at(-1)!.fermata}` : 'con i mezzi'}</b> · {s.minuti} min</span></> : <span>{s.minuti} min a piedi{meteo?.pioggia.includes(Math.floor(r.ora / 60)) && s.minuti > 10 ? ' · con la pioggia' : ''}</span>}
         {s.fonte === 'stima' && <span class="st">stima</span>}<span class="st">{s.modo === 'mezzi' ? 'corse ›' : 'percorso ›'}</span></div>);
     } else if (r.t === 'libero') righe.push(<div class="tp gap"><div class="c"><div class="t">Tempo libero · {durataTesto(r.minuti)}</div></div></div>);
-    else if (r.t === 'pasto') righe.push(<div class="tp lib"><div class="ph"><I.fork /></div><div class="c"><div class="o num">{hm(r.ora)}</div><div class="t">{r.tipo === 'pranzo' ? 'Pranzo' : 'Cena'}</div><div class="d">{r.veloce ? 'poco tempo: qualcosa al volo' : 'si sceglie con Cerca, anche sul posto'}</div></div></div>);
+    else if (r.t === 'pasto') righe.push(<button class="tp lib" aria-label={`Sposta ${r.tipo} nella giornata`} onClick={() => setFoglio({ k: 'ordine', voce: { id: nuovoId(), testo: r.tipo === 'pranzo' ? 'Pranzo' : 'Cena', pasto: r.tipo, durata: r.fine - r.ora } })}><div class="ph"><I.fork /></div><div class="c"><div class="o num">{hm(r.ora)}</div><div class="t">{r.tipo === 'pranzo' ? 'Pranzo' : 'Cena'}</div><div class="d">{r.veloce ? 'poco tempo: qualcosa al volo' : 'si sceglie con Cerca, anche sul posto'}</div></div></button>);
     else {
       const l = r.luogo, k = voci.findIndex((x) => x.id === r.voce.id);
       const avv = calc.avvisi.filter((a) => a.voceId === r.voce.id && a.grave);
@@ -360,7 +367,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
       <div class="u-piede foot">
         {pensa && <div class="pensa" role="status">Ci penso…</div>}
         <Comp placeholder={`Chiedete qualcosa su ${breve(g.data)}…`} onInvia={chiedi} inCorso={pensa} />
-        {conf ? <a class="pb ln full" href="#/prepara/proponi">Torna ai giorni</a> : <button class="pb tx full" onClick={confermaGiorno}>Conferma {breve(g.data)}</button>}
+        {conf ? <a class="pb tx full" href={piano.confermati.length === giorni.length ? '#/adesso' : '#/prepara/proponi'}>{piano.confermati.length === giorni.length ? 'Vai al viaggio' : 'Torna ai giorni'}</a> : <button class="pb tx full" onClick={confermaGiorno}>Conferma {breve(g.data)}</button>}
       </div>
 
       {foglio?.k === 'tappa' && voceF && (() => {
@@ -370,6 +377,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
           <Foglio etichetta={nome(v)} chiudi={() => setFoglio(null)}>
             <div style="display:flex;gap:12px;align-items:center"><span class="mn" style="width:56px;height:56px"><Foto nome={nome(v)} fotoId={l?.foto?.id} libera={!l} /></span><div><h3>{nome(v)}</h3><div class="mu" style="font-size:14px">{[l?.zona, durataTesto(v.durata)].filter(Boolean).join(' · ')}</div></div></div>
             <div class="az">
+              <button onClick={() => setFoglio({ k: 'ordine', voce: v })}><I.move /><span>Sposta nella giornata<small>scegliete prima o dopo quale tappa</small></span></button>
               {l && <button onClick={() => setFoglio({ k: 'luogo', id: l.id })}><I.chat /><span>Scheda e parere<small>orari, durata, cosa ne pensa il consulente</small></span></button>}
               <button onClick={() => proponi(conVoci(g.data, (vs) => vs.map((x) => (x.id === v.id ? { ...x, bloccata: v.bloccata !== undefined ? undefined : ora } : x))), v.bloccata !== undefined ? `Orario sbloccato per ${nome(v)}` : `${nome(v)} fissato alle ${hm(ora)}`)}><I.lock /><span>{v.bloccata !== undefined ? 'Sblocca l\'orario' : 'Blocca l\'orario'}<small>{v.bloccata !== undefined ? 'potrà spostarsi quando cambia il resto' : `resta alle ${hm(ora)} anche se il resto cambia`}</small></span></button>
               <button onClick={() => setFoglio({ k: 'durata', voce: v.id })}><I.clock /><span>Cambia la durata<small>ora {durataTesto(v.durata)}</small></span></button>
@@ -381,6 +389,20 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
           </Foglio>
         );
       })()}
+      {foglio?.k === 'ordine' && <Foglio etichetta="Sposta nella giornata" chiudi={() => setFoglio(null)}>
+        <h3>Sposta {nome(foglio.voce)}</h3>
+        <div class="az">{voci.filter(v => v.id !== foglio.voce.id).map(v => <div>
+          {(['prima', 'dopo'] as const).map(pos => <button onClick={() => {
+            const voce = foglio.voce;
+            proponi(conVoci(g.data, vs => {
+              const altre = vs.filter(x => x.id !== voce.id);
+              const indice = altre.findIndex(x => x.id === v.id);
+              altre.splice(indice + (pos === 'dopo' ? 1 : 0), 0, { ...voce });
+              return altre;
+            }), `${nome(voce)} ${pos} ${nome(v)}`);
+          }}><I.move /><span>{pos === 'prima' ? 'Prima di' : 'Dopo'} {nome(v)}</span></button>)}
+        </div>)}</div>
+      </Foglio>}
       {foglio?.k === 'luogo' && ctx.mappa[foglio.id] && <Foglio etichetta="Scheda del luogo" chiudi={() => setFoglio(null)}><SchedaLuogo ctx={ctx} l={ctx.mappa[foglio.id]} chiudi={() => setFoglio(null)} /></Foglio>}
       {foglio?.k === 'sposta' && voceF && (
         <Foglio etichetta="Sposta" chiudi={() => setFoglio(null)}>

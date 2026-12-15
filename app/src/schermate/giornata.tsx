@@ -19,7 +19,7 @@ import { SoluzioniMezzi, IndicazioniPiedi } from '../ui/mezzi-pigro';
 import { distanzaKm } from '../motore/mappe';
 import { albaTramonto } from '../motore/tramonto';
 import { temaDa } from '../motore/tema';
-import { salvaPiano, ricorda } from '../dati/db';
+import { salvaPiano } from '../dati/db';
 import { percorsi as chiediPercorsi, chiavePercorso } from '../servizi/google';
 import { simulatoAttivo } from '../ai/simulato';
 import { racconto as chiediRacconto, type Racconto, type RispostaGuida } from '../ai/guida';
@@ -99,7 +99,7 @@ export function LineaTag(p: { l: Linea }) { const [bg, fg] = coloreLinea(p.l); r
 // ---------- percorsi del giorno (Routes se c'è la chiave, altrimenti stime) ----------
 function usePercorsiGiorno(ctx: CtxPrepara | null, voci: Voce[], data: string): Map<string, PercorsiNoti> {
   const [m, setM] = useState(new Map<string, PercorsiNoti>());
-  const firma = voci.map((v) => v.luogoId ?? '').join(',');
+  const firma = JSON.stringify([voci, ctx?.alloggio, ctx?.mappa, ctx?.piano?.criteri, ctx?.finestre]);
   useEffect(() => {
     if (!ctx || !voci.length) return;
     let vivo = true;
@@ -107,13 +107,17 @@ function usePercorsiGiorno(ctx: CtxPrepara | null, voci: Voce[], data: string): 
       const c = calcolaGiorno(voci, ctx.contesto(data));
       const coppie = c.righe.filter((r): r is Extract<Riga, { t: 'spost' }> => r.t === 'spost').map((r) => ({ a: r.da, b: r.a, ora: r.ora }));
       const mm = new Map<string, PercorsiNoti>();
-      for (const x of coppie) { const r = await ricorda<PercorsiNoti>(chiavePercorso(x.a, x.b)); if (r) mm.set(chiavePercorso(x.a, x.b), r.valore); }
       if (vivo) setM(new Map(mm));
       const g = ctx.imp.chiaveGoogle;
       const mancano = coppie.filter((x) => !mm.has(chiavePercorso(x.a, x.b)));
       if (!g || !mancano.length || !navigator.onLine) return;
       try {
-        for (const x of mancano) { if (!vivo) return; mm.set(chiavePercorso(x.a, x.b), await chiediPercorsi(g, x.a, x.b, istante(data, hm(x.ora), ctx.dest.fuso))); }
+        for (const x of mancano) {
+          if (!vivo) return;
+          const aggiornato = calcolaGiorno(voci, ctx.contesto(data, mm));
+          const tratto = aggiornato.righe.find(r => r.t === 'spost' && chiavePercorso(r.da, r.a) === chiavePercorso(x.a, x.b));
+          mm.set(chiavePercorso(x.a, x.b), await chiediPercorsi(g, x.a, x.b, istante(data, hm(tratto?.ora ?? x.ora), ctx.dest.fuso)));
+        }
         if (vivo) setM(new Map(mm));
       } catch { /* senza Google restano le stime, dichiarate */ }
     })();

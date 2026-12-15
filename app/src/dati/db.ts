@@ -176,6 +176,10 @@ export async function leggiPiano(): Promise<Piano | null> {
 export async function salvaPiano(p: Piano, m: Omit<Modifica, 'quando'>): Promise<void> {
   const d = await apri();
   const tx = d.transaction(['piano', 'modifiche'], 'readwrite');
+  const prima = await tx.objectStore('piano').get('corrente') as Piano | undefined;
+  if (prima) p = { ...p, confermati: [...new Set(p.confermati)].filter(data =>
+    JSON.stringify(prima.giorni.find(g => g.data === data)) === JSON.stringify(p.giorni.find(g => g.data === data)) &&
+    JSON.stringify(prima.criteri) === JSON.stringify(p.criteri)) };
   const quando = new Date().toISOString();
   const [, n] = await Promise.all([tx.objectStore('piano').put({ ...p, aggiornato: quando }, 'corrente'), tx.objectStore('modifiche').add({ ...m, quando }), tx.done]);
   segnala('piano', 'corrente');

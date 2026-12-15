@@ -126,7 +126,7 @@ export function useCtx(dati: Dati, imp: Impostazioni): CtxPrepara | null {
     const contesto = (data: string, percorsi?: Map<string, PercorsiNoti>, piano?: Piano | null): ContestoGiorno => ({
       data, alloggio, luoghi: mappa, criteri: (piano ?? s.piano)?.criteri ?? CRITERI_BASE, finestra: finestre[data],
       pioggia: s.meteo?.giorni.find((g) => g.data === data)?.pioggia,
-      percorsi: percorsi ? (a, b) => percorsi.get(chiavePercorso(a, b)) : undefined,
+      percorsi: percorsi ? (a, b) => percorsi.get(`${data}:${chiavePercorso(a, b)}`) ?? percorsi.get(chiavePercorso(a, b)) : undefined,
     });
     const quadro = (): Quadro => ({
       citta: dest.nome, persone: v.persone,

@@ -22,7 +22,7 @@ const esiti = []; const ok = (nome, cond, info = '') => esiti.push({ nome, ok: !
 const sigla = DISP === 'iPhone 13' ? 'iphone' : 'pixel';
 
 // WebKit non è installato qui: l'iPhone 13 si simula con Chromium (misure, tocco, agente)
-const b = await chromium.launch();
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const ctx = await b.newContext({ ...devices[DISP], defaultBrowserType: undefined, deviceScaleFactor: 1, timezoneId: 'Europe/Rome', locale: 'it-IT' });
 const chiamate = [];
 await ctx.route(/api\.anthropic\.com|googleapis\.com/, (r) => { chiamate.push(r.request().url()); return r.abort(); });
@@ -187,6 +187,19 @@ await p.click('button:has-text("Usa questa proposta")'); await pausa(500);
 ok('nuovo piano usato; giorni da rivedere', (await testo()).includes('pronti da rivedere'));
 
 // ---- tema notte: ogni tappa ----
+await p.goto(URL + '#/prepara/giorno/2026-12-17'); await pausa(800);
+const pasto = p.getByRole('button', { name: 'Sposta pranzo nella giornata', exact: true });
+if (await pasto.count()) {
+  await pasto.click();
+  await p.locator('.sheet button').filter({ hasText: /^Dopo / }).first().click();
+  await p.getByRole('region', { name: 'Cosa cambia' }).getByRole('button', { name: 'Conferma', exact: true }).click();
+  await pausa(500);
+  ok('pasto spostato manualmente, nessun pranzo automatico duplicato', await pasto.count() === 0);
+  ok('dopo la modifica la giornata è da confermare', (await testo()).includes('da confermare'));
+  await foto('pasto-spostato', true);
+  await p.reload(); await pausa(700);
+  ok('pasto manuale conservato al riavvio', await pasto.count() === 0);
+}
 await tema('notte');
 for (const [n, h] of [['raccogli', '#/prepara/raccogli'], ['chiarisci', '#/prepara/chiarisci'], ['proponi', '#/prepara/proponi'], ['rivedi', '#/prepara/giorno/2026-12-17'], ['mappa', '#/prepara/mappa/2026-12-17']]) {
   await p.goto(URL + h); await pausa(1500); await foto(`notte-${n}`);
@@ -197,6 +210,14 @@ ok('senza Google e senza chiave: nessuna chiamata ad Anthropic o Google', chiama
 await p.goto(URL + '#/prepara/giorno/2026-12-17'); await pausa(800);
 const piccoli = await p.evaluate(() => [...document.querySelectorAll('.pp .ib, .pp .pb, .pp .comp button, .pp .opt, .pp .strip a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 40 || r.width < 40); }).map((e) => e.className + ':' + Math.round(e.getBoundingClientRect().height)));
 ok('tocchi grandi (≥ 40 px)', piccoli.length === 0, piccoli.slice(0, 5).join(' '));
+await p.goto(URL + '#/prepara/proponi'); await pausa(500);
+await p.getByRole('button', { name: 'Conferma tutto' }).click(); await pausa(450);
+ok('piano confermato: azione per andare al viaggio', await p.getByRole('link', { name: 'Vai al viaggio' }).count() === 1);
+await foto('piano-confermato');
+await p.goto(URL + '#/prepara/giorno/2026-12-15'); await pausa(450);
+ok('giorno confermato: azione per andare al viaggio', await p.getByRole('link', { name: 'Vai al viaggio' }).count() === 1);
+await p.getByRole('link', { name: 'Vai al viaggio' }).click(); await pausa(400);
+ok('azione finale apre Adesso', p.url().includes('#/adesso'));
 } catch (e) { esiti.push({ nome: 'INTERROTTO: ' + e.message.split('\n')[0], ok: false }); await foto('ERRORE', true); }
 console.log(`${DISP}\n` + esiti.map((e) => `${e.ok ? '✓' : '✗'} ${e.nome}${e.info ? ' (' + e.info + ')' : ''}`).join('\n'));
 console.log('errori:', JSON.stringify(errori));

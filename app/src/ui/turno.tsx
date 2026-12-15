@@ -140,7 +140,7 @@ export function anteprimaPiano(ctx: CtxPrepara, ops: Operazione[], testo: string
   const r = applicaOperazioni(piano.giorni, ops, { luoghi: ctx.mappa, giorniViaggio: ctx.giorni, oggi, criteri: piano.criteri });
   if (r.errori.length) return { righe: [], avvisi: [], errori: r.errori, conferma: async () => {} };
   const c = cosaCambia(piano.giorni, r.giorni, (d) => ctx.contesto(d));
-  const toccati = new Set(c.righe.map((x) => x.data));
+  const toccati = new Set(r.giorni.filter(g => JSON.stringify(g) !== JSON.stringify(piano.giorni.find(x => x.data === g.data))).map(g => g.data));
   return { righe: c.righe, avvisi: c.nuoviAvvisi.map((a) => a.testo), errori: [],
     conferma: async () => { await salvaPiano({ ...piano, giorni: r.giorni, confermati: piano.confermati.filter((d) => !toccati.has(d)) }, { testo: `${r.descrizioni.join('; ')} (richiesta: "${testo.slice(0, 80)}")`, da: 'consulente' }); await ctx.ricarica(); } };
 }

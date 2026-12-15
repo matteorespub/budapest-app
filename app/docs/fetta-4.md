@@ -39,8 +39,11 @@ dopo, allargamento, confronto. Il Cercatore (`ai/cercatore.ts`) riceve solo i pr
 per ricerca**, solo dopo un gesto (Mostra, Sorprendimi, Allarga, affinare). Niente indirizzi: "dove siete" è il nome della tappa.
 
 ## Fonte dei luoghi
-- Con la chiave di Google: Places Text Search (`servizi/posti.ts`, una richiesta per tipo, più una se scrivete una cucina), con voto,
-  fascia e prezzo in fiorini, orari. Conta nel tetto giornaliero di `google.ts`.
+- Con la chiave di Google: Places Nearby Search (`servizi/posti.ts`) per le ricerche generiche, con area limitata al tempo massimo scelto
+  e risultati ordinati per distanza. "Mangiare" fa due scansioni complementari (fino a 20 ristoranti + fino a 20 locali informali come
+  caffè, panifici, take-away e fast food), poi elimina i doppioni. Una cucina scritta usa invece Text Search nella stessa area. Se cambiano
+  raggio, mezzo o cucina, Google viene interrogato di nuovo: non si filtrano soltanto i vecchi candidati. Voto, fascia, prezzo in fiorini
+  e orari arrivano con i luoghi. Ogni scansione conta nel tetto giornaliero di `google.ts`.
 - Senza: catalogo simulato `servizi/posti-simulati.ts` (locali veri di Budapest, posizioni approssimate; orari, prezzi, voti e recensioni
   STIMATI e dichiarati "da verificare") + ricerca web del Cercatore (dichiarata, badge "dal web", fonte e data, posizione da verificare)
   quando una cucina non c'è.
@@ -56,8 +59,8 @@ per ricerca**, solo dopo un gesto (Mostra, Sorprendimi, Allarga, affinare). Nien
 (mance, euro, Basilica, abbonamento, negozi la domenica, acqua del rubinetto; altrimenti "non ho trovato una risposta sicura").
 
 ## Prove
-- Vitest 170 (nuovo `motore/cerca.test.ts`, 22 prove: tempi, aperture, filtro, esclusi, ordinamento, mezzi, cucina, prezzi Ft/€, barra,
-  affinare, proposta, pranzo nel piano, Google Places).
+- Vitest 310 complessivi (`motore/cerca.test.ts`, 27 prove): oltre a tempi, aperture, filtri e piano, controlla le due scansioni Nearby,
+  i tipi informali, il limite geografico, la ricerca testuale per cucina e il ricaricamento quando cambia la copertura.
 - `node e2e/fetta4.mjs pixel|iphone`: 74/74 su Pixel 7 e iPhone 13 (Chromium), nei due temi: pranzo fino a dentro il piano con cosa cambia
   (piano salvato controllato in IndexedDB), cucina georgiana, Sorprendimi, bere la sera anche coi mezzi, confronto di tre, foto di un menu,
   domanda con fonte e data, farmacia, senza Google, nessuna chiamata a Claude/Google, nessun errore JS. Immagini in /tmp/shots/cerca/.
@@ -66,6 +69,8 @@ per ricerca**, solo dopo un gesto (Mostra, Sorprendimi, Allarga, affinare). Nien
 
 ## Limiti noti
 - Google Places e Claude vero non provati (rete chiusa): solo simulati. I tipi di Google per le cucine sono letti dai `types`.
+- Nearby Search restituisce al massimo 20 luoghi per richiesta: la doppia scansione di "Mangiare" arriva quindi a 40 candidati prima
+  dei doppioni e dei filtri, non a tutti i locali esistenti senza limite.
 - Tempi sempre stimati in linea retta (nessuna chiamata Routes per ogni risultato, per non consumare quota).
 - Foto dei posti: segnaposto colorato con le iniziali, come nel prototipo (niente foto di Google scaricate per i risultati).
 - La voce dipende dal browser (su iPhone Safari c'è; su alcuni Android no: lo dice).

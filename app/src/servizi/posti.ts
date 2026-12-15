@@ -1,5 +1,6 @@
-// La fonte dei luoghi per Cerca: Google Places (Text Search) se c'è la chiave; senza, il catalogo simulato
-// (e la ricerca web del Cercatore, dichiarata, quando il catalogo non basta). Una sola richiesta per ricerca.
+// La fonte dei luoghi per Cerca: Google Places se c'è la chiave; senza, il catalogo simulato
+// (e la ricerca web del Cercatore, dichiarata, quando il catalogo non basta). Le ricerche generiche scandagliano
+// la zona per tipi; quelle specifiche (una cucina o un genere preciso) usano Text Search.
 
 import { chiama, ErroreGoogle } from './google';
 import { orariDaGoogle, type PostoGoogle } from '../motore/servizi';
@@ -8,9 +9,10 @@ import type { Posto, TipoCerca, Criteri } from '../motore/cerca';
 import { cucinaDa } from '../motore/cerca';
 import type { Punto } from '../motore/piano';
 
-export interface Fonte { posti: Posto[]; fonte: 'google' | 'catalogo'; avviso?: string }
+export interface Fonte { posti: Posto[]; fonte: 'google' | 'catalogo'; avviso?: string; ricerca?: string }
 
-const PLACES = 'https://places.googleapis.com/v1/places:searchText';
+const TEXT_SEARCH = 'https://places.googleapis.com/v1/places:searchText';
+const NEARBY_SEARCH = 'https://places.googleapis.com/v1/places:searchNearby';
 const CAMPI = 'places.id,places.displayName,places.location,places.types,places.primaryTypeDisplayName,places.rating,places.userRatingCount,places.priceLevel,places.priceRange,places.regularOpeningHours.periods,places.googleMapsUri';
 
 type PostoG = PostoGoogle & { rating?: number; userRatingCount?: number; priceLevel?: string; primaryTypeDisplayName?: { text: string };
@@ -25,8 +27,42 @@ function domanda(cat: TipoCerca, c: Criteri): string {
   return SERVIZI[c.cosa[0] ?? 'farmacia'];
 }
 
+interface RichiestaGoogle { url: string; corpo: Record<string, unknown> }
+
+/**
+ * Piano di ricerca Google. Nearby Search ha un massimo di 20 risultati: per "Mangiare" senza un genere preciso
+ * separiamo ristoranti e locali informali, poi uniamo i risultati per id. In questo modo caffè, panifici, take-away
+ * e fast food vicini non vengono soffocati dai soli ristoranti più popolari.
+ */
+export function richiesteGoogle(cat: TipoCerca, c: Criteri, qui: Punto): RichiestaGoogle[] {
+  const radius = Math.max(600, Math.min(10000, c.max * (c.arrivo === 'mezzi' ? 350 : 110)));
+  const circle = { center: { latitude: qui.lat, longitude: qui.lng }, radius };
+  const testoSpecifico = !!cucinaDa(c.testo);
+  if (testoSpecifico) return [{ url: TEXT_SEARCH, corpo: {
+    textQuery: domanda(cat, c), languageCode: 'it', maxResultCount: 20,
+    locationRestriction: { circle },
+  } }];
+
+  const vicino = (includedTypes: string[]): RichiestaGoogle => ({ url: NEARBY_SEARCH, corpo: {
+    includedTypes, languageCode: 'it', maxResultCount: 20, rankPreference: 'DISTANCE',
+    locationRestriction: { circle },
+  } });
+  if (cat === 'mangiare') return [
+    vicino(['restaurant']),
+    vicino(['cafe', 'bakery', 'meal_takeaway', 'fast_food_restaurant', 'food_court', 'sandwich_shop']),
+  ];
+  if (cat === 'caffe') return [vicino(['cafe', 'coffee_shop', 'bakery', 'pastry_shop', 'confectionery'])];
+  if (cat === 'bere') return [vicino(['bar', 'pub', 'wine_bar', 'brewery'])];
+  const servizio = ({ farmacia: 'pharmacy', atm: 'atm', wc: 'public_bathroom', spesa: 'supermarket' } as Record<string, string>)[c.cosa[0] ?? 'farmacia'];
+  return [vicino([servizio])];
+}
+
+/** Identifica la copertura geografica/tipologica già caricata, senza includere i filtri applicati solo nell'app. */
+export const firmaRicercaGoogle = (cat: TipoCerca, c: Criteri, qui: Punto): string => JSON.stringify(richiesteGoogle(cat, c, qui));
+
 const FASCIA: Record<string, number> = { PRICE_LEVEL_FREE: 0, PRICE_LEVEL_INEXPENSIVE: 1, PRICE_LEVEL_MODERATE: 2, PRICE_LEVEL_EXPENSIVE: 3, PRICE_LEVEL_VERY_EXPENSIVE: 3 };
 const TAG: [string, string][] = [['vegetarian_restaurant', 'veg'], ['vegan_restaurant', 'veg'], ['fast_food_restaurant', 'street'], ['sandwich_shop', 'street'], ['hungarian_restaurant', 'ung'],
+  ['meal_takeaway', 'street'], ['food_court', 'street'],
   ['cafe', 'tranq'], ['coffee_shop', 'spec'], ['bakery', 'dolci'], ['dessert_shop', 'dolci'], ['confectionery', 'dolci'], ['wine_bar', 'vino'], ['pub', 'birra'], ['brewery', 'birra'], ['cocktail_bar', 'cocktail'], ['bar', 'cocktail'],
   ['pharmacy', 'farmacia'], ['drugstore', 'farmacia'], ['atm', 'atm'], ['public_bathroom', 'wc'], ['supermarket', 'spesa'], ['grocery_store', 'spesa']];
 
@@ -51,15 +87,22 @@ export async function cercaPosti(o: { chiaveGoogle?: string; cat: TipoCerca; cri
   const catalogo = postiSimulati(o.cat);
   if (!o.chiaveGoogle) return { posti: catalogo, fonte: 'catalogo' };
   try {
-    const r = await chiama<{ places?: PostoG[] }>(PLACES, o.chiaveGoogle, CAMPI, {
-      textQuery: domanda(o.cat, o.criteri), languageCode: 'it', maxResultCount: 20,
-      locationBias: { circle: { center: { latitude: o.qui.lat, longitude: o.qui.lng }, radius: 3000 } },
+    const richieste = richiesteGoogle(o.cat, o.criteri, o.qui);
+    const esiti = await Promise.allSettled(richieste.map((x) => chiama<{ places?: PostoG[] }>(x.url, o.chiaveGoogle!, CAMPI, x.corpo)));
+    const riuscite = esiti.filter((x): x is PromiseFulfilledResult<{ places?: PostoG[] }> => x.status === 'fulfilled');
+    if (!riuscite.length) throw (esiti[0] as PromiseRejectedResult).reason;
+    const viste = new Set<string>();
+    const grezzi = riuscite.flatMap((x) => x.value.places ?? []).filter((p) => {
+      if (viste.has(p.id)) return false;
+      viste.add(p.id);
+      return true;
     });
     const oggi = new Date().toISOString().slice(0, 10);
-    const posti = (r.places ?? []).map((p) => postoDaGoogle(p, o.cat, oggi)).filter((p): p is Posto => !!p);
+    const posti = grezzi.map((p) => postoDaGoogle(p, o.cat, oggi)).filter((p): p is Posto => !!p);
     // per i servizi la domanda è già il tipo: ogni risultato lo soddisfa
     if (o.cat === 'servizi') posti.forEach((p) => { if (!p.tag.length) p.tag.push(o.criteri.cosa[0] ?? 'farmacia'); });
-    return { posti, fonte: 'google' };
+    const parziale = riuscite.length < richieste.length;
+    return { posti, fonte: 'google', ricerca: firmaRicercaGoogle(o.cat, o.criteri, o.qui), ...(parziale ? { avviso: 'Una parte della scansione non ha risposto: mostro comunque tutti i locali ricevuti.' } : {}) };
   } catch (e) {
     return { posti: catalogo, fonte: 'catalogo', avviso: `${e instanceof ErroreGoogle ? e.message : 'Google non ha risposto.'} Uso il catalogo dell'app, da verificare.` };
   }
