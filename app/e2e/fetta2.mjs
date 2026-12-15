@@ -160,10 +160,10 @@ ok('cambia la durata: prima mostra cosa cambia', (await p.textContent('.sheet'))
 await foto('rivedi-cosa-cambia');
 await p.click('.sheet button:has-text("Conferma")'); await pausa(400);
 // a parole
-await scrivi('oggi più leggero'); await p.waitForSelector('.sheet .me');
-await p.click('.sheet button:has-text("Vedi cosa cambia")'); await p.waitForSelector('.sheet .diff');
-ok('richiesta a parole → cosa cambia', (await p.textContent('.sheet')).includes('Pausa in un caffè storico'));
+await scrivi('oggi più leggero'); await p.waitForSelector('.sheet .t-risposta');
+ok('richiesta a parole → proposta con cosa cambia (turno comune)', (await p.locator('.sheet .t-cambio').count()) === 1 && /tolto/.test(await p.textContent('.sheet .t-cambio')));
 await p.click('.sheet button:has-text("Annulla")'); await pausa(200);
+await p.keyboard.press('Escape'); await pausa(200);
 await p.click('button:has-text("Conferma mer 16")'); await pausa(500);
 ok('giorno confermato: si passa al giorno dopo', p.url().includes('giorno/2026-12-15') || p.url().includes('giorno/2026-12-17'));
 // mappa

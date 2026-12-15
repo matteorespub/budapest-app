@@ -1,7 +1,7 @@
 // Adesso durante il viaggio: uno stato alla volta, calcolato dal codice da ora + piano confermato + posizione.
 // Nasce dal markup e dal CSS del prototipo approvato (percorsi/giornata). La Guida parla solo quando glielo chiedete.
 import './giornata.css';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import { useCtx, Foto, toast, type CtxPrepara } from './prepara';
 import { DaSapere } from './avvisi';
@@ -20,8 +20,10 @@ import { temaDa } from '../motore/tema';
 import { salvaPiano, ricorda } from '../dati/db';
 import { percorsi as chiediPercorsi, chiavePercorso } from '../servizi/google';
 import { simulatoAttivo, modoSimulato } from '../ai/simulato';
-import { racconto as chiediRacconto, chiediAllaGuida, type Racconto, type RispostaGuida, type Momento } from '../ai/guida';
+import { racconto as chiediRacconto, type Racconto, type RispostaGuida } from '../ai/guida';
 import { ErroreAI } from '../ai/errore';
+import { useTurno, VistaTurno, anteprimaPiano, annotaCriterio, tappeDi, parcoDi, preferenzeDi, meteoFasce } from '../ui/turno';
+import type { ContestoTurno } from '../ai/turno';
 import type { Dati, Salva } from '../main';
 import type { Impostazioni } from '../dati/db';
 
@@ -130,6 +132,7 @@ type Sh =
   | { k: 'cambia'; nuovo: Giorno[]; c: Cambio; tit: string; msg: string }
   | { k: 'cerca'; tipo: 'pranzo' | 'cena' | 'caffe' }
   | { k: 'conv'; q: string; r?: RispostaGuida; err?: string }
+  | { k: 'turno' }
   | { k: 'idea'; l: Luogo; min: number };
 
 /** Adesso durante il viaggio. `prova`: giorno e ora scelti con il selettore (solo anteprima). */
@@ -161,6 +164,9 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
     return () => { document.documentElement.className = temaDa(p.imp.tema, new Date(), centro); };
   }, [prova?.data, prova?.min, p.imp.tema]);
   const calc = useMemo(() => (ctx && g ? conAnticipo(calcolaGiorno(g.voci, ctx.contesto(data, perc))) : null), [ctx, g, data, perc]);
+  // la Guida a parole: turno comune con memoria per giorno; il contesto si costruisce al momento dell'invio
+  const contestoGuida = useRef<() => ContestoTurno | null>(() => null);
+  const tg = useTurno({ imp: p.imp, memoria: `adesso:${data}`, contesto: () => contestoGuida.current(), ricercaWeb: true });
   if (!ctx) return <div class="gd"><p class="dnota" role="status" style="padding:16px">Carico…</p></div>;
 
   const meteoG = ctx.meteo?.giorni.find((x) => x.data === data);
@@ -192,19 +198,18 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
   const stato: StatoGiornata = transito || !calc ? { tipo: 'vuoto' } : statoAdesso(calc, t);
   const qui = stato.tipo === 'voce' && stato.riga?.t === 'voce' ? stato.riga : undefined;
   const nx = calc ? prossimaVoce(calc, t) : undefined;
-  async function chiedi(q: string) {
-    setSh({ k: 'conv', q });
-    const momento: Momento = {
+  contestoGuida.current = () => {
+    const succ = v.al > data ? [sposta(data, 1)] : [];
+    const meteoD = ctx!.meteo?.giorni.find((x) => x.data === data);
+    const tappe = tappeDi(ctx!, [data, ...succ]).filter((x) => x.data !== data || !x.fine || x.fine >= hm(t));
+    return { assistente: 'guida', citta: ctx!.dest.nome, dove: 'Adesso, durante il viaggio', memoria: `adesso:${data}`, data, ora: hm(t), giorni: ctx!.giorni,
       stato: ({ vuoto: 'giornata libera', prima: 'prima di uscire', spost: 'in viaggio verso una tappa', rientro: 'rientro in alloggio', voce: 'a una tappa', attesa: 'in attesa di entrare', pasto: 'pausa per mangiare', libero: 'tempo libero', sera: 'sera, in alloggio' } as const)[stato.tipo],
-      ora: hm(t), giorno: giornoNome(data),
-      qui: qui?.luogo ? { id: qui.luogo.id, nome: qui.luogo.nome } : null,
-      prossima: nx ? { id: nx.voce.id, nome: nomeR(nx), ora: hm(nx.ora), fissa: nx.voce.bloccata !== undefined } : null,
-      oggi: calc ? calc.righe.filter((r): r is RigaV => r.t === 'voce').map((r) => `${hm(r.ora)} ${nomeR(r)}`) : [],
-      meteo: meteoG ? `${SINTESI[meteoG.sintesi]}, ${meteoG.min}…${meteoG.max} °C${meteoG.pioggia.length ? `, pioggia probabile dalle ${meteoG.pioggia[0]}` : ''}` : null,
-    };
-    try { setSh({ k: 'conv', q, r: await chiediAllaGuida({ chiave: p.imp.chiave ?? '', livello: p.imp.livello, citta: ctx!.dest.nome, domanda: q, momento }) }); }
-    catch (e) { setSh({ k: 'conv', q, err: e instanceof ErroreAI ? e.message : 'La Guida non ha risposto. Riprovate tra poco.' }); }
-  }
+      qui: qui?.luogo ? { id: qui.voce.id, nome: qui.luogo.nome } : null, tappe,
+      meteo: meteoFasce(meteoD as Parameters<typeof meteoFasce>[0]),
+      vincoli: calc ? calc.avvisi.map((a) => a.testo).slice(0, 4) : [],
+      parco: parcoDi(ctx!, qui?.luogo ?? (nx?.luogo ?? ctx!.alloggio), data).slice(0, 8), preferenze: preferenzeDi(ctx!) };
+  };
+  function chiedi(q: string) { setSh({ k: 'turno' }); tg.invia(q); }
   function azioneGuida(r: RispostaGuida) {
     const voce = calc?.righe.find((x): x is RigaV => x.t === 'voce' && (x.voce.id === r.luogo_id || x.luogo?.id === r.luogo_id));
     if (r.azione === 'salta' && voce) salta(voce);
@@ -276,6 +281,7 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
           {sh.err && <div class="avv"><span class="ic"><GI.warn /></span><div>{sh.err}</div></div>}
           {sh.r && <div class="say"><FirmaGuida /><p>{sh.r.risposta}</p></div>}</div>
           <div class="row2" style="margin-top:14px">{sh.r?.azione && <button class="db as" onClick={() => azioneGuida(sh.r!)}>{sh.r.bottone ?? 'Vai'}</button>}<button class="db ln" onClick={() => setSh(null)}>{sh.r?.azione ? 'Lascia così' : 'Ok'}</button></div></>}
+        {sh.k === 'turno' && <VistaTurno ruolo="guida" t={tg} anteprima={(ops, q) => { const a = anteprimaPiano(ctx, ops, q, data); return a && prova ? { ...a, conferma: async () => { toast('Solo prova: il piano non cambia'); } } : a; }} onCriterio={(c) => annotaCriterio(ctx, c)} />}
         {sh.k === 'idea' && <><div class="himg"><Foto nome={sh.l.nome} fotoId={sh.l.foto?.id} /></div><h3>{sh.l.nome}</h3><div class="mu" style="font-size:14px">{sh.min} min a piedi da qui · {durataTesto(sh.l.durata)} · {sh.l.nota ?? ''}</div>
           <div class="row2"><button class="db as" onClick={() => { const dopo = calc ? ultimaVoce(calc, t) : undefined; const i = dopo ? g!.voci.findIndex((x) => x.id === dopo.voce.id) + 1 : 0; const nv = [...g!.voci]; nv.splice(i, 0, { id: Math.random().toString(36).slice(2, 10), luogoId: sh.l.id, durata: sh.l.durata }); proponi(nv, `Aggiungere ${sh.l.nome} adesso?`, `${sh.l.nome} aggiunto a oggi`); }}>Aggiungilo adesso</button><button class="db ln" onClick={() => setSh(null)}>Chiudi</button></div></>}
       </Foglio>}

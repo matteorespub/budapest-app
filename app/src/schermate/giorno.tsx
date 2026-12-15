@@ -1,7 +1,6 @@
 // Proponi (un giorno per copertina) e Rivedi (il giorno come catena alloggio → alloggio), più la mappa intera.
 // Dal markup del prototipo approvato. Ogni modifica passa da "cosa cambia" e si conferma: il piano non cambia mai da solo.
 import { useEffect, useState } from 'preact/hooks';
-import { claudeDisponibile } from '../ai/simulato';
 import { Mappa, type Segnaposto, type Tratto } from '../ui/mappa';
 import { calcolaGiorno, cosaCambia, controllaPiano, hm, durataTesto, nomeVoce, NOMI_GIORNO, giornoSettimana, orariDel, type Piano, type Giorno, type Voce, type Calcolo, type PercorsiNoti, type Riga, type Cambio, type Luogo } from '../motore/piano';
 import { nomeGiorno } from '../motore/osservazioni';
@@ -10,8 +9,7 @@ import { oraIn } from '../motore/date';
 import { salvaPiano, salvaLuogo, memorizza, ricorda } from '../dati/db';
 import { percorsi as chiediPercorsi, chiavePercorso, ErroreGoogle } from '../servizi/google';
 import { istante } from '../motore/date';
-import { rivedi } from '../ai/consulente';
-import { ErroreAI } from '../ai/claude';
+import { useTurno, VistaTurno, anteprimaPiano, annotaCriterio, contestoConsulente } from '../ui/turno';
 import { Top, Comp, Foglio, Conv, Firma, Foto, SchedaLuogo, I, toast, NOMI_TIPO, type CtxPrepara } from './prepara';
 
 const nuovoId = () => Math.random().toString(36).slice(2, 10);
@@ -128,7 +126,9 @@ export function Proponi(p: { ctx: CtxPrepara }) {
   const piano = ctx.piano;
   const [salvo, setSalvo] = useState(false);
   const [foglio, setFoglio] = useState<null | { k: 'luogo'; id: string } | { k: 'conv'; q: string; r: string; nuovo?: Piano } | { k: 'cambia'; nuovo: Piano; c: Cambio; testo: string }>(null);
-  const [pensa, setPensa] = useState(false);
+  const [pensa] = useState(false);
+  const [convT, setConvT] = useState(false);
+  const tc = useTurno({ imp: ctx.imp, memoria: 'piano', contesto: () => contestoConsulente(ctx, 'Prepara · Rivedi il piano intero', 'piano') });
   const mostrata = bozza?.piano ?? piano;
   const { mappa } = usePercorsi(ctx, mostrata?.giorni ?? []);
   if (!mostrata) {
@@ -161,21 +161,8 @@ export function Proponi(p: { ctx: CtxPrepara }) {
     await ctx.ricarica();
     toast('Tenuto il piano di prima');
   }
-  async function chiedi(t: string) {
-    if (!piano) return;
-    if (!claudeDisponibile(ctx.imp)) { setFoglio({ k: 'conv', q: t, r: 'Serve la chiave di Claude: la trovate in Impostazioni.' }); return; }
-    setPensa(true);
-    try {
-      const r = await rivedi({ chiave: ctx.imp.chiave ?? '', livello: ctx.imp.livello, quadro: ctx.quadro(), piano, richiesta: t, giorniViaggio: ctx.giorni });
-      if (r.domanda || !r.giorni.length || r.errori.length) setFoglio({ k: 'conv', q: t, r: r.domanda ?? (r.errori.length ? `La modifica non rispettava le regole (${r.errori.join(' ')}): riformulate la richiesta.` : r.spiegazione || r.capito) });
-      else {
-        const giorni = piano.giorni.map((x) => r.giorni.find((y) => y.data === x.data) ?? x);
-        const nuovo = { ...piano, giorni, confermati: piano.confermati.filter((d) => !r.giorni.some((y) => y.data === d)) };
-        setFoglio({ k: 'conv', q: t, r: `${r.capito} ${r.spiegazione}`, nuovo });
-      }
-    } catch (e) { setFoglio({ k: 'conv', q: t, r: e instanceof ErroreAI ? e.message : 'Il Consulente non risponde. Riprovate.' }); }
-    finally { setPensa(false); }
-  }
+  // il Consulente a parole: un turno comune (ai/turno.ts); le proposte passano da "cosa cambia" e Conferma
+  function chiedi(t: string) { setConvT(true); tc.invia(t); }
   const tutti = !!piano && !bozza && piano.confermati.length === piano.giorni.length;
   const nel = new Set(mostrata.giorni.flatMap((g) => g.voci.map((v) => v.luogoId)).filter((x): x is string => !!x));
   const daPren = [...nel].map((id) => ctx.mappa[id]).filter((l) => l?.prenotare && !l.fisso);
@@ -209,6 +196,7 @@ export function Proponi(p: { ctx: CtxPrepara }) {
           : <div class="row"><a class="pb ln" href={`#/prepara/giorno/${mostrata.giorni[0].data}`}>Rivedi i giorni</a><button class="pb tx" onClick={async () => { await salvaPiano({ ...piano!, confermati: piano!.giorni.map((g) => g.data) }, { testo: 'Confermati tutti i giorni', da: 'voi' }); await ctx.ricarica(); scrollTo(0, 0); toast('Piano confermato. Da qui cambia solo se lo decidete voi.'); }}>Conferma tutto</button></div>}
       </div>
       {foglio?.k === 'luogo' && ctx.mappa[foglio.id] && <Foglio etichetta="Scheda del luogo" chiudi={() => setFoglio(null)}><SchedaLuogo ctx={ctx} l={ctx.mappa[foglio.id]} chiudi={() => setFoglio(null)} /></Foglio>}
+      {convT && <Foglio etichetta="Conversazione con il Consulente" chiudi={() => setConvT(false)}><VistaTurno ruolo="consulente" t={tc} anteprima={(ops, q) => anteprimaPiano(ctx, ops, q)} onCriterio={(c) => annotaCriterio(ctx, c)} /></Foglio>}
       {foglio?.k === 'conv' && <Foglio etichetta="Risposta del Consulente" chiudi={() => setFoglio(null)}><Conv q={foglio.q} r={foglio.r} chiudi={() => setFoglio(null)} azione={foglio.nuovo ? { testo: 'Vedi cosa cambia', fn: () => setFoglio({ k: 'cambia', nuovo: foglio.nuovo!, testo: `Richiesta: "${foglio.q}"`, c: cosaCambia(piano!.giorni, foglio.nuovo!.giorni, (d) => ctx.contesto(d, mappa), undefined, { prima: piano!.confermati, dopo: foglio.nuovo!.confermati }) }) } : undefined} /></Foglio>}
       {foglio?.k === 'cambia' && <Foglio etichetta="Cosa cambia" chiudi={() => setFoglio(null)}><CosaCambia c={foglio.c} ctx={ctx} annulla={() => setFoglio(null)} conferma={async () => { await salvaPiano(foglio.nuovo, { testo: foglio.testo, da: 'consulente' }); await ctx.ricarica(); setFoglio(null); toast('Piano aggiornato'); }} /></Foglio>}
     </>
@@ -238,8 +226,10 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
   const [ordina, setOrdina] = useState(false);
   const [libera, setLibera] = useState({ testo: '', durata: 60 });
   const [salvando, setSalvando] = useState(false);
-  const [pensa, setPensa] = useState(false);
+  const [pensa] = useState(false);
+  const [convT, setConvT] = useState(false);
   const [no, setNo] = useState<string[]>([]);
+  const tc = useTurno({ imp: ctx.imp, memoria: `giorno:${p.data}`, contesto: () => contestoConsulente(ctx, `Prepara · Rivedi il giorno ${p.data}`, `giorno:${p.data}`, p.data) });
   const giorni = piano?.giorni ?? [];
   const { mappa: perc, stato } = usePercorsi(ctx, giorni);
   useEffect(() => { setFoglio(null); setOrdina(false); scrollTo(0, 0); }, [p.data]);
@@ -272,16 +262,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
     catch { setFoglio({ k: 'conv', q: foglio.testo, r: 'Non sono riuscito a salvare sul telefono. Riprovate.' }); }
     finally { setSalvando(false); }
   }
-  async function chiedi(t: string) {
-    if (!claudeDisponibile(ctx.imp)) { setFoglio({ k: 'conv', q: t, r: 'Serve la chiave di Claude: la trovate in Impostazioni.' }); return; }
-    setPensa(true);
-    try {
-      const r = await rivedi({ chiave: ctx.imp.chiave ?? '', livello: ctx.imp.livello, quadro: ctx.quadro(), piano: piano!, richiesta: t, giorno: g.data, giorniViaggio: ctx.giorni });
-      if (r.domanda || !r.giorni.length || r.errori.length) setFoglio({ k: 'conv', q: t, r: r.domanda ?? (r.errori.length ? `La modifica non rispettava le regole (${r.errori.join(' ')}): riformulate la richiesta.` : r.spiegazione || r.capito) });
-      else { const ng = giorni.map((x) => r.giorni.find((y) => y.data === x.data) ?? x); setFoglio({ k: 'conv', q: t, r: `${r.capito} ${r.spiegazione}`, azione: { testo: 'Vedi cosa cambia', fn: () => proponi(ng, `Richiesta: "${t}"`, 'consulente') } }); }
-    } catch (e) { setFoglio({ k: 'conv', q: t, r: e instanceof ErroreAI ? e.message : 'Il Consulente non risponde. Riprovate.' }); }
-    finally { setPensa(false); }
-  }
+  function chiedi(t: string) { setConvT(true); tc.invia(t); }
   async function confermaGiorno() {
     const confermati = [...piano!.confermati, g.data];
     await salvaPiano({ ...piano!, confermati }, { testo: `Confermato il giorno ${g.data}`, da: 'voi' });
@@ -443,6 +424,7 @@ export function GiornoPiano(p: { ctx: CtxPrepara; data: string }) {
       )}
       {foglio?.k === 'cambia' && <Foglio etichetta="Cosa cambia" chiudi={() => setFoglio(null)}><CosaCambia c={foglio.c} ctx={ctx} conferma={applica} annulla={() => setFoglio(null)} inCorso={salvando} /></Foglio>}
       {foglio?.k === 'conv' && <Foglio etichetta="Risposta del Consulente" chiudi={() => setFoglio(null)}><Conv q={foglio.q} r={foglio.r} chiudi={() => setFoglio(null)} azione={foglio.azione} /></Foglio>}
+      {convT && <Foglio etichetta="Conversazione con il Consulente" chiudi={() => setConvT(false)}><VistaTurno ruolo="consulente" t={tc} anteprima={(ops, q) => anteprimaPiano(ctx, ops, q, g.data)} onCriterio={(c) => annotaCriterio(ctx, c)} /></Foglio>}
     </>
   );
 }

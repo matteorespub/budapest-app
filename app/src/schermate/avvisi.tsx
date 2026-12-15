@@ -13,6 +13,8 @@ import { Icone } from '../ui/icone';
 import { simulatoAttivo, claudeDisponibile } from '../ai/simulato';
 import { proposteSentinella, type RispostaSentinella, type Quadro } from '../ai/sentinella';
 import { ErroreAI } from '../ai/errore';
+import { classifica } from '../ai/classifica';
+import { useTurno, VistaTurno, anteprimaPiano, annotaCriterio, tappeDi, parcoDi, preferenzeDi, meteoFasce } from '../ui/turno';
 import { salvaPiano, salvaViaggio, ricorda, memorizza, type Impostazioni as Imp } from '../dati/db';
 import { applicaAzioni, perDaSapere, daDecidere, giornoLungo, nomeGiorno, cap, IMPOSTAZIONI_AVVISI, type Avviso, type Azione, type Impostazioni, type TipoAvviso } from '../motore/sentinella';
 import { calcolaGiorno, cosaCambia, hm, type Piano, type RigaCambio } from '../motore/piano';
@@ -178,8 +180,16 @@ function Dettaglio(p: { a: Avviso; ctx: CtxPrepara; imp: Imp }) {
   const [r, setR] = useState<RispostaSentinella | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [sc, setSc] = useState<number | null>(null);
-  const [foglio, setFoglio] = useState<null | { k: 'cambia' } | { k: 'altro'; q: string }>(null);
+  const [foglio, setFoglio] = useState<null | { k: 'cambia' } | { k: 'altro'; q: string } | { k: 'turno' }>(null);
   const [q, setQ] = useState('');
+  // la Sentinella a parole (turno comune): spiega, consiglia una proposta o ne propone un'altra, sempre con "cosa cambia"
+  const ts = useTurno({ imp: p.imp, memoria: `avviso:${a.id}`, contesto: () => {
+    const g = ctx.piano?.giorni.find((x) => x.data === a.data);
+    const tappe = tappeDi(ctx, [a.data]);
+    return { assistente: 'sentinella', citta: ctx.dest.nome, dove: 'Avvisi · dettaglio di un avviso', memoria: `avviso:${a.id}`, data: a.data, giorni: ctx.giorni, tappe,
+      meteo: meteoFasce(ctx.meteo?.giorni.find((m) => m.data === a.data) as Parameters<typeof meteoFasce>[0]), parco: parcoDi(ctx, undefined, a.data).filter((l) => !l.nelPiano).slice(0, 8), preferenze: preferenzeDi(ctx),
+      evento: { titolo: a.titolo, testo: a.testo, tappe: g ? tappe.filter((t) => a.tocca.includes(t.id)).map((t) => t.nome) : [], proposte: (r?.proposte ?? []).map((x, i) => ({ id: `p${i}`, titolo: x.titolo })) } };
+  } });
   const [inCorso, setInCorso] = useState(false);
   const chiave = `proposte:${a.id}`;
   async function chiedi(testo?: string) {
@@ -236,7 +246,9 @@ function Dettaglio(p: { a: Avviso; ctx: CtxPrepara; imp: Imp }) {
       </>}
     </div>
     {!a.esito && <div class="cta">
-      <form class="comp" onSubmit={(e) => { e.preventDefault(); if (!q.trim()) return; const t = q.trim(); setQ(''); setFoglio({ k: 'altro', q: t }); setR(null); chiedi(t).then(() => setFoglio(null)); }}>
+      <form class="comp" onSubmit={(e) => { e.preventDefault(); if (!q.trim()) return; const t = q.trim(); setQ('');
+        // una preferenza sulla soluzione ("preferiamo restare nello stesso giorno") rifà le proposte su misura; domande e altro passano dal turno
+        if (classifica(t).intento === 'criterio') { setFoglio({ k: 'altro', q: t }); setR(null); chiedi(t).then(() => setFoglio(null)); } else { setFoglio({ k: 'turno' }); ts.invia(t); } }}>
         <span class="ci" style="background:var(--sent)"><Icone.sentinella /></span>
         <input name="q" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} placeholder="Altro? Scrivete cosa preferite" autoComplete="off" aria-label="Altro? Scrivete cosa preferite" />
         <button aria-label="Invia"><GI.send /></button>
@@ -246,6 +258,7 @@ function Dettaglio(p: { a: Avviso; ctx: CtxPrepara; imp: Imp }) {
         <button class="db ln" onClick={async () => { await aggiornaAvviso(a.id, (x) => ({ ...x, stato: 'rimandato' })); registraEvento('azione', 'avviso: decido dopo'); location.hash = '#/adesso/avvisi'; toast('Resta tra le decisioni, e in Adesso tra le cose da sapere.'); }}>Decido dopo</button></div>
     </div>}
     {foglio && <><div class="vel" onClick={() => setFoglio(null)} /><div class="sheet" role="dialog" aria-modal="true" aria-label="Cosa cambia">
+      {foglio.k === 'turno' && <VistaTurno ruolo="sentinella" t={ts} anteprima={(ops, x) => anteprimaPiano(ctx, ops, x, a.data)} onCriterio={(c) => annotaCriterio(ctx, c)} onScelta={(id) => { const i = Number(id.slice(1)); if (r && r.proposte[i]) { setSc(i); setFoglio({ k: 'cambia' }); } }} />}
       {foglio.k === 'altro' && <><div class="me" style="margin-top:6px">{foglio.q}</div><div class="say" style="margin-top:10px"><Sn /><p style="margin-top:6px" class="mu">Ricevuto. Preparo una proposta su misura e vi mostro cosa cambia prima di applicarla…</p></div></>}
       {foglio.k === 'cambia' && scelta && <FoglioCambia a={a} ctx={ctx} titolo={scelta.titolo} azioni={scelta.azioni} esito={scelta.esito} chiudi={() => setFoglio(null)} />}
     </div></>}

@@ -31,6 +31,8 @@ export interface RichiestaJSON {
   ricercaWeb?: { maxUsi: number };
   /** quale risposta registrata usare con Claude simulato, e i dati che le servono (es. il parco). Senza: si usa il compito. */
   simulazione?: { chiave: string; dati?: unknown };
+  /** conversazione precedente (al massimo poche coppie, già filtrate): va prima del messaggio nuovo */
+  storico?: Anthropic.MessageParam[];
   /** l'utente ha visto l'avviso del tetto e vuole procedere lo stesso */
   oltreTetto?: boolean;
 }
@@ -49,7 +51,7 @@ export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
   if (!o.chiave) throw new ErroreAI('chiave', 'Serve la chiave di Claude: la trovate in Impostazioni.');
   if (!navigator.onLine) throw new ErroreAI('rete', 'Nessuna rete.');
   if (!o.oltreTetto) {
-    const caratteri = o.sistema.length + o.contenuto.reduce((s, b) => s + (b.type === 'text' ? b.text.length : 5000), 0);
+    const caratteri = o.sistema.length + (o.storico ?? []).reduce((s, m) => s + (typeof m.content === 'string' ? m.content.length : 0), 0) + o.contenuto.reduce((s, b) => s + (b.type === 'text' ? b.text.length : 5000), 0);
     const t = controllaTetti({ voci: await leggiSpese(), adesso: new Date(), tettoGiornoEuro: imp.tettoGiornoEuro, tettoMeseDollari: imp.tettoMeseDollari,
       stimaDollari: stimaChiamata({ modello, caratteri, maxToken: o.maxToken ?? 8000, ricercheWeb: o.ricercaWeb?.maxUsi }) });
     if (!t.ok) throw new ErroreAI('tetto', t.messaggio);
@@ -59,7 +61,7 @@ export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
   // le istruzioni fisse in un blocco con cache: dalla seconda richiesta costano un decimo
   const system: Anthropic.TextBlockParam[] = [{ type: 'text', text: o.sistema, cache_control: { type: 'ephemeral' } }];
   const tools: Anthropic.ToolUnion[] | undefined = o.ricercaWeb ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: o.ricercaWeb.maxUsi }] : undefined;
-  const messages: Anthropic.MessageParam[] = [{ role: 'user', content: o.contenuto }];
+  const messages: Anthropic.MessageParam[] = [...(o.storico ?? []), { role: 'user', content: o.contenuto }];
   const contenutoFinale: Anthropic.ContentBlock[] = [];
   const somma = { input: 0, output: 0, cacheLettura: 0, cacheScrittura: 0, ricercheWeb: 0 };
   let r: Anthropic.Message;

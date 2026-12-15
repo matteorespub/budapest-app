@@ -20,6 +20,7 @@ import { cercaLuoghi, scaricaFoto, chiavePercorso, ErroreGoogle, type Trovato as
 import { meteo as leggiMeteo, type Meteo } from '../servizi/meteo';
 import { schedaLuogo, capisci, chiarisci, proponi, testoRisposte, orariDaTrovato, type Chiarimento, type Proposta, type Quadro, type GiornoContesto, type Trovato } from '../ai/consulente';
 import { ErroreAI } from '../ai/claude';
+import { useTurno, VistaTurno, anteprimaPiano, annotaCriterio, contestoConsulente } from '../ui/turno';
 import type { Dati } from '../main';
 import { Proponi, GiornoPiano, MappaIntera } from './giorno';
 
@@ -507,16 +508,13 @@ function Criteri(p: { ctx: CtxPrepara; togli?: boolean }) {
     </div>
   );
 }
-async function aggiungiCriterio(ctx: CtxPrepara, t: string) {
-  const crit = ctx.criteri ?? ctx.chiar?.criteri ?? [];
-  await memorizza('criteri', [...crit, { titolo: maiusc(t), sotto: 'detto da voi' }]);
-  await ctx.ricarica();
-}
 
 function Chiarisci(p: { ctx: CtxPrepara }) {
   const { ctx } = p;
   const [inCorso, setInCorso] = useState(false);
   const [conv, setConv] = useState<{ q: string; r: string } | null>(null);
+  const [convT, setConvT] = useState(false);
+  const tc = useTurno({ imp: ctx.imp, memoria: 'chiarisci', contesto: () => contestoConsulente(ctx, 'Prepara · Chiarisci (prima delle domande)', 'chiarisci') });
   const parco = ctx.luoghi.filter((l) => l.stato === 'parco');
   const c = ctx.chiar;
   const vecchio = !c || ctx.chiarParco !== ctx.firmaParco;
@@ -555,10 +553,11 @@ function Chiarisci(p: { ctx: CtxPrepara }) {
       </div>
       <div class="foot">
         {inCorso && <div class="pensa" role="status">Leggo il parco e preparo le domande…</div>}
-        <Comp placeholder="Correggete o aggiungete un criterio…" onInvia={async (t) => { await aggiungiCriterio(ctx, t); setConv({ q: t, r: `Annotato come criterio: «${t}». Lo applico quando propongo il piano.` }); }} />
+        <Comp placeholder="Correggete o chiedete qualcosa…" onInvia={(t) => { setConvT(true); tc.invia(t); }} />
         <button class="pb as full" disabled={inCorso || !parco.length} onClick={vai}>Rispondi a {c?.domande.length ?? 5} domande</button>
       </div>
       {conv && <Foglio etichetta="Risposta del Consulente" chiudi={() => setConv(null)}><Conv q={conv.q} r={conv.r} chiudi={() => setConv(null)} /></Foglio>}
+      {convT && <Foglio etichetta="Conversazione con il Consulente" chiudi={() => setConvT(false)}><VistaTurno ruolo="consulente" t={tc} anteprima={(ops, q) => anteprimaPiano(ctx, ops, q)} onCriterio={(x) => annotaCriterio(ctx, x)} /></Foglio>}
     </>
   );
 }
@@ -666,6 +665,9 @@ function Capito(p: { ctx: CtxPrepara }) {
   const { ctx } = p;
   const [inCorso, setInCorso] = useState(false);
   const [conv, setConv] = useState<{ q: string; r: string } | null>(null);
+  const [convT, setConvT] = useState(false);
+  const tc = useTurno({ imp: ctx.imp, memoria: 'capito', contesto: () => ({ ...contestoConsulente(ctx, 'Prepara · Ecco cosa ho capito (risposte alle domande, prima del piano)', 'capito'),
+    vincoli: (ctx.chiar?.domande ?? []).map((d) => `Domanda «${d.testo}»: risposta ${JSON.stringify(ctx.risposte[d.id]?.scelte ?? [])}${ctx.risposte[d.id]?.testo ? ` «${ctx.risposte[d.id]!.testo}»` : ''}`) }) });
   const c = ctx.chiar;
   if (!c) { location.replace('#/prepara/chiarisci'); return null; }
   const valore = (d: (typeof c.domande)[number]) => {
@@ -694,10 +696,11 @@ function Capito(p: { ctx: CtxPrepara }) {
         <div class="spacer" />
       </div>
       <div class="foot">
-        <Comp placeholder="Correggete qualcosa…" onInvia={async (t) => { await aggiungiCriterio(ctx, t); setConv({ q: t, r: `Annotato: «${t}». Lo tengo presente quando propongo il piano.` }); }} />
+        <Comp placeholder="Correggete qualcosa…" onInvia={(t) => { setConvT(true); tc.invia(t); }} />
         <button class="pb as full" onClick={prepara}>{ctx.piano ? 'Vedi cosa cambia nel piano' : 'Proponi il piano completo'}{costoProposta(ctx.imp)}</button>
       </div>
       {conv && <Foglio etichetta="Risposta del Consulente" chiudi={() => setConv(null)}><Conv q={conv.q} r={conv.r} chiudi={() => setConv(null)} /></Foglio>}
+      {convT && <Foglio etichetta="Conversazione con il Consulente" chiudi={() => setConvT(false)}><VistaTurno ruolo="consulente" t={tc} anteprima={(ops, q) => anteprimaPiano(ctx, ops, q)} onCriterio={(x) => annotaCriterio(ctx, x)} /></Foglio>}
     </>
   );
 }

@@ -22,6 +22,9 @@ import { cercaPosti, type Fonte } from '../servizi/posti';
 import { parere as chiediParere, leggiFoto, chiediInfo, type Parere, type LetturaFoto, type RispostaInfo } from '../ai/cercatore';
 import { ErroreAI } from '../ai/errore';
 import { simulatoAttivo } from '../ai/simulato';
+import { useTurno, VistaTurno, preferenzeDi, annotaCriterio } from '../ui/turno';
+import { classifica } from '../ai/classifica';
+import type { ContestoTurno, Turno } from '../ai/turno';
 import { salvaPiano, salvaLuogo, ricorda, memorizza } from '../dati/db';
 import type { Dati, Salva } from '../main';
 import type { Impostazioni } from '../dati/db';
@@ -41,7 +44,7 @@ const comeArrivo = (x: Risultato) => `${x.min} min ${x.modo === 'mezzi' ? 'coi m
 const portami = (x: Punto, modo: 'piedi' | 'mezzi' = 'piedi') => `https://www.google.com/maps/dir/?api=1&destination=${x.lat},${x.lng}&travelmode=${modo === 'mezzi' ? 'transit' : 'walking'}`;
 
 type Scr = 'home' | 'criteri' | 'ris' | 'info' | 'foto' | 'fatto';
-type Sh = { k: 'scheda'; id: string } | { k: 'confronto' } | { k: 'affina' } | { k: 'cambia'; x: Risultato; nuovo: Giorno[]; luogo: Luogo; c: Cambio; tit: string } | { k: 'pref' } | { k: 'citta' };
+type Sh = { k: 'scheda'; id: string } | { k: 'confronto' } | { k: 'affina' } | { k: 'cambia'; x: Risultato; nuovo: Giorno[]; luogo: Luogo; c: Cambio; tit: string } | { k: 'pref' } | { k: 'citta' } | { k: 'turno' };
 interface Fatto { tit: string; sub: string; x: Risultato; luogoId: string; giorno: Giorno | null }
 interface Pref { noTur: boolean; max: number }
 
@@ -75,6 +78,15 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
   useEffect(() => { scrollTo(0, 0); }, [scr]);
   // riaprendo la scheda (o cambiando l'ora di prova) si riparte dalla pagina principale di Cerca
   useEffect(() => { setScr('home'); setSh(null); }, [p.hash]);
+  // il Cercatore a parole (turno comune): quando la frase non è un tipo chiaro, o arriva da un altro assistente
+  const contestoCerca = useRef<() => ContestoTurno | null>(() => null);
+  const eseguiRichiesta = useRef<(r: NonNullable<Turno['ricerca']>) => void>(() => {});
+  const tc = useTurno({ imp: p.imp, memoria: `cerca:${prova?.data ?? 'oggi'}`, contesto: () => contestoCerca.current() });
+  useEffect(() => {
+    if (!ctx) return;
+    const x = sessionStorage.getItem('cerca-richiesta');
+    if (x) { sessionStorage.removeItem('cerca-richiesta'); try { eseguiRichiesta.current(JSON.parse(x)); } catch { /* richiesta illeggibile: si resta su Cerca */ } }
+  }, [!!ctx, p.hash]);
 
   const v = p.dati.viaggio;
   const fuso = ctx?.dest.fuso ?? 'Europe/Budapest';
@@ -128,8 +140,22 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
     } catch (e) { setParErr(e instanceof ErroreAI ? e.message : 'Il Cercatore non ha risposto: i posti qui sotto li ha scelti e ordinati l\'app.'); }
     finally { setInCorso(false); }
   }
+  contestoCerca.current = () => ({ assistente: 'cercatore', citta: ctx!.dest.nome, dove: scr === 'ris' ? `Cerca · risultati (${CAT[cat]?.n ?? cat})` : 'Cerca', memoria: `cerca:${prova?.data ?? 'oggi'}`, data, ora: hm(t),
+    ...(scr === 'ris' ? { ricerca: { criteri: `${cat}${cr.cosa.length ? `, ${cr.cosa.join(', ')}` : ''}${cr.testo ? `, «${cr.testo}»` : ''}, ${cr.arrivo === 'mezzi' ? 'anche coi mezzi' : 'a piedi'} fino a ${cr.max} min`,
+      risultati: ris.out.slice(0, 8).map((x) => ({ nome: x.nome, minuti: x.min, ...(x.ft ? { prezzo: `${x.ft} Ft` } : {}), ...(x.chiude ? { aperto: `chiude ${hm(x.chiude)}` } : {}) })), posizione: dove.breve } } : {}),
+    preferenze: preferenzeDi(ctx!) });
+  eseguiRichiesta.current = (r) => {
+    setSh(null);
+    if (r.tipo === 'info') { chiedi(r.testo); return; }
+    const c = capisci(r.testo);
+    apriCat(r.tipo, c.info ? {} : c.criteri, 'Ho capito questo dalla vostra frase: controllate e cambiate quello che non va.');
+  };
   function barra(q: string) {
     const r = capisci(q);
+    // il codice capisce i tipi chiari; correzioni, preferenze, modifiche, frasi vaghe o senza senso le legge il Cercatore (turno comune)
+    const k = classifica(q);
+    const daTurno = k.correzione || ['terme', 'criterio', 'togli', 'sposta', 'sostituisci', 'durata', 'aggiungi', 'stanchi', 'senza_senso'].includes(k.intento);
+    if (daTurno || (r.info && ['vago', 'sconosciuto'].includes(k.intento))) { setSh({ k: 'turno' }); tc.invia(q); return; }
     if (r.info) { chiedi(q); return; }
     const parti = Object.entries(r.criteri).filter(([, x]) => (Array.isArray(x) ? x.length : x !== undefined && x !== '')).length;
     apriCat(r.cat, r.criteri, parti ? 'Ho capito questo dalla vostra frase: controllate e cambiate quello che non va.' : undefined);
@@ -322,7 +348,8 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
         <div class="u-filtri" style="margin-top:12px">{[...new Set((fonte?.posti ?? []).filter((x) => x.cat === cat).map((x) => x.genere))].map((gn) => <button type="button" class="u-filtro" onClick={() => { setSh(null); setCr({ ...cr, cosa: [], sorpresa: false, testo: gn }); }}>{gn}</button>)}</div>
         {!(fonte?.posti ?? []).some((x) => x.cat === cat) && <p class="u-sec">Qui non ho un catalogo: scrivete cosa vi va nei dettagli e il Cercatore lo cerca sul web.</p>}
       </Foglio>}
-      {sh?.k === 'affina' && <Affina {...{ cat, cr, m, ord, setOrd, posti: tutti, fonte, setCr, setMsg, mostra }} chiudi={chiudi} criteri={() => { setSh(null); setScr('criteri'); }} />}
+      {sh?.k === 'affina' && <Affina {...{ cat, cr, m, ord, setOrd, posti: tutti, fonte, setCr, setMsg, mostra }} chiudi={chiudi} criteri={() => { setSh(null); setScr('criteri'); }} chiedi={(x) => { setSh({ k: 'turno' }); tc.invia(x); }} />}
+      {sh?.k === 'turno' && <Foglio chiudi={chiudi} etichetta="Conversazione con il Cercatore" titolo="Cercatore"><VistaTurno ruolo="cercatore" t={tc} onRicerca={(r) => eseguiRichiesta.current(r)} onCriterio={(c) => annotaCriterio(ctx, c)} /></Foglio>}
     </div>
   );
 }
@@ -434,10 +461,12 @@ function Risultati(p: {
 
 /** Affina: ordine, richieste rapide e una frase libera. In un foglio, così il campo non sta mai fisso sulla pagina. */
 function Affina(p: { cat: TipoCerca; cr: Criteri; m: Momento; ord: Ordine; setOrd: (o: Ordine) => void; posti: Posto[]; fonte: Fonte | null; setCr: (c: Criteri) => void; setMsg: (s: string | null) => void;
-  mostra: (c?: Criteri, nota?: string) => void; chiudi: () => void; criteri: () => void }) {
+  mostra: (c?: Criteri, nota?: string) => void; chiudi: () => void; criteri: () => void; chiedi: (x: string) => void }) {
   const [avviso, setAvviso] = useState<string | null>(null);
   const invia = (x: string) => {
-    const a = affina(x, p.cat, p.cr); const n = valuta(p.posti, p.cat, a.criteri, p.m).out.length;
+    const a = affina(x, p.cat, p.cr);
+    // frase che il codice non sa tradurre in criteri: la legge il Cercatore (turno comune), senza azzerare i risultati
+    if (a.nota && !cucinaDa(x)) { p.chiedi(x); return; } const n = valuta(p.posti, p.cat, a.criteri, p.m).out.length;
     if (!n && !(cucinaDa(a.criteri.testo) && p.fonte?.fonte !== 'google')) { setAvviso('Con questa richiesta non resta nessun posto: ho lasciato i criteri com\'erano. Scrivete «allarga» per vedere tutto.'); return; }
     const t = `${a.msg} ${n === 1 ? 'Resta 1 posto' : `Restano ${n} posti`}.`;
     p.setCr(a.criteri); p.setMsg(t); p.chiudi(); p.mostra(a.criteri, t);

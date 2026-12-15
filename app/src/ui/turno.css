@@ -1,0 +1,20 @@
+/* Conversazione con un assistente (ui/turno.tsx): stesso aspetto in ogni barra. */
+.t-conv { display: flex; flex-direction: column; gap: var(--s3); }
+.t-me { align-self: flex-end; max-width: 85%; background: var(--sf2); border-radius: 14px 14px 4px 14px; padding: 8px 12px; font: var(--f-corpo); margin: 0; overflow-wrap: anywhere; }
+.t-risposta { display: flex; flex-direction: column; gap: var(--s2); align-items: flex-start; }
+.t-risposta .u-detto { margin: 0; }
+.t-opzioni, .t-esempi { display: flex; flex-wrap: wrap; gap: 8px; }
+.t-esempi .u-filtro { text-align: left; }
+.t-fonti { display: flex; gap: 6px; align-items: flex-start; margin: 0; }
+.t-fonti svg { width: 14px; height: 14px; flex: none; margin-top: 1px; }
+.t-cambio { width: 100%; border-top: 1px solid var(--ln); border-bottom: 1px solid var(--ln); padding: var(--s2) 0; display: flex; flex-direction: column; gap: 6px; }
+.t-riga { display: grid; grid-template-columns: 52px 1fr; gap: 8px; align-items: baseline; font: var(--f-corpo); }
+.t-riga s { color: var(--mu); }
+.t-azioni { display: flex; gap: 8px; width: 100%; }
+.t-azioni > * { flex: 1; }
+.t-prima summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 4px; }
+.t-prima .t-scambio { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.t-prima .t-scambio p { margin: 0; }
+.t-cancella { background: none; border: 0; color: var(--tx); text-decoration: underline; font: inherit; padding: 8px 4px; min-height: 32px; }
+.t-opzioni button, .t-esempi button { min-height: 44px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--ln); background: var(--card, var(--sf)); color: var(--tx); font: var(--f-forte); text-align: left; }
+.t-opzioni button:active, .t-esempi button:active { background: var(--sf2); }

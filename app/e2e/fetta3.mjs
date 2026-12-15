@@ -119,12 +119,12 @@ try {
   // ---- Chiedete alla Guida (simulata): saltare una tappa propone, non cambia
   await vai('#/adesso/2026-12-16/1330');
   await p.fill('.foot input', 'siamo stanchi'); await p.click('.foot button[type=submit]');
-  await p.waitForSelector('.sheet .say p:not(.mu)', { timeout: 8000 });
-  ok('la Guida propone di saltare e chiede conferma', /Possiamo saltare/.test(await p.textContent('.sheet')) && (await p.locator('.sheet button:has-text("Vedi cosa cambia")').count()) === 1);
+  await p.waitForSelector('.sheet .t-risposta', { timeout: 8000 });
+  ok('la Guida propone di saltare e mostra cosa cambia (turno comune)', /saltare/.test(await p.textContent('.sheet')) && (await p.locator('.sheet .t-cambio').count()) === 1 && (await p.locator('.sheet button:has-text("Conferma")').count()) === 1);
   await foto('A-guida-chiedi');
-  await p.click('.sheet button:has-text("Vedi cosa cambia")'); await pausa(400);
-  ok('saltare: cosa cambia, torna nel parco', /torna nel parco/.test(await p.textContent('.sheet')));
-  await p.click('.sheet button:has-text("Solo prova")'); await pausa();
+  ok('saltare: la tappa risulta tolta', /tolto/.test(await p.textContent('.sheet .t-cambio')));
+  await p.click('.sheet button:has-text("Annulla")'); await pausa();
+  await p.keyboard.press('Escape'); await pausa();
 
   // ---- in viaggio: mappa a schermo intero con i passi
   await vai('#/adesso/2026-12-16/0940', 1500);
@@ -207,7 +207,7 @@ try {
   await p.fill('.foot input', 'cosa vediamo qui?'); await p.click('.foot button[type=submit]'); await pausa(600);
   ok('offline: la Guida dice che serve la rete', /Senza rete la Guida non può rispondere/.test(await p.textContent('.sheet')));
   await foto('A-offline-guida');
-  await p.click('.sheet button:has-text("Ok")'); await pausa();
+  await p.keyboard.press('Escape'); await pausa();
   await p.click('button:has-text("Racconto della Guida")'); await pausa(500);
   ok('offline: il racconto già letto resta disponibile', /Lo stesso numero/.test(await p.textContent('.sheet')));
   await vai('#/strumenti/documenti');
