@@ -68,13 +68,13 @@ ok('benvenuto: tre promesse', (await p.locator('.prom2 li').count()) === 3);
 ok('benvenuto: foto generica caricata', await p.evaluate(() => { const i = document.querySelector('.ben img'); return !!i && i.complete && i.naturalWidth > 0 && i.src.includes('benvenuto'); }));
 await foto('01-benvenuto', false);
 await p.click('text=Unisciti a un viaggio'); await pausa();
-ok('unisciti: inquadra il QR dell\'altro telefono o incolla il link (fetta 5)', (await testo()).includes('Inquadrate il codice') && (await testo()).includes('Telefoni collegati'));
+ok('unisciti: inquadra il QR dell\'altro telefono o incolla il link (fetta 5)', (await testo()).includes('Inquadrate il codice') && (await testo()).includes('Telefoni'));
 await foto('01b-unisciti', false);
 await p.click('a[aria-label=Indietro]'); await pausa();
 
 // 2. dove e quando
 await p.click('text=Crea il viaggio'); await pausa();
-ok('passo 1 di 5', (await testo()).includes('Nuovo viaggio · 1 di 5'));
+ok('passo 1 di 5', (await testo()).includes('Nuovo viaggio · passo 1 di 5'));
 await p.fill('#citta', 'Atlantide'); await pausa();
 ok('città sconosciuta detta chiaramente', (await testo()).includes('Non conosco ancora questa città'));
 await p.fill('#citta', 'budapest');
@@ -83,7 +83,7 @@ const t1 = await testo();
 ok('valuta e fuso', t1.includes('fiorino ungherese') && t1.includes("stesso fuso orario dell'Italia"));
 ok('6 giorni, 5 notti · si parte domani', t1.includes('6 giorni, 5 notti · si parte domani'));
 await foto('02-dove-quando', false);
-await p.click('.cta button:has-text("Continua")'); await pausa(400);
+await p.click('.u-piede button:has-text("Continua")'); await pausa(400);
 
 // 3. prenotazioni: due carte d'imbarco dello stesso volo
 ok('passo 2: cosa avete già prenotato', (await testo()).includes('Cosa avete già prenotato?'));
@@ -123,11 +123,11 @@ await foto('05-alloggio', false);
 await p.click('.sheet button:has-text("l\'alloggio è qui")'); await pausa(500);
 ok('alloggio fatto', (await testo()).includes('check-in 15:00'));
 await foto('03b-prenotazioni-fatte', false);
-await p.click('.cta button:has-text("Continua")'); await pausa(600);
+await p.click('.u-piede button:has-text("Continua")'); await pausa(600);
 
 // 5. logistica: da casa all'alloggio
 let tl = await testo();
-const manca = ordine(tl, ['Uscite di casa', 'Treno Gioia del Colle → Bari Centrale', 'Da Bari Centrale a Aeroporto di Bari: manca', 'Volo Bari → Budapest', "Da scegliere: dall'aeroporto all'alloggio", 'Alloggio, ', 'RITORNO', 'Manca il viaggio di ritorno']);
+const manca = ordine(tl, ['Uscite di casa', 'Treno Gioia del Colle → Bari Centrale', 'Da Bari Centrale a Aeroporto di Bari: manca', 'Volo Bari → Budapest', "Da scegliere: dall'aeroporto all'alloggio", 'Alloggio, ', '· ritorno', 'Manca il viaggio di ritorno']);
 ok('catena in ordine con i buchi al loro posto', !manca, manca ?? '');
 await p.click('.buco button:has-text("Aggiungi come ci arrivate")'); await pausa();
 await p.click('.sheet button:has-text("Treno")');
@@ -138,35 +138,37 @@ ok('buco riempito, margine prima del volo controllato', !tl.includes('Da Bari Ce
 await p.click('[aria-label="Dall\'aeroporto all\'alloggio"] button:has-text("Bus 100E")'); await pausa(500);
 tl = await testo();
 if (CON_GOOGLE) ok('percorso vero aeroporto-alloggio da Google Routes', tl.includes('Google: 100E, poi M2') && google.some((g) => g === 'routes TRANSIT'));
-else ok('senza Google: stima dichiarata', tl.includes('stima: circa') && tl.includes('linea retta') && !google.length);
+else ok('senza Google: stima dichiarata', tl.includes('stima: circa') && tl.includes('stimati dalla distanza') && !google.length);
 ok('arrivo in alloggio calcolato', /\n2[01]:\d\d\n/.test(tl) || tl.includes('Alloggio, '));
 await foto('06-logistica');
-await p.click('.cta button:has-text("Mettili nel piano")'); await pausa(400);
+await p.click('.u-piede button:has-text("Mettili nel piano")'); await pausa(400);
 
 // 6. chiave e dati
 const tk = await testo();
 ok('chiave, livello, tre classi di dati', tk.includes('Chiave di Claude') && tk.includes("Livello dell'AI") && ['Sempre', 'Solo quando serve', 'Mai'].every((x) => tk.includes(x)));
 await foto('07-chiave', false);
-await p.click('.cta button:has-text("Continua senza chiave")'); await pausa(500);
+await p.click('.u-piede button:has-text("Continua senza chiave")'); await pausa(500);
 
 // 7. cartolina
 const tc = await testo();
 ok('cartolina: si parte domani, primo passo il treno', /si parte domani/i.test(tc) && tc.includes('Il primo passo') && tc.includes('Treno Gioia del Colle → Bari Centrale'));
 ok('foto della cartolina caricata', await p.evaluate(() => { const i = document.querySelector('.ncart img'); return !!i && i.complete && i.naturalWidth > 0; }));
 await foto('08-cartolina', false);
-await p.click('.cta button:has-text("Vai alla Home")'); await pausa(600);
+await p.click('.u-piede button:has-text("Vai alla Home")'); await pausa(600);
 
 // 8. Home prima della partenza
 const th = await testo();
 ok('Home: cartolina con conto alla rovescia', /si parte tra/i.test(th) && th.includes('Prima della partenza'));
 ok('Home: il primo passo è il primo della catena', th.includes('Il primo passo') && th.includes('Treno Gioia del Colle → Bari Centrale'));
 ok('Home: al massimo due avvisi', (await p.locator('.avv').count()) <= 2 && th.includes('Manca il viaggio di ritorno'));
-ok('Home: accesso al viaggio completo', th.includes('Il viaggio completo') && th.includes("Dalla porta di casa all'alloggio"));
+ok('Home: accesso al viaggio completo', th.includes('Il viaggio completo') && th.includes("Da casa all'alloggio"));
 ok('niente scorrimento orizzontale', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 await foto('09-home');
 
 // 9. tema notte: tutti i passi
-await p.click('button[aria-label="Tema notte"]'); await pausa(400);
+// il tema si cambia da Impostazioni (sistema di design: niente tasto del tema nelle testate)
+await p.goto(URL + '#/impostazioni'); await pausa(400); await p.click('[aria-label="Tema"] button:has-text("Notte")'); await pausa(300);
+await p.goto(URL + '#/adesso'); await pausa(500);
 await foto('09-home-notte');
 for (const [n, nome] of [[1, '02-dove-quando'], [2, '03-prenotazioni'], [3, '06-logistica'], [4, '07-chiave'], [5, '08-cartolina']]) { await p.goto(URL + '#/crea/' + n); await pausa(500); await foto(nome + '-notte', n === 3); }
 await p.goto(URL + '#/crea/2'); await pausa(300); await p.click('button.fx:has-text("Voli")'); await pausa(); await foto('04-conferma-campi-notte', false);

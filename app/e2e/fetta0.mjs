@@ -64,11 +64,11 @@ ok('cambio sbagliato rifiutato', (await p.textContent('main')).includes('Cambio 
 await p.fill('#cambio', '390'); await p.press('#cambio', 'Tab'); await p.waitForTimeout(200);
 
 // impostazioni: chiave sbagliata, poi giusta
-await p.click('a[aria-label=Impostazioni]'); await p.waitForTimeout(200);
+await p.evaluate(() => { location.hash = '#/impostazioni'; }); // le pagine degli strumenti hanno solo "indietro" (sistema di design) await p.waitForTimeout(200);
 ok('impostazioni', (await p.textContent('h1')) === 'Impostazioni');
 await p.click('button[aria-label=Indietro]'); await p.waitForTimeout(200);
 ok('indietro torna a Strumenti (alla pagina della valuta)', ['Strumenti', 'Valuta'].includes(await p.textContent('h1')));
-await p.click('a[aria-label=Impostazioni]'); await p.waitForTimeout(200);
+await p.evaluate(() => { location.hash = '#/impostazioni'; }); await p.waitForTimeout(200);
 await p.fill('#chiave', 'abc');
 ok('chiave di forma strana: lo dice, ma si può provare', (await p.textContent('main')).includes('Di solito una chiave di Claude inizia con sk-ant-'));
 await p.fill('#chiave', 'sk-ant-api03-' + 'x'.repeat(30) + 'SBAGLIATA');

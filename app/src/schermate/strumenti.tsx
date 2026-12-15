@@ -42,7 +42,8 @@ export function Strumenti(p: { dati: Dati; imp: Impostazioni; salva: Salva; perc
   const s = STRUMENTI.find((x) => x.id === sez);
   // senza viaggio funziona solo la valuta (non dipende dal viaggio)
   if (!p.dati.viaggio && sez === 'valuta') return <div class="gd st"><Top titolo="Valuta" sub="Disponibile anche senza rete" indietro="#/strumenti" /><div class="pg"><Valuta imp={p.imp} salva={p.salva} /></div></div>;
-  if (!p.dati.viaggio) return <div class="gd st"><Top titolo="Strumenti" sub="Funzionano anche senza rete" /><div class="pg"><Vuoto titolo="Prima il viaggio" testo="Qui troverete documenti, sicurezza, mappa e meteo dei vostri giorni."><a class="u-tasto pri" href="#/crea/1">Crea il viaggio</a></Vuoto></div></div>;
+  if (!p.dati.viaggio) return <div class="gd st"><Top titolo="Strumenti" sub="Funzionano anche senza rete" /><div class="pg"><Vuoto titolo="Prima il viaggio" testo="Qui troverete documenti, sicurezza, mappa e meteo dei vostri giorni."><a class="u-tasto pri" href="#/crea/1">Crea il viaggio</a></Vuoto>
+    <div class="u-lista"><RigaLuogo piccola href="#/strumenti/valuta" icona={GI.eur} nome="Valuta" meta={<span class="num">1 € = {String(p.imp.cambio.ftPerEuro).replace('.', ',')} Ft</span>} destra={<Icone.avanti />} /></div></div></div>;
   if (!ctx) return <div class="gd st"><Top titolo="Strumenti" sub="Carico…" /></div>;
   if (!s) return <Indice ctx={ctx} imp={p.imp} />;
   const corpo: Record<string, () => ComponentChildren> = {

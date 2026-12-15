@@ -197,7 +197,7 @@ function Passo2(p: PP) {
 }
 
 export function FoglioBase(p: { chiudi: () => void; children: ComponentChildren; etichetta: string; titolo?: string }) {
-  return <Foglio chiudi={p.chiudi} etichetta={p.etichetta} titolo={p.titolo ?? p.etichetta} classe="nv-foglio">{p.children}</Foglio>;
+  return <Foglio chiudi={p.chiudi} etichetta={p.etichetta} titolo={p.titolo ?? p.etichetta} classe="nv-foglio sheet">{p.children}</Foglio>;
 }
 
 const TESTI: Record<Exclude<Foglio, 'casa'>, { t: string; d: string; ph: string }> = {

@@ -56,7 +56,7 @@ await p.click('text=Chiaro'); await pausa();
 // ---- creare il viaggio leggendo i documenti di prova ----
 await p.goto(URL + '#/crea/1'); await pausa(300);
 await p.fill('#citta', 'budapest'); await p.fill('#dal', '2026-12-15'); await p.fill('#al', '2026-12-20'); await pausa();
-await p.click('.cta button:has-text("Continua")'); await pausa(400);
+await p.click('.u-piede button:has-text("Continua")'); await pausa(400);
 ok('passo 2 senza chiave: niente invito a inserirla', !(await testo()).includes('Serve la chiave di Claude'));
 await p.click('button.fx:has-text("Voli")'); await pausa();
 ok('nel foglio: niente invito alla chiave', !(await testo()).includes('Serve la chiave di Claude'));
@@ -95,7 +95,7 @@ await p.evaluate(async () => {
   await put('prenotazioni', volo('p2', 'Volo Budapest › Bari', 'FR 4518', 'Budapest', 'Bari', '2026-12-20', '16:00', 'Europe/Budapest', '17:40', 'Europe/Rome'));
 });
 await p.goto(URL + '#/prepara/raccogli'); await p.reload({ waitUntil: 'networkidle' }); await pausa(500);
-const scrivi = async (t) => { await p.fill('.foot .comp input', t); await p.click('.foot .comp button[type=submit]'); await p.waitForSelector('.sheet', { timeout: 8000 }); };
+const scrivi = async (t) => { await p.fill('.foot .u-ass input', t); await p.click('.foot .u-ass button[type=submit]'); await p.waitForSelector('.sheet', { timeout: 8000 }); };
 for (const n of ['Bastione dei Pescatori', 'Parlamento', 'Grande Sinagoga', 'Mercato Centrale', 'Szimpla']) { await scrivi(n); await p.click('.sheet button:has-text("Aggiungi"), .sheet button:has-text("Ok")'); await pausa(300); }
 await scrivi('terme'); await p.click('.sheet .ris:has(b:text-is("Terme Széchenyi"))'); await p.click('.sheet .ris:has(b:text-is("Terme Gellért"))'); await p.click('.sheet button:has-text("Aggiungi")'); await pausa(300);
 ok('sette luoghi dal catalogo simulato', (await p.locator('.tile').count()) === 7, String(await p.locator('.tile').count()));
@@ -104,7 +104,8 @@ ok('luogo inventato: non lo inventa', (await p.textContent('.sheet')).includes('
 await p.click('.sheet button:has-text("Ok")'); await pausa(200);
 await p.click('button:has-text("Ho finito, chiariamo insieme")'); await p.waitForURL(/chiarisci/, { timeout: 8000 }); await pausa(300);
 ok('Chiarisci: doppione delle terme, pioggia di giovedì, criteri letti', (await testo()).includes('Due terme') && (await testo()).includes('Pioggia giovedì 17') && (await p.locator('.cr').count()) > 0);
-ok('etichetta "simulato" nella firma del Consulente', (await p.locator('.firma .sim-tag').count()) > 0);
+// sistema di design: niente etichetta "simulato" su ogni messaggio (audit D); resta la firma del Consulente
+ok('firma del Consulente in Chiarisci', (await p.locator('.u-firma.consulente').count()) > 0);
 await foto('chiarisci-simulato');
 await p.click('button:has-text("Rispondi a 5 domande")'); await pausa(300);
 for (let i = 0; i < 5; i++) { await p.locator('button.opt').first().click(); await pausa(150); await p.click('.foot a.pb'); await pausa(250); }

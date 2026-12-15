@@ -144,7 +144,7 @@ try {
   await vai(p, '#/prepara/raccogli', 900);
   ok('offline: Prepara si apre', /Raccogli/.test(await tt()) && !/non si è caricata/.test(await tt()));
   await vai(p, '#/impostazioni', 900);
-  ok('offline: Impostazioni (caricata a parte) si apre', /Assistenti AI/.test(await tt()));
+  ok('offline: Impostazioni (caricata a parte) si apre', /Assistente AI e spesa/.test(await tt()));
   await vai(p, '#/strumenti/mappa', 3000);
   const fotoOk = await p.evaluate(async () => { const r = await fetch('foto/parlamento.jpg'); return r.ok; });
   ok('offline: foto dei luoghi dalla cache', fotoOk);

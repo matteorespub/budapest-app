@@ -117,8 +117,8 @@ try {
   await B.p.goto(link, { waitUntil: 'networkidle' }); await B.p.waitForTimeout(600);
   ok('B: link letto, chiede conferma', /Codice letto/.test(await testoDi(B)));
   await B.p.click('text=Unisciti al viaggio');
-  const tU = await attendi(B, async () => /Vi siete uniti al viaggio di Telefono di Marta/.test(await testoDi(B)));
-  ok('B: "Vi siete uniti al viaggio di Telefono di Marta"', tU >= 0, (await testoDi(B)).slice(0, 200));
+  const tU = await attendi(B, async () => /Siete nel viaggio di Telefono di Marta/.test(await testoDi(B)));
+  ok('B: "Siete nel viaggio di Telefono di Marta"', tU >= 0, (await testoDi(B)).slice(0, 200));
   await B.foto('3-unito');
   const impB = await B.p.evaluate(async () => {
     const db = await new Promise((ok) => { const r = indexedDB.open('viaggio'); r.onsuccess = () => ok(r.result); });
@@ -178,7 +178,7 @@ try {
 
   // ---- Impostazioni nei due temi, diario d'uso
   await A.vai('#/impostazioni');
-  await A.p.locator('text=Telefoni collegati').first().scrollIntoViewIfNeeded();
+  await A.p.locator('section[aria-label="Telefoni"]').first().scrollIntoViewIfNeeded();
   ok('A: Telefoni collegati dice "Aggiornato … fa" e con chi', /Aggiornato \d+ (s|min) fa/.test(await testoDi(A)) && /Collegato con: iPhone/.test(await testoDi(A)));
   await A.foto('8-telefoni-chiaro');
   await A.p.locator('text=Diario d\'uso').first().scrollIntoViewIfNeeded();
@@ -191,7 +191,7 @@ try {
     db.close();
   });
   await A.p.reload({ waitUntil: 'networkidle' }); await A.p.waitForTimeout(800);
-  await A.p.locator('text=Telefoni collegati').first().scrollIntoViewIfNeeded();
+  await A.p.locator('section[aria-label="Telefoni"]').first().scrollIntoViewIfNeeded();
   await A.foto('10-telefoni-notte');
   // il tema di A (notte) non è andato su B
   await B.p.waitForTimeout(6000);

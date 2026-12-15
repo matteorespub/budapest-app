@@ -137,7 +137,7 @@ try {
   for (const [t, nome] of [['chiaro', 'A'], ['notte', 'B']]) {
     await tema(t);
     await vai('#/strumenti');
-    ok(`${t} Strumenti: sette schede grandi (con le note, fetta 5)`, (await p.locator('.tcard').count()) === 7 && (await tocco('.tcard')) >= 44);
+    ok(`${t} Strumenti: sette voci in lista (con le note, fetta 5)`, (await p.locator('.u-riga').count()) === 7 && (await tocco('.u-riga')) >= 44);
     await foto(`${nome}-strumenti`, true);
     await vai('#/strumenti/documenti');
     ok(`${t} documenti: codice coperto`, !/K7QX2M/.test(await testo()) && /••••••/.test(await testo()));
@@ -171,7 +171,7 @@ try {
     await foto(`${nome}-verifica`, true);
     await vai('#/impostazioni');
     const tt = await testo();
-    ok(`${t} impostazioni in ordine, versione in fondo`, tt.indexOf('Assistenti AI') < tt.indexOf('Spesa') && tt.indexOf('Spesa') < tt.indexOf('Servizi') && tt.indexOf('Servizi') < tt.indexOf('Aspetto') && tt.indexOf('Aspetto') < tt.indexOf('Cosa esce dal telefono') && tt.indexOf('versione') > tt.indexOf('App sul telefono'));
+    ok(`${t} impostazioni in ordine, versione in fondo`, ['Assistente AI e spesa', 'Servizi', 'Telefoni', 'Aspetto', 'Privacy e diario', 'Info'].every((x, i, a) => tt.indexOf(x) >= 0 && (i === 0 || tt.indexOf(a[i - 1]) < tt.indexOf(x))) && tt.indexOf('versione') > tt.indexOf('Info'));
     await foto(`${nome}-impostazioni`, true);
   }
   await tema('chiaro');
