@@ -30,6 +30,8 @@ export interface RichiestaJSON {
   /** abilita la ricerca web di Claude (strumento lato server), con un numero massimo di ricerche */
   ricercaWeb?: { maxUsi: number };
   verificaFonti?: boolean;
+  verificaFontiNuoviLuoghi?: boolean;
+  verificaFontiRisultati?: boolean;
   /** quale risposta registrata usare con Claude simulato, e i dati che le servono (es. il parco). Senza: si usa il compito. */
   simulazione?: { chiave: string; dati?: unknown };
   /** conversazione precedente (al massimo poche coppie, già filtrate): va prima del messaggio nuovo */
@@ -102,7 +104,7 @@ export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
   const testo = contenutoFinale.slice(ultimoStrumento + 1).filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join('');
   try {
     const json = JSON.parse(testo);
-    if (o.verificaFonti && Array.isArray(json?.fonti)) {
+    if (o.verificaFonti || o.verificaFontiNuoviLuoghi || o.verificaFontiRisultati) {
       const consultate = new Map<string, { titolo: string; url: string }>();
       for (const b of contenutoFinale) {
         if (b.type !== 'web_search_tool_result' || !Array.isArray(b.content)) continue;
@@ -111,8 +113,21 @@ export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
           if (url) consultate.set(url, { titolo: f.title, url });
         }
       }
+      if (o.verificaFontiNuoviLuoghi && Array.isArray(json?.nuovi_luoghi)) {
+        for (const l of json.nuovi_luoghi as { fonte_url?: string | null }[]) {
+          const url = urlFonte(l.fonte_url ?? undefined);
+          l.fonte_url = url && consultate.has(url) ? url : null;
+        }
+      }
+      if (o.verificaFontiRisultati && Array.isArray(json?.risultati)) {
+        for (const l of json.risultati as { fonte?: { titolo: string; url: string; data: string } | null }[]) {
+          const url = urlFonte(l.fonte?.url);
+          const vera = url && consultate.get(url);
+          l.fonte = vera ? { ...vera, data: new Date().toISOString().slice(0, 10) } : null;
+        }
+      }
       const viste = new Set<string>();
-      json.fonti = (json.fonti as { url?: string }[]).flatMap((f) => {
+      if (o.verificaFonti && Array.isArray(json?.fonti)) json.fonti = (json.fonti as { url?: string }[]).flatMap((f) => {
         const url = urlFonte(f?.url);
         if (!url || viste.has(url) || !consultate.has(url)) return [];
         viste.add(url);

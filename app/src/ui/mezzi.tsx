@@ -1,3 +1,4 @@
+import { indicazioniMoovit, MOOVIT_BUDAPEST } from '../motore/link-trasporti';
 // Le soluzioni con i mezzi, come in un'app di trasporti: alternative con orari, linee e cambi; toccandone una
 // si vedono i passi (fermata di salita, direzione, fermate, discesa, tratti a piedi). Dati di Google Routes.
 import { useEffect, useState } from 'preact/hooks';
@@ -99,11 +100,13 @@ export function SoluzioniMezzi(p: { chiave?: string; da: Punto; a: Punto; daNome
   const ora = (iso: string) => oraIn(new Date(iso), p.fuso);
   const t = quando.arriva ?? quando.parti ?? new Date();
   useEffect(() => {
-    if (!p.chiave) return;
+    let valido = true;
     setLista(null); setErrore(null); setAperta(null);
-    soluzioniMezzi(p.chiave, p.da, p.a, quando).then((x) => { setLista(x); setAperta(consigliata(x)?.indice ?? null); })
-      .catch((e) => setErrore(e instanceof ErroreGoogle ? e.message : 'Non riesco a leggere gli orari dei mezzi.'));
-  }, [p.chiave, quando.parti?.getTime(), quando.arriva?.getTime()]);
+    if (p.chiave) soluzioniMezzi(p.chiave, p.da, p.a, quando)
+      .then((x) => { if (valido) { setLista(x); setAperta(consigliata(x)?.indice ?? null); } })
+      .catch((e) => { if (valido) setErrore(e instanceof ErroreGoogle ? e.message : 'Non riesco a leggere gli orari dei mezzi.'); });
+    return () => { valido = false; };
+  }, [p.chiave, p.da.lat, p.da.lng, p.a.lat, p.a.lng, quando.parti?.getTime(), quando.arriva?.getTime()]);
   /** All'AI solo nomi di fermate: "Alloggio" o "Dove siete" diventano la fermata più vicina. */
   const pubblico = (nome: string, fermata: string | undefined) => (/alloggio|casa|dove siete/i.test(nome) ? (fermata ? `zona della fermata ${fermata}` : `centro di ${p.citta?.nome ?? 'città'}`) : nome);
   const verificaOnline = async () => {
@@ -118,6 +121,7 @@ export function SoluzioniMezzi(p: { chiave?: string; da: Punto; a: Punto; daNome
       setVerificaStato('no');
     } catch (e) { setVerificaStato(e instanceof Error ? e.message : 'Non riesco a controllare adesso.'); }
   };
+  const moovit = indicazioniMoovit(p.citta?.id ?? '', p.a, p.aNome);
   const cons = lista ? consigliata(lista) : null;
   const sposta = (min: number) => setQuando(quando.arriva ? { arriva: new Date(t.getTime() + min * 60000) } : { parti: new Date(t.getTime() + min * 60000) });
   return (
@@ -175,10 +179,4 @@ export function SoluzioniMezzi(p: { chiave?: string; da: Punto; a: Punto; daNome
         </div>}
       </div>}
       <div class="mz-az">
-        {p.chiave && <><button class="u-tasto sec" onClick={() => sposta(-30)}>30 min prima</button><button class="u-tasto sec" onClick={() => sposta(30)}>30 min dopo</button></>}
-        <a class="u-tasto ter" href={linkMaps(p.da, p.a)} target="_blank" rel="noopener">Apri in Google Maps</a>
-      </div>
-      {p.chiave && <p class="u-did">Orari letti da Google dagli orari ufficiali pubblicati. Ritardi, scioperi e lavori non sempre ci sono: prima di salire controllate il tabellone alla fermata{p.citta?.id === 'budapest' ? " o l'app BudapestGO" : ''}.</p>}
-    </div>
-  );
-}
+        {

@@ -13,13 +13,13 @@ import type { Nodo } from '../motore/catena';
 
 const BASE = import.meta.env.BASE_URL;
 
-export function Benvenuto() {
+export function Benvenuto(p: { provaCompleta?: boolean }) {
   return (
     <div class="nv">
       <div class="ben">
         <img src={`${BASE}foto/benvenuto.jpg`} alt="" />
         <div class="sh" />
-        <div class="brand">VIAGGIO</div>
+        <div class="brand">{p.provaCompleta ? "VIAGGIO · ANTEPRIMA COMPLETA" : "VIAGGIO"}</div>
         <a class="ib ing" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
         <div class="tx">
           <h1>Il vostro viaggio, tutto in un posto.</h1>
@@ -28,8 +28,13 @@ export function Benvenuto() {
             <li><IC.lock />I dati restano sul telefono</li>
             <li><IC.chk />Funziona senza rete</li>
           </ul>
-          <a class="nb w" href="#/crea/1">Crea il viaggio</a>
-          <a class="nb g" href="#/unisciti">Unisciti a un viaggio</a>
+          {p.provaCompleta ? <>
+            <a class="nb w" href="#/impostazioni">Copia il viaggio dall’app installata</a>
+            <a class="nb g" href="#/crea/1">Crea un viaggio di prova</a>
+          </> : <>
+            <a class="nb w" href="#/crea/1">Crea il viaggio</a>
+            <a class="nb g" href="#/unisciti">Unisciti a un viaggio</a>
+          </>}
         </div>
       </div>
     </div>

@@ -18,7 +18,7 @@ const srv = http.createServer((q, r) => {
 const URL = `http://localhost:${PORTA}${BASE}`;
 const esiti = []; const ok = (nome, cond, info = '') => esiti.push({ nome, ok: !!cond, info });
 
-const b = await chromium.launch();
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ ...devices['Pixel 7'], deviceScaleFactor: 1, timezoneId: 'Europe/Rome', locale: 'it-IT' });
 const chiamate = [];
 await ctx.route('https://api.anthropic.com/**', (route) => { chiamate.push(route.request().url()); return route.abort(); });

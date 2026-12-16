@@ -126,7 +126,7 @@ const CAMPI_MEZZI = 'routes.duration,routes.legs.steps.travelMode,routes.legs.st
 
 /**
  * Alternative con i mezzi pubblici per partire a un'ora ("parti") o arrivare entro un'ora ("arriva").
- * Due richieste: la più veloce e quella con meno cambi; ricordate per 6 ore per la stessa ora (a 15 minuti).
+ * Due richieste: meno cammino e meno cambi. Le ricerche immediate non vanno nella cache persistente.
  */
 /** Un punto per Google Routes: l'indirizzo, se c'è (terminal di un aeroporto), altrimenti le coordinate. */
 export const puntoRoutes = (p: Punto & { indirizzo?: string }) => (p.indirizzo ? { address: p.indirizzo } : { location: { latLng: { latitude: p.lat, longitude: p.lng } } });
@@ -136,7 +136,7 @@ export async function soluzioniMezzi(chiave: string, da: Punto & { indirizzo?: s
   const futuro = t.getTime() > Date.now() + 60000;
   const quarto = Math.round(t.getTime() / 900000);
   const kk = `mezzi3:${k(da)}>${k(a)}@${quando.arriva ? 'a' : 'p'}${futuro ? quarto : 'ora'}`;
-  const mem = await ricorda<Soluzione[]>(kk);
+  const mem = futuro ? await ricorda<Soluzione[]>(kk) : null;
   if (mem && Date.now() - new Date(mem.quando).getTime() < 6 * 3600000) return mem.valore;
   const corpo = (pref: 'LESS_WALKING' | 'FEWER_TRANSFERS') => ({
     origin: puntoRoutes(da), destination: puntoRoutes(a),
@@ -154,7 +154,7 @@ export async function soluzioniMezzi(chiave: string, da: Punto & { indirizzo?: s
   // un primo tratto a piedi lunghissimo vuol dire partenza sbagliata o soluzione assurda: si tiene solo se non c'è altro
   const sensate = tutte.filter((s) => !(s.passi[0]?.tipo === 'piedi' && s.passi[0].minuti > 25));
   const out = (sensate.length ? sensate : tutte).slice(0, 6);
-  await memorizza(kk, out);
+  if (futuro) await memorizza(kk, out);
   return out;
 }
 

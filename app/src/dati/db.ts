@@ -35,7 +35,8 @@ export const PREDEFINITE: Impostazioni = {
 };
 
 export const ANTEPRIMA_CERCA = import.meta.env.MODE === 'cerca-prova';
-const NOME = ANTEPRIMA_CERCA ? 'viaggio-prova-cerca' : 'viaggio';
+export const ANTEPRIMA_COMPLETA = import.meta.env.MODE === 'completa-prova';
+const NOME = ANTEPRIMA_CERCA ? 'viaggio-prova-cerca' : ANTEPRIMA_COMPLETA ? 'viaggio-prova-completa' : 'viaggio';
 const VERSIONE = 3;
 
 let db: Promise<IDBPDatabase> | null = null;
@@ -105,12 +106,57 @@ async function preparaCopiaCerca(d: IDBPDatabase) {
 
 /** Solo dopo aver toccato il pulsante nell’anteprima; non cambia il database originale. */
 export async function copiaChiaveClaudePerProva(): Promise<Pick<Impostazioni, 'chiave' | 'chiaveEsito'> | null> {
-  if (!ANTEPRIMA_CERCA) return null;
+  if (!ANTEPRIMA_CERCA && !ANTEPRIMA_COMPLETA) return null;
   const originale = await openDB('viaggio', undefined, { upgrade(_db, _old, _new, tx) { tx.abort(); } }).catch(() => null);
   if (!originale) return null;
   try {
     const imp = originale.objectStoreNames.contains('impostazioni') ? await originale.get('impostazioni', 'principali') as Impostazioni | undefined : undefined;
     return imp?.chiave ? { chiave: imp.chiave, chiaveEsito: imp.chiaveEsito } : null;
+  } finally { originale.close(); }
+}
+
+// Copia locale esplicita, senza allegati, collegamenti tra telefoni o chiavi.
+export async function copiaViaggioPerProva(): Promise<'copiato' | 'assente' | 'presente'> {
+  if (!ANTEPRIMA_COMPLETA) return 'assente';
+  const d = await apri();
+  if (await d.get('viaggio', 'corrente')) return 'presente';
+  const originale = await openDB('viaggio', undefined, { upgrade(_db, _old, _new, tx) { tx.abort(); } }).catch(() => null);
+  if (!originale) return 'assente';
+  const collezioni = ['prenotazioni', 'tratte', 'luoghi', 'idee'] as const;
+  const memorie = ['chiarimento', 'risposte', 'criteri', 'risposte-piano', 'fuori'] as const;
+  try {
+    const negozi = ['viaggio', 'piano', 'memoria', ...collezioni] as const;
+    const esistenti = negozi.filter((s) => originale.objectStoreNames.contains(s));
+    if (!esistenti.includes('viaggio')) return 'assente';
+    const lettura = originale.transaction(esistenti, 'readonly');
+    const singolo = (s: 'viaggio' | 'piano' | 'memoria', k: string) => esistenti.includes(s) ? lettura.objectStore(s).get(k) : Promise.resolve(undefined);
+    const [viaggio, piano, liste, memoria] = await Promise.all([
+      singolo('viaggio', 'corrente'), singolo('piano', 'corrente'),
+      Promise.all(collezioni.map(async (s) => [s, esistenti.includes(s) ? await lettura.objectStore(s).getAll() : []] as const)),
+      Promise.all(memorie.map(async (k) => [k, await singolo('memoria', k)] as const)),
+    ]);
+    await lettura.done;
+    if (!viaggio) return 'assente';
+    const scrittura = d.transaction(negozi, 'readwrite');
+    if (await scrittura.objectStore('viaggio').get('corrente')) { await scrittura.done; return 'presente'; }
+    await Promise.all([
+      scrittura.objectStore('viaggio').put(viaggio, 'corrente'),
+      ...(piano ? [scrittura.objectStore('piano').put(piano, 'corrente')] : []),
+      ...liste.flatMap(([s, valori]) => valori.map((v) => scrittura.objectStore(s).put(v))),
+      ...memoria.filter(([, v]) => v !== undefined).map(([k, v]) => scrittura.objectStore('memoria').put(v, k)),
+      scrittura.done,
+    ]);
+    return 'copiato';
+  } finally { originale.close(); }
+}
+
+export async function copiaChiaveGooglePerProva(): Promise<string | null> {
+  if (!ANTEPRIMA_COMPLETA) return null;
+  const originale = await openDB('viaggio', undefined, { upgrade(_db, _old, _new, tx) { tx.abort(); } }).catch(() => null);
+  if (!originale) return null;
+  try {
+    const imp = originale.objectStoreNames.contains('impostazioni') ? await originale.get('impostazioni', 'principali') as Impostazioni | undefined : undefined;
+    return imp?.chiaveGoogle ?? null;
   } finally { originale.close(); }
 }
 
@@ -225,85 +271,4 @@ export async function salvaPiano(p: Piano, m: Omit<Modifica, 'quando'>): Promise
     JSON.stringify(prima.giorni.find(g => g.data === data)) === JSON.stringify(p.giorni.find(g => g.data === data)) &&
     JSON.stringify(prima.criteri) === JSON.stringify(p.criteri)) };
   const quando = new Date().toISOString();
-  const [, n] = await Promise.all([tx.objectStore('piano').put({ ...p, aggiornato: quando }, 'corrente'), tx.objectStore('modifiche').add({ ...m, quando }), tx.done]);
-  segnala('piano', 'corrente');
-  segnala('modifiche', String(n));
-}
-export async function leggiModifiche(): Promise<Modifica[]> {
-  return (await (await apri()).getAll('modifiche')) as Modifica[];
-}
-/** Memoria dei servizi (percorsi, meteo, ricerche): valore e momento in cui è stato preso. */
-export async function ricorda<T>(chiave: string): Promise<{ valore: T; quando: string } | null> {
-  return ((await (await apri()).get('memoria', chiave)) as { valore: T; quando: string } | undefined) ?? null;
-}
-export async function memorizza<T>(chiave: string, valore: T): Promise<void> {
-  await (await apri()).put('memoria', { valore, quando: new Date().toISOString() }, chiave);
-  segnala('memoria', chiave);
-}
-export async function leggiFoto(id: string): Promise<Blob | null> {
-  return ((await (await apri()).get('foto', id)) as Blob | undefined) ?? null;
-}
-export async function salvaFoto(id: string, b: Blob): Promise<void> {
-  await (await apri()).put('foto', b, id);
-  segnala('foto', id);
-}
-/** Immagini di un documento (carte d'imbarco, biglietti): "doc:<id>", poi "doc:<id>:2", "doc:<id>:3"… */
-const chiaveDoc = (id: string, n: number) => (n === 1 ? `doc:${id}` : `doc:${id}:${n}`);
-export async function leggiImmagini(id: string): Promise<Blob[]> {
-  const out: Blob[] = [];
-  for (let n = 1; n <= 8; n++) { const b = await leggiFoto(chiaveDoc(id, n)); if (!b) break; out.push(b); }
-  return out;
-}
-export async function aggiungiImmagini(id: string, nuove: Blob[]): Promise<void> {
-  const gia = (await leggiImmagini(id)).length;
-  for (const [k, b] of nuove.slice(0, 8 - gia).entries()) await salvaFoto(chiaveDoc(id, gia + k + 1), b);
-}
-
-// ---- Due telefoni (fetta 5) ----
-// Ogni scrittura qui sopra "segnala" cosa è cambiato. Chi sincronizza (servizi/insieme.ts) decide se è un dato
-// COMUNE (va all'altro telefono, cifrato) o DEL TELEFONO (non esce mai). Le impostazioni non si segnalano mai:
-// chiavi di Claude e Google, tema e servizio restano su questo telefono.
-type Osservatore = (negozio: string, chiave: string) => void;
-let osservatore: Osservatore | null = null;
-export function osservaScritture(f: Osservatore | null): void { osservatore = f; }
-function segnala(negozio: string, chiave: string): void { try { osservatore?.(negozio, chiave); } catch { /* chi osserva non blocca il salvataggio */ } }
-
-/** Legge un dato grezzo (per preparare un cambio). */
-export async function leggiGrezzo(negozio: string, chiave: string): Promise<unknown> {
-  const d = await apri();
-  const k = negozio === 'modifiche' ? Number(chiave) : chiave;
-  return d.get(negozio, k);
-}
-/** Tutte le coppie chiave/valore di un archivio (per la copia iniziale del viaggio). */
-export async function leggiTutto(negozio: string): Promise<[string, unknown][]> {
-  const d = await apri();
-  const tx = d.transaction(negozio);
-  const out: [string, unknown][] = [];
-  for (let c = await tx.store.openCursor(); c; c = await c.continue()) out.push([String(c.key), c.value]);
-  return out;
-}
-/** Scrive un dato arrivato dall'altro telefono, SENZA segnalarlo (non deve ripartire). valore null = togli. */
-export async function scriviRemoto(negozio: string, chiave: string, valore: unknown): Promise<void> {
-  const d = await apri();
-  if (negozio === 'modifiche') { if (valore) await d.add('modifiche', valore); return; }
-  const conChiaveInterna = ['prenotazioni', 'tratte', 'luoghi', 'idee'].includes(negozio);
-  if (valore === null || valore === undefined) await d.delete(negozio, chiave);
-  else if (conChiaveInterna) await d.put(negozio, valore);
-  else await d.put(negozio, valore, chiave);
-}
-/** Svuota gli archivi del viaggio senza segnalarlo (prima di ricevere la copia completa dall'altro telefono). */
-export async function svuotaViaggioRemoto(): Promise<void> {
-  const d = await apri();
-  const negozi = ['viaggio', 'prenotazioni', 'tratte', 'luoghi', 'idee', 'piano', 'modifiche'] as const;
-  const tx = d.transaction([...negozi], 'readwrite');
-  await Promise.all([...negozi.map((n) => tx.objectStore(n).clear()), tx.done]);
-}
-/** Dati di questo telefono che non sono impostazioni (collegamento, stato della sincronizzazione, diario d'uso). */
-export async function leggiLocale<T>(chiave: string): Promise<T | null> {
-  return ((await (await apri()).get('impostazioni', `locale:${chiave}`)) as T | undefined) ?? null;
-}
-export async function salvaLocale<T>(chiave: string, valore: T | null): Promise<void> {
-  const d = await apri();
-  if (valore === null) await d.delete('impostazioni', `locale:${chiave}`);
-  else await d.put('impostazioni', valore, `locale:${chiave}`);
-}
+  const [, n] = await Promise.all([tx.objectStore('piano').put({ ...p, aggiornato: quando }, 'corrente'), tx.objectStore('modifiche'

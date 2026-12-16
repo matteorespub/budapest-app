@@ -23,3 +23,11 @@ Limiti noti:
 - Senza Google: luoghi "da verificare", tempi stimati in linea retta, niente linee dei mezzi.
 - Le chiamate vere a Claude (ricerca web compresa) e a Google provate solo simulate.
 - Le vecchie regole CSS di Prepara in `ui/stile.css` non sono più usate: da togliere in una pulizia (file condiviso).
+
+## Collaudo anteprima completa, 16 dicembre
+L’anteprima integra Adesso, Prepara, Cerca, Strumenti. Usa un archivio separato e copia il viaggio installato solo su richiesta, sullo stesso browser; allegati, impostazioni di rete e chiavi non sono copiati con il viaggio. Non cambia l’installazione originale. Nella prova non c’è collegamento tra telefoni né push in background.
+- Raccogli e Proponi ammettono nuovi punti solo con coordinate valide e una fonte effettivamente consultata dall’AI; un punto senza fonte non si trasforma in una tappa. Le nuove tappe restano da verificare.
+- Chiarisci non riusa identificatori tra domande od opzioni; Rivedi rifiuta giorni fuori itinerario o ripetuti. Le nuove proposte restano bozze finché non confermate.
+- Nelle schede di Cerca e dei mezzi, Moovit riceve solo la destinazione. Il planner web di Budapest è il ripiego perché il link web documentato con parametri li perde nel redirect. I tempi nelle schede Cerca restano indicativi; le ricerche immediate di corse non riusano la cache degli orari programmati.
+- Build: `npm run build -- --mode completa-prova --outDir /tmp/budapest-completa --emptyOutDir`. La versione originale e quella solo Cerca rimangono invariate.
+- In Proponi, il Consulente valuta base e varianti con visite per quartiere, sostituzioni brevi o al coperto e motivi per giorno. La schermata offre tre tagli. Fino a sei alternative nuove, se motivate e documentate, entrano nel parco senza dover inserirle nel piano.

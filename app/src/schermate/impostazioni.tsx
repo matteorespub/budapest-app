@@ -8,7 +8,7 @@ import { DESTINAZIONI } from '../motore/destinazioni';
 import { useEffect, useState } from 'preact/hooks';
 import { LIVELLI, sceltaPer, nomeBreve, type Livello } from '../motore/modelli';
 import { totaleDelMese, totaleDelGiorno, giornoDi, dollari, EURO_PER_DOLLARO, costoTipicoEuro, circaEuro, type VoceSpesa } from '../motore/spesa';
-import { ANTEPRIMA_CERCA, copiaChiaveClaudePerProva } from '../dati/db';
+import { ANTEPRIMA_CERCA, ANTEPRIMA_COMPLETA, copiaChiaveClaudePerProva, copiaChiaveGooglePerProva, copiaViaggioPerProva } from '../dati/db';
 import type { Compito } from '../motore/modelli';
 import { simulatoAttivo } from '../ai/simulato';
 import { albaTramonto, oraLocale, BUDAPEST } from '../motore/tramonto';
@@ -56,7 +56,7 @@ function ChiaveClaude(p: { imp: Imp; salva: Salva }) {
     const q = new Date().toISOString();
     if (esito === 'verificata' || esito === 'senza-rete' || imp.chiave === chiave) {
       // una chiave nuova: si passa a Claude vero (l'interruttore "simulato" torna al suo valore predefinito)
-      salva((i) => ({ ...i, chiave, chiaveEsito: { esito, quando: q }, ...(i.chiave !== chiave ? { claudeSimulato: ANTEPRIMA_CERCA ? true : undefined } : {}) }));
+      salva((i) => ({ ...i, chiave, chiaveEsito: { esito, quando: q }, ...(i.chiave !== chiave ? { claudeSimulato: ANTEPRIMA_CERCA || ANTEPRIMA_COMPLETA ? true : undefined } : {}) }));
       setBozza('');
     } else setRifiuto(esito);
   }
@@ -77,7 +77,7 @@ function ChiaveClaude(p: { imp: Imp; salva: Salva }) {
     <div class="row2"><button class="db ln sm" disabled={inCorso} onClick={() => verifica(imp.chiave!)}>{inCorso ? 'Verifico…' : 'Verifica di nuovo'}</button><button class="db ln sm" onClick={() => salva(({ chiave: _c, chiaveEsito: _e, ...resto }) => resto)}>Togli la chiave</button></div>
   </div>;
   return <div class="blk">
-    {ANTEPRIMA_CERCA && <div>
+    {(ANTEPRIMA_CERCA || ANTEPRIMA_COMPLETA) && <div>
       <button type="button" class="db ln sm" onClick={copiaDaApp}>Copia la chiave dall’app installata</button>
       <p class="dnota">La copia resta in questo browser. La guida rimane simulata finché non confermi l’attivazione qui sotto.</p>
       {copiaMsg && <p class="dnota" role="status">{copiaMsg}</p>}
@@ -115,6 +115,11 @@ function ChiaveGoogle(p: { imp: Imp; salva: Salva }) {
     <div class="row2"><button class="db ln sm" disabled={inCorso} onClick={() => verifica(imp.chiaveGoogle!)}>{inCorso ? 'Verifico…' : 'Verifica di nuovo'}</button><button class="db ln sm" onClick={() => salva(({ chiaveGoogle: _c, chiaveGoogleEsito: _e, ...resto }) => resto)}>Togli la chiave</button></div>
   </div>;
   return <div class="blk">
+    {ANTEPRIMA_COMPLETA && <button class="db ln sm" onClick={async () => {
+      try { const chiaveGoogle = await copiaChiaveGooglePerProva(); if (chiaveGoogle) salva((i) => ({ ...i, chiaveGoogle }));
+        else setMsg('Non trovo una chiave Google nell’app su questo browser.'); }
+      catch { setMsg('Non riesco a leggere la chiave su questo browser.'); }
+    }}>Copia la chiave Google dall’app installata</button>}
     <label class="lbl" for="chiaveg">Chiave di Google (facoltativa)</label>
     <input id="chiaveg" class="fld" style="margin-top:6px" type="password" autoComplete="off" spellcheck={false} placeholder="AIza…" value={bozza} onInput={(ev) => setBozza((ev.target as HTMLInputElement).value)} />
     <p class="dnota" style="margin-top:8px">Per posizioni, orari e foto veri dei luoghi e per i percorsi con le linee dei mezzi. Senza, l'app usa stime e le segna come tali. Resta su questo telefono e non va mai all'AI.</p>
@@ -149,6 +154,8 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
   const [prefs, setPrefs] = useState<{ titolo: string; sotto: string }[]>([]);
   const [eliminare, setEliminare] = useState(false);
   const [spegnere, setSpegnere] = useState(false);
+  const [copia, setCopia] = useState("");
+  const [copiando, setCopiando] = useState(false);
   useEffect(() => { leggiSpese().then(setSpese).catch(() => {}); ricorda<{ titolo: string; sotto: string }[]>('criteri').then((r) => setPrefs(r?.valore ?? [])).catch(() => {}); }, []);
   const mese = new Date().toISOString().slice(0, 7);
   const tot = totaleDelMese(spese, mese);
@@ -163,108 +170,12 @@ export function Impostazioni(p: { imp: Imp; salva: Salva; installa: Installa; da
   return <div class="gd st">
     <Testata titolo="Impostazioni" sotto="Assistente, servizi, telefoni e privacy" indietro={() => { location.hash = p.indietro ?? '#/adesso'; }} />
     <div class="pg">
-      <Sez t="Assistente AI e spesa" nota={sim ? 'simulato, gratis' : 'Claude vero, a pagamento'}>
-        <div class="grp" style="margin-top:0">
-          <ChiaveClaude imp={imp} salva={salva} />
-          <label class="ri interruttore">
-            <span class="c"><b>{sim ? 'Claude simulato: acceso' : 'Claude vero: ogni richiesta costa'}</b><small>{bloccato ? 'Senza la chiave di Claude le risposte sono sempre simulate: servono a provare l\'app, non sono consigli veri.' : sim ? 'Le prove non costano nulla: Claude non viene chiamato. Spegnetelo per usare Claude vero.' : 'Risponde Claude vero, con la vostra chiave: ogni richiesta si paga ad Anthropic.'}</small></span>
-            <input type="checkbox" role="switch" class="sw" aria-label="Claude simulato" checked={sim && !spegnere} disabled={bloccato} onChange={(e) => { const v = (e.target as HTMLInputElement).checked; if (v) { setSpegnere(false); salva((i) => ({ ...i, claudeSimulato: true })); } else setSpegnere(true); }} />
-          </label>
-          {spegnere && <div class="blk" role="alertdialog" aria-label="Passare a Claude vero">
-            <b style="display:block;font-size:15px">Passare a Claude vero?</b>
-            <p class="dnota" style="margin-top:4px">Da qui ogni richiesta si paga con la vostra chiave. Costi indicativi per richiesta, al livello {liv.nome}:</p>
-            <div style="display:grid;grid-template-columns:1fr auto;gap:2px 12px;font-size:13px;margin-top:8px">
-              {COSTI.map(([c, n]) => <><span class="mu">{n}</span><b class="num">{circaEuro(costoTipicoEuro(c, imp.livello))}</b></>)}
-            </div>
-            <p class="dnota" style="margin-top:8px">I tetti di spesa qui sotto fermano l'app prima di superarli.</p>
-            <div class="row2"><button class="db ln" onClick={() => setSpegnere(false)}>Resta simulato</button><button class="db ln" onClick={() => { setSpegnere(false); salva((i) => ({ ...i, claudeSimulato: false })); }}>Sì, usa Claude vero</button></div>
-          </div>}
-          <div class="blk">
-            <b style="display:block;font-size:15px;font-weight:600">Livello</b>
-            <div class="seg2" role="radiogroup" aria-label="Livello dell'AI">{LIVELLI.map((l) => <button type="button" role="radio" aria-checked={imp.livello === l.id} aria-pressed={imp.livello === l.id} onClick={() => salva((i) => ({ ...i, livello: l.id as Livello }))}>{l.nome}</button>)}</div>
-            <p class="dnota" style="margin-top:8px">{liv.testo}</p>
-            <details class="dett"><summary>Modelli usati</summary>
-            <div style="display:grid;grid-template-columns:1fr auto;gap:2px 12px;font:var(--f-sec)">
-              {([['proponi', 'Costruire l\'itinerario'], ['consulente', 'Consulente'], ['guida', 'Guida'], ['cercatore', 'Cercatore'], ['sentinella', 'Sentinella'], ['sistema', 'Letture e smistamento']] as const).map(([c, n]) => <><span class="mu">{n}</span><b>{nomeBreve(sceltaPer(c, imp.livello).modello)}</b></>)}
-            </div></details>
-          </div>
-          <div class="blk">
-            <div style="display:flex;justify-content:space-between;align-items:baseline"><b class="num" style="font-size:22px;letter-spacing:-.02em">{tot.dollari > 0 && tot.dollari < 0.01 ? 'meno di 0,01 $' : dollari(tot.dollari)}</b><span class="mu" style="font-size:13px">del mese, su un tetto di {dollari(imp.tettoMeseDollari)}</span></div>
-            <div class={`bar2 ${quota >= 0.8 ? 'alto' : ''}`} role="meter" aria-valuemin={0} aria-valuemax={imp.tettoMeseDollari} aria-valuenow={tot.dollari} aria-label="Spesa del mese"><i style={{ width: `${Math.max(quota * 100, tot.dollari > 0 ? 2 : 0)}%` }} /></div>
-            <Seg etichetta="Tetto del mese" valore={String(imp.tettoMeseDollari)} opzioni={[{ id: '10', nome: '10 $' }, { id: '20', nome: '20 $' }, { id: '50', nome: '50 $' }]} onScegli={(v) => salva((i) => ({ ...i, tettoMeseDollari: Number(v) }))} />
-          </div>
-          <div class="blk">
-            <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px;font-weight:600">Oggi</b><span class="mu num" style="font-size:13px">circa {euro2(oggiDollari * EURO_PER_DOLLARO)} su {euro2(imp.tettoGiornoEuro)}</span></div>
-            <Seg etichetta="Tetto del giorno" valore={String(imp.tettoGiornoEuro)} opzioni={[{ id: '0.5', nome: '0,50 €' }, { id: '1', nome: '1 €' }, { id: '2', nome: '2 €' }, { id: '5', nome: '5 €' }]} onScegli={(v) => salva((i) => ({ ...i, tettoGiornoEuro: Number(v) }))} />
-            <p class="dnota" style="margin-top:8px">Prima di una richiesta che supererebbe un tetto, l'app si ferma e ve lo dice. Anthropic fattura in dollari; un limite rigido si imposta anche nella sua console.</p>
-          </div>
-        </div>
-      </Sez>
-
-      <Sez t="Servizi">
-        <div class="grp" style="margin-top:0">
-          <ChiaveGoogle imp={imp} salva={salva} />
-          <Servizio imp={imp} salva={salva} />
-          {p.dati.viaggio && <a class="ri" href="#/adesso/avvisi/impostazioni"><span class="c"><b>Avvisi della Sentinella</b><small>Cosa controlla, notifiche, storico</small></span><Icone.avanti /></a>}
-        </div>
-      </Sez>
-
-      <Sez t="Telefoni">
-        <div class="grp" style="margin-top:0"><TelefoniCollegati imp={imp} dati={p.dati} /></div>
-      </Sez>
-
-      <Sez t="Aspetto">
-        <div class="grp" style="margin-top:0"><div class="blk">
-          <b style="display:block;font-size:15px;font-weight:600">Tema</b>
-          <Seg etichetta="Tema" valore={imp.tema} opzioni={[{ id: 'auto', nome: 'Automatico' }, { id: 'chiaro', nome: 'Chiaro' }, { id: 'notte', nome: 'Notte' }] as { id: SceltaTema; nome: string }[]} onScegli={(v) => salva((i) => ({ ...i, tema: v }))} />
-          <p class="dnota" style="margin-top:8px">Automatico: notte dal tramonto all'alba.{oggi && <> Oggi a {dest?.nome ?? 'Budapest'} il sole tramonta alle <b class="num">{oraLocale(oggi.tramonto, dest?.fuso ?? 'Europe/Budapest')}</b>.</>}</p>
-        </div></div>
-      </Sez>
-
-      <Sez t="Privacy e diario">
-        <div class="grp" style="margin-top:0">
-          <div class="blk"><details class="dett"><summary>Cosa esce dal telefono, e verso chi</summary>
-          {[
-            ['Claude (Anthropic)', 'piano, luoghi, domande', 'La zona dell\'alloggio solo se serve, mai l\'indirizzo. Con Claude simulato non parte nulla.'],
-            ['Google', 'posizioni di luoghi e tappe', 'Solo con la vostra chiave: per orari, foto e percorsi.'],
-            ['Open-Meteo', 'coordinate della città', 'Per il meteo ora per ora.'],
-            ['OpenFreeMap', 'le zone di mappa che guardate', 'Per disegnare la mappa.'],
-            ['BCE (Frankfurter)', 'nulla di vostro', 'Solo la richiesta del cambio, quando toccate "Aggiorna".'],
-            ['Servizio in rete', 'copia cifrata del viaggio', 'Solo se attivo. La chiave di cifratura resta sui telefoni. Per gli avvisi: città, orari dei trasferimenti, voli, luoghi del giorno.'],
-          ].map(([a, b, c]) => <div class="flusso"><b>{a}</b><span class="a">{b}</span><small>{c}</small></div>)}
-          <div class="flusso"><b>Mai, a nessuno</b><span class="a" style="color:var(--ok)">restano qui</span><small>Chiavi, codici di prenotazione, documenti e carte d'imbarco, nomi completi, indirizzo esatto.</small></div>
-          </details></div>
-          {prefs.length > 0 && <a class="ri" href="#/prepara/capito"><span class="c"><b>Preferenze imparate</b><small>{prefs.slice(0, 3).map((x) => x.titolo).join(', ')}{prefs.length > 3 ? '…' : ''}</small></span><Icone.avanti /></a>}
-          <DiarioUso imp={imp} salva={salva} />
-        </div>
-      </Sez>
-
-      {p.dati.viaggio && <Sez t="Viaggio">
-        <div class="grp" style="margin-top:0"><div class="blk">
-          {!eliminare ? <button class="db ln full" onClick={() => setEliminare(true)}>Elimina il viaggio da questo telefono</button> : <>
-            <b style="display:block;font-size:15px">Eliminare il viaggio, le prenotazioni, la logistica e il piano?</b>
-            <p class="dnota" style="margin-top:4px">Non si può annullare. Le impostazioni e le chiavi restano.</p>
-            <div class="row2"><button class="db ln" onClick={() => setEliminare(false)}>No, tienilo</button><button class="db ln" style="color:var(--warn);border-color:var(--warn)" onClick={async () => { await eliminaViaggio(); await p.dati.ricarica(); setEliminare(false); location.hash = '#/adesso'; }}>Sì, elimina</button></div>
-          </>}
-        </div></div>
-      </Sez>}
-
-      <Sez t="Info">
-        <div class="grp" style="margin-top:0">
-          <div class="blk"><InstallaRiga i={p.installa} /></div>
-          <div class="blk"><details class="dett"><summary>Crediti delle foto</summary>
-            <p class="dnota" style="margin-top:0">Benvenuto: aussiegall, CC BY 2.0. Ponte delle Catene: Wilfredo Rodríguez, CC0. Luoghi: autori indicati su Wikimedia Commons. Mappe: OpenFreeMap, © OpenStreetMap.</p></details></div>
-        </div>
-      </Sez>
-
-      <p class="ver">Viaggio · versione {__VERSIONE__} UTC</p>
-    </div>
-  </div>;
-}
-
-function InstallaRiga(p: { i: Installa }) {
-  if (p.i.installata) return <span class="pill ok">Installata sulla schermata Home</span>;
-  if (p.i.evento) return <button class="db ln full" onClick={() => p.i.evento!.prompt()}>Aggiungi alla schermata Home</button>;
-  if (p.i.ios) return <p style="font-size:14px">Su iPhone: tasto Condividi in Safari, poi "Aggiungi alla schermata Home".</p>;
-  return <p style="font-size:14px">Dal menu del browser scegliete "Installa app" o "Aggiungi alla schermata Home".</p>;
-}
+      {ANTEPRIMA_COMPLETA && !p.dati.viaggio && <Sez t="Viaggio dall’app installata">
+        <div class="grp"><div class="blk">
+          <p class="dnota">Copia piano, tappe e dati delle prenotazioni da questo browser. Non copia gli allegati, le chiavi o i collegamenti ad altri telefoni. L’originale non cambia.</p>
+          <button type="button" class="db ln full" disabled={copiando} onClick={async () => {
+            setCopiando(true); setCopia('');
+            try {
+              const esito = await copiaViaggioPerProva();
+              if (esito === 'copiato') { await p.dati.ricarica(); location.hash = '#/adesso'; }
+              else s

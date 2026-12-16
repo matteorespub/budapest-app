@@ -17,7 +17,7 @@ import type { Installa } from './schermate/impostazioni';
 const CercaSchermata = pigro(() => import('./schermate/cerca').then((m) => m.CercaSchermata));
 const Strumenti = pigro(() => import('./schermate/strumenti').then((m) => m.Strumenti));
 const SchermataImpostazioni = pigro(() => import('./schermate/impostazioni').then((m) => m.Impostazioni));
-import { ANTEPRIMA_CERCA, leggiImpostazioni, salvaImpostazioni, leggiViaggio, leggiPrenotazioni, leggiTratte, type Impostazioni, type Viaggio } from './dati/db';
+import { ANTEPRIMA_CERCA, ANTEPRIMA_COMPLETA, leggiImpostazioni, salvaImpostazioni, leggiViaggio, leggiPrenotazioni, leggiTratte, type Impostazioni, type Viaggio } from './dati/db';
 import type { Prenotazione } from './motore/prenotazioni';
 import type { Tratta } from './motore/logistica';
 
@@ -73,7 +73,7 @@ function App() {
     document.addEventListener('db-bloccato', bloccato);
     leggiImpostazioni().then(setImp).catch(() => setGuasto(NON_LEGGO));
     // due telefoni (fetta 5): avvia la sincronizzazione se c'è un collegamento; i cambi arrivati ricaricano i dati
-    if (!ANTEPRIMA_CERCA) avviaInsieme().catch(() => {});
+    if (!ANTEPRIMA_CERCA && !ANTEPRIMA_COMPLETA) avviaInsieme().catch(() => {});
     const aggiornato = () => { ricarica().catch(() => {}); };
     addEventListener('viaggio-aggiornato', aggiornato);
     const errJs = (e: ErrorEvent) => registraEvento('errore', `js: ${(e.message || '').slice(0, 60)}`);
@@ -93,7 +93,7 @@ function App() {
   }, []);
 
   if (imp) impostaModoSimulato(simulatoAttivo(imp)); // etichetta "simulato" negli assistenti
-  if (imp) impostaDiario(!imp.diarioSpento);
+  if (imp) impostaDiario(!ANTEPRIMA_COMPLETA && !imp.diarioSpento);
   const tema = imp ? temaDa(imp.tema, new Date(), BUDAPEST) : 'A';
   useEffect(() => {
     document.documentElement.className = tema;
@@ -111,7 +111,8 @@ function App() {
     return nuove;
   });
   const area = AREE.find((a) => a.id === rotta);
-  if (rotta === 'adesso' && !dati.viaggio) return <Benvenuto />;
+  if (rotta === 'adesso' && !dati.viaggio) return <Benvenuto provaCompleta={ANTEPRIMA_COMPLETA} />;
+  if (rotta === 'unisciti' && ANTEPRIMA_COMPLETA) return <div class="app"><main><p>Il collegamento tra telefoni non è attivo nella prova.</p><a href="#/adesso">Torna ad Adesso</a></main></div>;
   if (rotta === 'unisciti') return <div class="app"><main class="senza-schede"><Unisciti dati={tutto} imp={imp} /></main></div>;
   const cartolina = rotta === 'adesso' && !!dati.viaggio;
   const giornoPrep = rotta === 'prepara'; // Prepara ha la sua testata, con le quattro tappe
@@ -136,8 +137,8 @@ function App() {
           <a class="tondo" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
         )}
       </header>}
-      {ANTEPRIMA_CERCA && <div class="u-did" style="padding:8px 16px;text-align:center;border-bottom:1px solid var(--line)">
-        Anteprima Cerca · modifiche separate dall’app installata · <a href="#/impostazioni">Impostazioni</a>
+      {(ANTEPRIMA_CERCA || ANTEPRIMA_COMPLETA) && <div class="u-did" style="padding:8px 16px;text-align:center;border-bottom:1px solid var(--line)">
+        {ANTEPRIMA_COMPLETA ? "Anteprima completa" : "Anteprima Cerca"} · modifiche separate dall’app installata · <a href="#/impostazioni">Impostazioni</a>
       </div>}
       <main class={rotta === 'impostazioni' || rotta === 'crea' || sottopagina ? 'senza-schede' : cartolina ? 'con-cartolina' : undefined}>
         {cartolina && false && <a class="tondo" href="#/impostazioni" aria-label="Impostazioni" style="position:absolute;z-index:5;top:calc(env(safe-area-inset-top) + 44px);right:16px;background:rgba(0,0,0,.3);color:#fff;border-color:rgba(255,255,255,.25);box-shadow:none"><Icone.impostazioni /></a>}
@@ -149,8 +150,9 @@ function App() {
         {!ANTEPRIMA_CERCA && rotta === 'strumenti' && <Strumenti dati={tutto} imp={imp} salva={salva} percorso={hash} />}
         {rotta === 'impostazioni' && <SchermataImpostazioni imp={imp} salva={salva} installa={installa} dati={tutto} indietro={hashCompleto.startsWith('#/impostazioni') ? `#/${daDove}` : hashCompleto} />}
       </main>
-      {!ANTEPRIMA_CERCA && dati.viaggio && <SentinellaDiFondo dati={tutto} imp={imp} />}
-      {!ANTEPRIMA_CERCA && <><StatoInsieme /><AggiornaApp />{dati.viaggio && <ConflittiInsieme dati={tutto} imp={imp} />}</>}
+      {!ANTEPRIMA_CERCA && !ANTEPRIMA_COMPLETA && dati.viaggio && <SentinellaDiFondo dati={tutto} imp={imp} />}
+      {!ANTEPRIMA_CERCA && <AggiornaApp />}
+      {!ANTEPRIMA_CERCA && !ANTEPRIMA_COMPLETA && <><StatoInsieme />{dati.viaggio && <ConflittiInsieme dati={tutto} imp={imp} />}</>}
       {!ANTEPRIMA_CERCA && rotta !== 'impostazioni' && rotta !== 'crea' && !mappaPiena && !sottopagina && (
         <div class="schede">
           <nav aria-label="Sezioni">
