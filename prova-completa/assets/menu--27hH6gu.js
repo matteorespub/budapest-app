@@ -1,0 +1,1 @@
+import{Ut as e}from"./index-BIZCer-2.js";e(`cercatore.menu`,()=>({locali:[],fonti:[]}));
