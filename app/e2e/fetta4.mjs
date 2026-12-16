@@ -190,7 +190,7 @@ async function prova(t) {
   // ---- frase che non è un tipo di posto: va al Cercatore come domanda, non apre "Mangiare" vuoto
   await home(); await barra('ho freddo'); await attendi(() => /pausa al chiuso/.test(document.body.textContent));
   s = await testo();
-  ok(`${T} «ho freddo»: risposta del Cercatore, non un tipo vuoto`, /Domande/.test(s) && /pausa al chiuso/.test(s) && !/Nessun posto/.test(s), s.slice(0, 200));
+  ok(`${T} «ho freddo»: risposta del Cercatore, non un tipo vuoto`, /Guida turistica/.test(s) && /pausa al chiuso/.test(s) && !/Nessun posto/.test(s), s.slice(0, 200));
 
   // ---- farmacia
   await home(); await barra('farmacia aperta'); await p.click('.u-piede .u-tasto.pri'); await parere(); await pausa(600);
