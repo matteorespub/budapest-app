@@ -20,6 +20,7 @@ export interface Posto extends Punto {
   tag: string[];
   /** parole per il testo libero: cucine e piatti ("georgiana", "khachapuri") */
   cucina?: string[];
+  cucinaDaRicerca?: string;
   /** fascia di prezzo 1-3 (0 = non si paga / non si sa) */
   fascia: number;
   /** spesa tipica a testa in fiorini (stima della fonte) */
@@ -171,7 +172,7 @@ const norma = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g
 
 /** Cucine riconosciute nel testo libero: diventano un criterio vero (filtro), non solo una nota. */
 const CUCINE: [RegExp, string][] = [
-  [/georgian|grúz|gruz/, 'georgiana'], [/giappon|sushi|ramen/, 'giapponese'], [/indian/, 'indiana'], [/vietnam|pho\b/, 'vietnamita'],
+  [/georgian|gruz|khachapuri|hachapuri|khinkali|hacsapuri/, 'georgiana'], [/giappon|sushi|ramen/, 'giapponese'], [/indian/, 'indiana'], [/vietnam|pho\b/, 'vietnamita'],
   [/italian|pizza|pasta/, 'italiana'], [/ebraic|kosher|israel/, 'ebraica'], [/mediorient|libanes|falafel|hummus/, 'mediorientale'],
   [/messican|taco/, 'messicana'], [/vegan/, 'vegana'], [/cines/, 'cinese'], [/turc|kebab/, 'turca'], [/greca|gyros/, 'greca'],
 ];
@@ -186,6 +187,7 @@ const parole = (t: string) => norma(t).split(/[^a-z0-9]+/).filter((w) => w.lengt
 // ---------- filtro e ordinamento ----------
 
 export interface Risultato extends Posto {
+  cucinaDaVerificare?: boolean;
   min: number; modo: 'piedi' | 'mezzi'; piedi: number;
   /** ora d'arrivo (minuti) */
   arrivo: number;
@@ -228,7 +230,9 @@ export function valuta(posti: Posto[], cat: TipoCerca, c: Criteri, m: Momento, o
       continue;
     }
     if (nome && !norma(p.nome).includes(norma(nome))) { esc.push({ posto: p, motivo: 'nome diverso' }); continue; }
-    if (cucina && !(p.cucina ?? []).includes(cucina)) { esc.push({ posto: p, motivo: `non è cucina ${cucina}` }); continue; }
+    const cucinaConfermata = !!cucina && ((p.cucina ?? []).includes(cucina) || cucinaDa(p.genere + ' ' + p.nome) === cucina);
+    const cucinaDaVerificare = !!cucina && !cucinaConfermata && p.cucinaDaRicerca === cucina && !(p.cucina?.length);
+    if (cucina && !cucinaConfermata && !cucinaDaVerificare) { esc.push({ posto: p, motivo: `cucina ${cucina} non identificata` }); continue; }
     if (!cucina && c.cosa.length && !c.cosa.some((v) => p.tag.includes(v))) { esc.push({ posto: p, motivo: `non è ${etichetta(cat, 'cosa', c.cosa).toLowerCase()}` }); continue; }
     if (c.prezzo.length && p.fascia && !c.prezzo.includes(String(p.fascia))) { esc.push({ posto: p, motivo: 'fuori prezzo' }); continue; }
     let s = (p.voto ?? 4) * 2;
@@ -242,7 +246,7 @@ export function valuta(posti: Posto[], cat: TipoCerca, c: Criteri, m: Momento, o
     if (c.sorpresa && !p.tag.includes('ung') && !p.tag.includes('storico')) s += 2;
     let aTavola: number | undefined;
     if (cat === 'mangiare' && m.slot) { aTavola = m.slot.a - arrivo; if (aTavola < 30) s -= 2; }
-    out.push({ ...p, min: t.min, modo: t.modo, piedi: t.piedi, arrivo, chiude: ap?.chiude, apre: ap?.apre, chiusoAllArrivo: chiuso, chiudePresto, orariIgnoti: !ap, aTavola, punti: Math.round(s * 100) / 100, rk: 0 });
+    out.push({ ...p, cucinaDaVerificare, min: t.min, modo: t.modo, piedi: t.piedi, arrivo, chiude: ap?.chiude, apre: ap?.apre, chiusoAllArrivo: chiuso, chiudePresto, orariIgnoti: !ap, aTavola, punti: Math.round(s * 100) / 100, rk: 0 });
   }
   let lista = out;
   // Sorprendimi: un posto per genere, i più diversi tra loro
@@ -250,7 +254,7 @@ export function valuta(posti: Posto[], cat: TipoCerca, c: Criteri, m: Momento, o
     const visti = new Set<string>();
     lista = [...out].sort((a, b) => b.punti - a.punti).filter((x) => { const k = x.genere; if (visti.has(k)) { esc.push({ posto: x, motivo: 'un altro posto dello stesso genere è più adatto' }); return false; } visti.add(k); return true; });
   }
-  const rank = [...lista].sort((a, b) => b.punti - a.punti || a.min - b.min || a.nome.localeCompare(b.nome)).map((x) => x.id);
+  const rank = [...lista].sort((a, b) => Number(a.cucinaDaVerificare) - Number(b.cucinaDaVerificare) || b.punti - a.punti || a.min - b.min || a.nome.localeCompare(b.nome)).map((x) => x.id);
   lista.forEach((x) => { x.rk = rank.indexOf(x.id) + 1; });
   return { out: ordina(lista, ord), esc };
 }
@@ -259,7 +263,7 @@ export function ordina(lista: Risultato[], ord: Ordine): Risultato[] {
   const f = ord === 'vicini' ? (a: Risultato, b: Risultato) => a.min - b.min || a.rk - b.rk
     : ord === 'prezzo' ? (a: Risultato, b: Risultato) => (a.ft ?? 1e9) - (b.ft ?? 1e9) || a.rk - b.rk
     : (a: Risultato, b: Risultato) => a.rk - b.rk;
-  return [...lista].sort(f);
+  return [...lista].sort((a, b) => Number(!!a.cucinaDaVerificare) - Number(!!b.cucinaDaVerificare) || f(a, b));
 }
 
 /** Con pochi risultati: quale criterio allargare per trovarne di più (il primo che ne aggiunge di più). */
@@ -301,14 +305,15 @@ export function capisci(testo: string): { info: true } | { info: false; cat: Tip
   if (/farmac|medicin|aspirin|cerott/.test(t)) return { info: false, cat: 'servizi', criteri: { cosa: ['farmacia'] } };
   if (/bancomat|\batm\b|contanti|preliev/.test(t)) return { info: false, cat: 'servizi', criteri: { cosa: ['atm'] } };
   if (/bagn|toilet|\bwc\b/.test(t)) return { info: false, cat: 'servizi', criteri: { cosa: ['wc'] } };
-  if (/supermerc|spesa|acqua/.test(t)) return { info: false, cat: 'servizi', criteri: { cosa: ['spesa'] } };
+  const marca = t.match(/\b(?:interspar|spar|lidl|aldi|tesco|penny|auchan|coop)\b/)?.[0];
+  if (marca || /supermerc|alimentari|spesa|acqua/.test(t)) return { info: false, cat: 'servizi', criteri: { cosa: ['spesa'], ...(marca ? { testo: 'nome: ' + marca, nascondiChiusi: false } : {}) } };
   if (/caff|dolc|strudel|retes|torta|pasticc|cioccolat/.test(t)) {
     const cosa = /strudel|retes|dolc|torta|pasticc/.test(t) ? ['dolci'] : /storic/.test(t) ? ['storico'] : [];
-    return { info: false, cat: 'caffe', criteri: { cosa } };
+    return { info: false, cat: 'caffe', criteri: /storico|con\s|senza|terrazza/.test(t) ? { cosa: [], testo: testo.trim() } : { cosa } };
   }
   if (/vino|birr|cocktail|\bbere\b|stasera|aperitiv|pub\b|\bbar\b/.test(t)) {
     const cosa = /vino/.test(t) ? ['vino'] : /birr/.test(t) ? ['birra'] : /cocktail/.test(t) ? ['cocktail'] : [];
-    return { info: false, cat: 'bere', criteri: { cosa, ...(/mezzi|tram|metro/.test(t) ? { arrivo: 'mezzi' as const } : {}) } };
+    return { info: false, cat: 'bere', criteri: { cosa, ...(/con\s|senza|terrazza|musica/.test(t) ? { cosa: [], testo: testo.trim() } : {}), ...(/mezzi|tram|metro/.test(t) ? { arrivo: 'mezzi' as const } : {}) } };
   }
   // nessuna parola di cibo: non è una ricerca di posti ("ho freddo", una domanda senza "?"): va al Cercatore come domanda libera
   if (!cucinaDa(testo) && !/mangi|pranz|cena|cenar|ristor|trattor|osteri|fame|cucin|piatt|pizz|panin|sushi|spuntin|colazion|gulasch|langos|zupp|veg|street|tipic|ungher|econom|non car|bistro|burger|kebab/.test(t)) return { info: true };
@@ -320,6 +325,7 @@ export function capisci(testo: string): { info: true } | { info: false; cat: Tip
   else if (/zupp|legger/.test(t)) cr.cosa = ['zuppe'];
   else if (/gulasch|ungher|tipic/.test(t)) { cr.cosa = ['ung']; cr.testo = testo.trim(); }
   if (/econom|non car|poco|spender poco/.test(t)) cr.prezzo = ['1'];
+  if (!cr.testo && /senza|con\s|burger|manzo|bistecc|halal|glutin|allerg|terrazz|carne|pesce|colazione|brunch/.test(t)) cr.testo = testo.trim();
   if (/tranquill/.test(t)) cr.atm = ['tranq'];
   if (/vicin/.test(t)) cr.max = 5;
   return { info: false, cat: 'mangiare', criteri: cr };

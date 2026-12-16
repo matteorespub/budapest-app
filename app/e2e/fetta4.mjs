@@ -21,9 +21,13 @@ await new Promise((ok) => srv.on('listening', ok));
 const URL = `http://localhost:${srv.address().port}${BASE}`;
 const esiti = []; const ok = (nome, cond, info = '') => esiti.push({ nome, ok: !!cond, info });
 
-const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 const ctx = await b.newContext({ ...devices[DISP], defaultBrowserType: undefined, deviceScaleFactor: 1, timezoneId: 'Europe/Rome', locale: 'it-IT', serviceWorkers: 'allow' });
 const chiamate = [];
+await ctx.route('https://tiles.openfreemap.org/styles/**', (route) => route.fulfill({
+  json: { version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#ddd' } }] },
+  headers: { 'access-control-allow-origin': '*' },
+}));
 await ctx.route(/api\.anthropic\.com|googleapis\.com/, (r) => { chiamate.push(r.request().url()); return r.abort(); });
 await ctx.route('https://api.frankfurter.app/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ amount: 1, base: 'EUR', date: '2026-12-14', rates: { HUF: 391.37 } }) }));
 await ctx.route('https://api.open-meteo.com/**', (route) => {
@@ -159,7 +163,7 @@ async function prova(t) {
   ok(`${T} bere: per stasera dopo cena`, /Per stasera: dopo la cena/.test(s));
   await p.click('.u-piede .u-tasto.pri'); await parere(); await pausa(800);
   s = await testo();
-  ok(`${T} bere: anche posti coi mezzi`, /min coi mezzi/.test(s) && /alle \d\d:\d\d · ordinati/.test(s), s.slice(0, 300));
+  ok(`${T} bere: anche posti coi mezzi`, /min coi mezzi/.test(s) && /anche coi mezzi, entro/.test(s), s.slice(0, 300));
   await foto(`${t}-10-bere`);
 
   // ---- foto di un menu

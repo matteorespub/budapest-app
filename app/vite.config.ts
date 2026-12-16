@@ -3,7 +3,7 @@ import preact from '@preact/preset-vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 // base './': l'app funziona in qualsiasi cartella di GitHub Pages (anteprime comprese).
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   define: { __VERSIONE__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')) },
   base: './',
   // MapLibre (~1,1 MB) è una libreria sola e si carica solo quando si apre una mappa (import dinamico, fetta 7):
@@ -11,7 +11,14 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 1200 },
   plugins: [
     preact(),
-    VitePWA({
+    ...(mode === 'cerca-prova' ? [{
+      name: 'anteprima-cerca-senza-worker',
+      resolveId: (id: string) => id === 'virtual:pwa-register' ? '\0anteprima-cerca-senza-worker' : undefined,
+      load: (id: string) => id === '\0anteprima-cerca-senza-worker' ? 'export const registerSW = () => () => {}' : undefined,
+      transform: (_code: string, id: string) => id.endsWith('/ai/simulazioni/prenotazioni.ts') ? 'export {}' : undefined,
+      transformIndexHtml: (html: string) => html.replace('<meta name="apple-mobile-web-app-capable" content="yes">', '')
+        .replace('<title>Viaggio</title>', '<meta name="robots" content="noindex,nofollow"><title>Viaggio · prova Cerca</title>'),
+    }] : [VitePWA({
       // fetta 7: la versione nuova si installa e prende il posto della vecchia subito (anche per chi arriva da
       // un'anteprima vecchia); la pagina aperta mostra "Nuova versione pronta · Aggiorna" (ui/aggiorna.tsx) e ricarica
       // quando lo decidete voi. Con 'prompt' la versione nuova restava in attesa finché l'app non veniva chiusa del tutto.
@@ -51,6 +58,6 @@ export default defineConfig({
         // notifiche della Sentinella (fetta 6): gestori "push" e "notificationclick" in public/sw-avvisi.js
         importScripts: ['sw-avvisi.js'],
       },
-    }),
+    })]),
   ],
-});
+}));

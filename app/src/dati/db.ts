@@ -34,7 +34,8 @@ export const PREDEFINITE: Impostazioni = {
   cambio: { ftPerEuro: 390, data: '2026-12-14', fonte: 'valore di esempio, da aggiornare' },
 };
 
-const NOME = 'viaggio';
+export const ANTEPRIMA_CERCA = import.meta.env.MODE === 'cerca-prova';
+const NOME = ANTEPRIMA_CERCA ? 'viaggio-prova-cerca' : 'viaggio';
 const VERSIONE = 3;
 
 let db: Promise<IDBPDatabase> | null = null;
@@ -66,8 +67,40 @@ function apri() {
     blocked() { document.dispatchEvent(new CustomEvent('db-bloccato')); },
     // se invece siamo noi la versione vecchia, ci chiudiamo e ricarichiamo
     blocking(_v, _n, e) { (e.target as IDBDatabase).close(); location.reload(); },
-  });
+  }).then(async (d) => { if (ANTEPRIMA_CERCA) await preparaCopiaCerca(d); return d; });
   return db;
+}
+
+// La prova legge una copia dei soli dati utili a Cerca, nello stesso browser.
+async function preparaCopiaCerca(d: IDBPDatabase) {
+  if (await d.get('memoria', 'prova-cerca-pronta')) return;
+  const originale = await openDB('viaggio', undefined, { upgrade(_db, _old, _new, tx) { tx.abort(); } }).catch(() => null);
+  const leggi = (s: string, k: string) => originale?.objectStoreNames.contains(s) ? originale.get(s, k) : Promise.resolve(undefined);
+  const imp = await leggi('impostazioni', 'principali') as Impostazioni | undefined;
+  const v = await leggi('viaggio', 'corrente') as Viaggio | undefined;
+  const piano = await leggi('piano', 'corrente');
+  const luoghi = originale?.objectStoreNames.contains('luoghi') ? await originale.getAll('luoghi') : [];
+  originale?.close();
+  const oggi = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Budapest' }).format(new Date());
+  const demo: Viaggio = { id: 'prova-cerca', destinazione: 'budapest', dal: oggi, al: oggi, persone: 2, chi: 'due',
+    alloggio: { nome: 'Zona József körút (prova)', lat: 47.4871, lng: 19.0703, confermata: true },
+    stato: 'pronto', creato: oggi };
+  const copia: Viaggio = v ? { id: demo.id, destinazione: v.destinazione, dal: v.dal, al: v.al,
+    persone: v.persone, chi: v.chi, alloggio: v.alloggio && {
+      lat: v.alloggio.lat, lng: v.alloggio.lng, zona: v.alloggio.zona, confermata: v.alloggio.confermata,
+    }, stato: 'pronto', creato: oggi } : demo;
+  const tx = d.transaction(['memoria', 'impostazioni', 'viaggio', 'piano', 'luoghi'], 'readwrite');
+  if (await tx.objectStore('memoria').get('prova-cerca-pronta')) { await tx.done; return; }
+  await Promise.all([
+    tx.objectStore('impostazioni').put({ ...PREDEFINITE, tema: imp?.tema ?? 'auto',
+      cambio: imp?.cambio ?? PREDEFINITE.cambio, chiaveGoogle: imp?.chiaveGoogle,
+      claudeSimulato: true, diarioSpento: true }, 'principali'),
+    tx.objectStore('viaggio').put(copia, 'corrente'),
+    ...(piano ? [tx.objectStore('piano').put(piano, 'corrente')] : []),
+    ...luoghi.map((l) => tx.objectStore('luoghi').put(l)),
+    tx.objectStore('memoria').put(true, 'prova-cerca-pronta'),
+    tx.done,
+  ]);
 }
 
 export async function leggiImpostazioni(): Promise<Impostazioni> {

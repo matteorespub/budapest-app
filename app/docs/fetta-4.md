@@ -104,3 +104,17 @@ per ricerca**, solo dopo un gesto (Mostra, Sorprendimi, Allarga, affinare). Nien
   posizione stimata dal piano, senza permesso GPS.
 - Se una scansione raggiunge il tetto di Google, la lista lo dice. Cercare
   esplicitamente per nome è un controllo separato e mostra anche i chiusi.
+
+### Parole chiave, categorie e dettagli
+- La scansione Mangiare lascia fuori le caffetterie pure ma permette i ristoranti
+  con due categorie. La spesa separa gli alimentari dai minimarket e aggiunge
+  una ricerca testuale quando non trova candidati o raggiunge il tetto di Google.
+  È possibile cercare la marca dal campo del supermercato.
+- La cucina georgiana usa due ricerche testuali. I risultati che Google collega
+  alla query ma non classifica per cucina sono distinti dai riscontri confermati.
+- «Dettagli e menu» richiede la scheda su gesto esplicito, non dalla lista:
+  sito o collegamento diretto al menu se pubblicato, telefono, fascia indicativa
+  e orari settimanali, solo se restituiti da Google.
+- Per compilare la variante web isolata: `npm run build -- --mode cerca-prova`.
+  Usa un database separato, non registra un service worker e non avvia la
+  sincronizzazione né include i documenti simulati delle prenotazioni.

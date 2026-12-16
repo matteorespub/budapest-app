@@ -80,7 +80,7 @@ describe('filtro e ordinamento', () => {
     expect(cucinaDa('cucina georgiana')).toBe('georgiana');
     const r3 = valuta(posti, 'mangiare', { ...c, cosa: [], testo: 'cucina georgiana' }, M);
     expect(r3.out).toHaveLength(0);
-    expect(r3.esc.some((e) => e.motivo === 'non è cucina georgiana')).toBe(true);
+    expect(r3.esc.some((e) => e.motivo === 'cucina georgiana non identificata')).toBe(true);
   });
   it('allargare quando i risultati sono pochi', () => {
     const a = allargamento(posti, 'mangiare', { ...c, max: 5 }, M);
@@ -206,7 +206,8 @@ describe('Google Places', () => {
     expect(richieste).toHaveLength(2);
     expect(richieste.every((x) => x.url.endsWith('places:searchNearby'))).toBe(true);
     expect(richieste[0].corpo).toMatchObject({ includedTypes: expect.arrayContaining(['restaurant', 'steak_house', 'bar_and_grill']), maxResultCount: 20, rankPreference: 'DISTANCE' });
-    expect(richieste[1].corpo).toMatchObject({ includedTypes: expect.arrayContaining(['cafe', 'bakery', 'meal_takeaway', 'fast_food_restaurant']) });
+    expect(richieste[1].corpo).toMatchObject({ includedTypes: expect.arrayContaining(['meal_takeaway', 'fast_food_restaurant']) });
+    expect(richieste.flatMap((r) => r.corpo.includedTypes)).not.toContain('cafe');
     expect(richieste[0].corpo).toMatchObject({ locationRestriction: { circle: { radius: 1100 } } });
   });
   it('una cucina precisa resta una ricerca testuale, ma limitata alla zona raggiungibile', () => {
@@ -214,7 +215,7 @@ describe('Google Places', () => {
     const richieste = richiesteGoogle('mangiare', c, BASILICA);
     expect(richieste).toHaveLength(2);
     expect(richieste[0].url).toMatch(/places:searchText$/);
-    expect(richieste[0].corpo).toMatchObject({ textQuery: 'ristorante cucina georgiana', locationBias: { circle: { radius: 1100 } } });
+    expect(richieste[0].corpo).toMatchObject({ textQuery: 'Georgian restaurant', locationBias: { circle: { radius: 1100 } } });
     expect(richieste[0].corpo).not.toHaveProperty('locationRestriction');
   });
   it('cambiando raggio o mezzo la copertura viene considerata diversa', () => {

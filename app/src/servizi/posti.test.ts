@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chiama } from './google';
-import { cercaPosti, firmaRicercaGoogle, fotoSchedaGoogle, richiesteGoogle } from './posti';
+import { cercaPosti, dettagliSchedaGoogle, firmaRicercaGoogle, fotoSchedaGoogle, richiesteGoogle } from './posti';
 import { criteriBase, valuta, type Momento } from '../motore/cerca';
 
 vi.mock('./google', () => ({ chiama: vi.fn(), ErroreGoogle: Error }));
@@ -36,7 +36,7 @@ describe('Cerca con il fornitore simulato', () => {
     ] });
     const r = await cercaPosti({ chiaveGoogle: 'test', cat: 'servizi', criteri, qui });
     expect(google.mock.calls[0][3]).toMatchObject({
-      includedTypes: expect.arrayContaining(['grocery_store', 'supermarket', 'convenience_store']),
+      includedTypes: expect.arrayContaining(['grocery_store', 'supermarket']),
       excludedPrimaryTypes: expect.arrayContaining(['pharmacy']),
     });
     expect(r.posti.map((p) => p.id)).toEqual(['g-g', 'g-s', 'g-m']);
@@ -80,6 +80,61 @@ describe('Cerca con il fornitore simulato', () => {
     const r = await cercaPosti({ chiaveGoogle: 'test', cat: 'mangiare', criteri: criteriBase('mangiare'), qui });
     expect(r.limite).toBe(true);
     expect(r.posti).toHaveLength(20);
+  });
+
+  it('separa le caffetterie pure ma tiene i veri ristoranti con etichetta secondaria café', async () => {
+    google.mockResolvedValue({ places: [
+      luogo('solo-caffe', 'Caffetteria', ['cafe', 'food'], 'cafe'),
+      luogo('misto', 'Bistrot', ['restaurant', 'cafe'], 'restaurant'),
+    ] });
+    const base = { chiaveGoogle: 'test', qui };
+    const r = await cercaPosti({ ...base, cat: 'mangiare', criteri: criteriBase('mangiare') });
+    const c = await cercaPosti({ ...base, cat: 'caffe', criteri: criteriBase('caffe') });
+    expect(r.posti.map((p) => p.id)).toEqual(['g-misto']);
+    expect(c.posti.map((p) => p.id)).toContain('g-solo-caffe');
+  });
+
+  it('cucina georgiana: conferma dal tipo o dal nome, non butta via match testuali non tipizzati e non spaccia un italiano per georgiano', async () => {
+    const criteri = { ...criteriBase('mangiare'), testo: 'ristorante georgiano' };
+    google.mockResolvedValue({ places: [
+      { ...luogo('confermato', 'Ristorante Quercia', ['restaurant']), primaryTypeDisplayName: { text: 'Ristorante georgiano' } },
+      luogo('incerto', 'Ristorante Olmo', ['restaurant']),
+      luogo('diverso', 'Ristorante Abete', ['italian_restaurant', 'restaurant']),
+    ] });
+    const r = await cercaPosti({ chiaveGoogle: 'test', cat: 'mangiare', criteri, qui });
+    expect(google.mock.calls.map((c) => (c[3] as {textQuery?: string}).textQuery)).toEqual(['Georgian restaurant', 'grúz étterem']);
+    expect(valuta(r.posti, 'mangiare', criteri, m, 'vicini').out.map((x) => [x.id, x.cucinaDaVerificare]))
+      .toEqual([['g-confermato', false], ['g-incerto', true]]);
+  });
+
+  it('usa parole libere senza perdere dettagli e cerca una marca alimentare anche se è classificata solo come negozio', async () => {
+    const testo = { ...criteriBase('mangiare'), testo: 'ristorante senza glutine' };
+    expect(richiesteGoogle('mangiare', testo, qui)[0].corpo).toMatchObject({ textQuery: 'ristorante senza glutine' });
+    const criteri = { ...criteriBase('servizi'), cosa: ['spesa'], testo: 'nome: SPAR' };
+    google.mockResolvedValue({ places: [
+      luogo('marca', 'SPAR di prova', ['store'], 'store'), luogo('confuso', 'SPAR farmacia', ['drugstore', 'store'], 'drugstore'),
+    ] });
+    const r = await cercaPosti({ chiaveGoogle: 'test', cat: 'servizi', criteri, qui });
+    expect(r.posti.map((p) => p.id)).toEqual(['g-marca']);
+    expect(google.mock.calls[0][3]).toMatchObject({ textQuery: 'SPAR' });
+  });
+
+  it('recupera un alimentare da una ricerca supplementare quando le due scansioni sono vuote', async () => {
+    google.mockResolvedValueOnce({ places: [] }).mockResolvedValueOnce({ places: [] })
+      .mockResolvedValueOnce({ places: [luogo('food', 'Alimentari di prova', ['food_store'], 'food_store')] });
+    const criteri = { ...criteriBase('servizi'), cosa: ['spesa'] };
+    const r = await cercaPosti({ chiaveGoogle: 'test', cat: 'servizi', criteri, qui });
+    expect(r.posti.map((p) => p.id)).toEqual(['g-food']);
+    expect(google.mock.calls[2][3]).toMatchObject({ textQuery: 'élelmiszerbolt' });
+  });
+
+  it('i dettagli leggono il menu solo quando Google fornisce un link e ignorano link non web', async () => {
+    google.mockResolvedValueOnce({ websiteUri: 'https://example.com/menu', nationalPhoneNumber: '+36 1 555 5555',
+      regularOpeningHours: { weekdayDescriptions: ['Mercoledì: 11:00–22:00'] },
+      priceRange: { startPrice: { units: '2000', currencyCode: 'HUF' } } })
+      .mockResolvedValueOnce({ websiteUri: 'javascript:alert(0)' });
+    expect(await dettagliSchedaGoogle('prova', 'test')).toMatchObject({ menu: 'https://example.com/menu', telefono: '+36 1 555 5555', orari: ['Mercoledì: 11:00–22:00'], prezzo: { da: 2000, valuta: 'HUF' } });
+    expect(await dettagliSchedaGoogle('prova', 'test')).toMatchObject({ sito: undefined, menu: undefined });
   });
 
   it('richiede la foto separatamente e restituisce il credito', async () => {

@@ -18,7 +18,7 @@ import { conAnticipo, statoAdesso, prossimaVoce, ultimaVoce, fineRiga } from '..
 import { CAT, catPer, criteriBase, valuta, ordina, allargamento, migliore, capisci, affina, fasciaTesto, prezzoDoppio, proposta, momentoPer, conIlPosto, cucinaDa,
   type TipoCerca, type Criteri, type Posto, type Risultato, type Escluso, type Ordine, type Momento } from '../motore/cerca';
 import { fiorini, euro, inEuro } from '../motore/valuta';
-import { cercaPosti, firmaRicercaGoogle, fotoSchedaGoogle, type Fonte } from '../servizi/posti';
+import { cercaPosti, firmaRicercaGoogle, fotoSchedaGoogle, dettagliSchedaGoogle, type DettagliPostoGoogle, type Fonte } from '../servizi/posti';
 import { parere as chiediParere, leggiFoto, chiediInfo, type Parere, type LetturaFoto, type RispostaInfo } from '../ai/cercatore';
 import { ErroreAI } from '../ai/errore';
 import { simulatoAttivo } from '../ai/simulato';
@@ -146,7 +146,7 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
       setFonte(f);
     }
     const r = valuta(f?.posti ?? [], cat, c, m, ord);
-    const consigliabili = r.out.filter((x) => !x.chiusoAllArrivo);
+    const consigliabili = r.out.filter((x) => !x.chiusoAllArrivo && !x.cucinaDaVerificare);
     if (r.out.length && !consigliabili.length) { setInCorso(false); return; }
     try {
       const pa = await chiediParere({ chiave: ctx!.imp.chiave ?? '', livello: ctx!.imp.livello, citta: ctx!.dest.nome, cat, criteri: c, momento: { ...m, dove: dove.breve }, risultati: consigliabili, esclusi: r.esc,
@@ -173,11 +173,18 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
     apriCat(r.tipo, c.info ? {} : c.criteri, 'Ho capito questo dalla vostra frase: controllate e cambiate quello che non va.');
   };
   function barra(q: string) {
-    if (/^\s*nome:\s*\S/i.test(q)) { apriCat('mangiare', { testo: q, nascondiChiusi: false }); return; }
+    if (/^\s*nome:\s*\S/i.test(q)) {
+      const n = q.replace(/^\s*nome:\s*/i, '');
+      const tipo = capisci(n);
+      if (!tipo.info && tipo.cat === 'servizi' && tipo.criteri.cosa?.includes('spesa')) apriCat('servizi', { ...tipo.criteri, testo: q, nascondiChiusi: false });
+      else apriCat('mangiare', { testo: q, nascondiChiusi: false });
+      return;
+    }
     const r = capisci(q);
     // il codice capisce i tipi chiari; correzioni, preferenze, modifiche, frasi vaghe o senza senso le legge il Cercatore (turno comune)
     const k = classifica(q);
-    const daTurno = k.correzione || ['terme', 'criterio', 'togli', 'sposta', 'sostituisci', 'durata', 'aggiungi', 'stanchi', 'senza_senso'].includes(k.intento);
+    const cercaEsplicito = !r.info && !!r.criteri.testo && /^(?:(?:cerca(?:mi)?|trova(?:mi)?|un|una)\s+)*(?:ristoran|pizzer|caffett|caff[eè]|bar\b|supermerc|alimentari)/i.test(q.trim());
+    const daTurno = k.correzione || (k.intento === 'criterio' && !cercaEsplicito) || ['terme', 'togli', 'sposta', 'sostituisci', 'durata', 'aggiungi', 'stanchi', 'senza_senso'].includes(k.intento);
     if (daTurno || (r.info && ['vago', 'sconosciuto'].includes(k.intento))) { setSh({ k: 'turno' }); tc.invia(q); return; }
     if (r.info) { chiedi(q); return; }
     const parti = Object.entries(r.criteri).filter(([, x]) => (Array.isArray(x) ? x.length : x !== undefined && x !== '')).length;
@@ -285,8 +292,11 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
         {c.gruppi.map((gr) => <div class="grp"><h3>{gr.n}<small>{gr.multi ? 'anche più di una' : 'una sola'}</small></h3>
           <div class="u-filtri">{gr.opz.map(([id, nome, sotto]) => {
             const on = cr[gr.id].includes(id);
-            return filtro(on, nome, gr.id === 'prezzo' ? fasciaTesto(cat, id, ctx.imp.cambio, val) : sotto, () => setCr({ ...cr, sorpresa: false, [gr.id]: gr.multi ? (on ? cr[gr.id].filter((x) => x !== id) : [...cr[gr.id], id]) : [id] }));
+            return filtro(on, nome, gr.id === 'prezzo' ? fasciaTesto(cat, id, ctx.imp.cambio, val) : sotto, () => setCr({ ...cr, sorpresa: false, ...(cat === 'servizi' ? { testo: '' } : {}), [gr.id]: gr.multi ? (on ? cr[gr.id].filter((x) => x !== id) : [...cr[gr.id], id]) : [id] }));
           })}</div>
+          {gr.id === 'cosa' && cat === 'servizi' && cr.cosa.includes('spesa') && <input class="u-campo ctxt" aria-label="Nome del supermercato"
+            value={cr.testo.replace(/^nome:\s*/i, '')} placeholder="Nome facoltativo, es. SPAR"
+            onInput={(e) => { const valore = (e.target as HTMLInputElement).value; setCr({ ...cr, testo: valore.trim() ? 'nome: ' + valore : '' }); }} />}
           {gr.id === 'cosa' && cat !== 'servizi' && <>
             <input class="u-campo ctxt" aria-label="Dettagli" value={cr.testo} placeholder={cat === 'mangiare' ? 'Es. «cucina georgiana» o «nome: Stex»' : 'Altro? Per esempio «con musica dal vivo»'} onInput={(e) => setCr({ ...cr, sorpresa: false, testo: (e.target as HTMLInputElement).value })} />
             <div class="u-fila sotto-campo"><Tasto tipo="sec" piccolo onClick={() => setSh({ k: 'citta' })}>Cosa offre la città</Tasto><Tasto tipo="sec" piccolo onClick={() => { const c2 = { ...cr, cosa: [], testo: '', sorpresa: true }; setCr(c2); mostra(c2); }}>Sorprendimi</Tasto></div>
@@ -484,7 +494,7 @@ function Risultati(p: {
         {ordina(ris.out, p.ord).map((x) => <RigaLuogo dati={{ 'data-card': x.id }} attiva={p.att === x.id} icona={ICONA[x.cat]} numero={x.rk} etichetta={x.nome}
           onApri={() => { seleziona(x.id, false); p.setSh({ k: 'scheda', id: x.id }); }}
           nome={<>{x.nome}{x.fonte === 'web' && <span class="web"> · dal web</span>}</>}
-          meta={<>{x.genere} · {comeArrivo(x)}{statoOrari(x)}<br />
+          meta={<>{x.genere} · {comeArrivo(x)}{statoOrari(x)}{x.cucinaDaVerificare ? ' · cucina da verificare' : ''}<br />
             {x.ft ? <span class="num">{prezzoDoppio(x.ft, p.ctx.imp.cambio, p.val)}</span> : x.fascia ? '€'.repeat(x.fascia) : null}{x.voto ? <> · {voto(x)}</> : null}{cat === 'mangiare' && x.aTavola !== undefined && <> · <span class={x.aTavola >= 45 ? 'ok' : 'no'}>{x.aTavola} min a tavola</span></>}</>}
           nota={perVoi(x.id) && <span class="pv">{perVoi(x.id)}</span>}
           destra={cat !== 'servizi' && <button type="button" class={`cf ${p.cmp.includes(x.id) ? 'on' : ''}`} aria-label={`Confronta ${x.nome}`} aria-pressed={p.cmp.includes(x.id)} onClick={(e) => { e.stopPropagation(); p.setCmp(p.cmp.includes(x.id) ? p.cmp.filter((y) => y !== x.id) : [...p.cmp, x.id].slice(-3)); }}><span><Icone.ok /></span></button>} />)}
@@ -577,6 +587,18 @@ function MappaRis(p: { lista: Risultato[]; m: Momento; att: string | null; onToc
 // ---------- scheda di un posto ----------
 function Scheda(p: { x: Risultato; cat: TipoCerca; par: Parere | null; ctx: CtxPrepara; cmp: string[]; setCmp: (x: string[]) => void; scegli: (x: Risultato) => void; chiudi: () => void; m: Momento; val: string }) {
   const { x, cat } = p;
+  const [dettagliAperti, setDettagliAperti] = useState(false);
+  const [dettagli, setDettagli] = useState<DettagliPostoGoogle | null>();
+  const inCaricamento = useRef(false);
+  async function apriDettagli() {
+    setDettagliAperti(true);
+    if (!x.googleId || !p.ctx.imp.chiaveGoogle || inCaricamento.current || dettagli) return;
+    inCaricamento.current = true;
+    setDettagli(undefined);
+    try { setDettagli(await dettagliSchedaGoogle(x.googleId, p.ctx.imp.chiaveGoogle)); }
+    catch { setDettagli(null); }
+    finally { inCaricamento.current = false; }
+  }
   const [fotoGoogle, setFotoGoogle] = useState<Awaited<ReturnType<typeof fotoSchedaGoogle>> | null | undefined>();
   const [fotoInCorso, setFotoInCorso] = useState(false);
   async function caricaFoto() {
@@ -587,6 +609,12 @@ function Scheda(p: { x: Risultato; cat: TipoCerca; par: Parere | null; ctx: CtxP
     finally { setFotoInCorso(false); }
   }
   const serv = cat === 'servizi';
+  const ricco = (cat === 'mangiare' || cat === 'bere' || cat === 'caffe') && !!x.googleId && !!p.ctx.imp.chiaveGoogle;
+  const nPrezzo = (n: number) => new Intl.NumberFormat('it', { style: 'currency', currency: dettagli?.prezzo?.valuta ?? 'EUR' }).format(n);
+  const prezzo = dettagli?.prezzo;
+  const fascia = prezzo ? prezzo.da !== undefined && prezzo.a !== undefined
+    ? nPrezzo(prezzo.da) + ' – ' + nPrezzo(prezzo.a)
+    : prezzo.da !== undefined ? 'Da ' + nPrezzo(prezzo.da) : prezzo.a !== undefined ? 'Fino a ' + nPrezzo(prezzo.a) : null : null;
   const cambio = p.ctx.imp.cambio;
   const perche = p.par?.pareri.find((y) => y.id === x.id)?.perche;
   const g = new Date(p.m.data + 'T12:00:00Z').getUTCDay();
@@ -607,10 +635,31 @@ function Scheda(p: { x: Risultato; cat: TipoCerca; par: Parere | null; ctx: CtxP
       {x.indirizzo && <div><dt>Indirizzo</dt><dd>{x.indirizzo}</dd></div>}
       <div><dt>Come arrivarci</dt><dd>{comeArrivo(x)}{x.modo === 'mezzi' && <small>a piedi {x.piedi} min</small>}</dd></div>
       <div><dt>Oggi</dt><dd class="num">{oggi === null ? 'da verificare' : oggi.length ? oggi.map((o) => `${hm(o.apre)}–${hm(o.chiude)}`).join(', ') : 'chiuso'}</dd></div>
-      {x.ft !== undefined && <div><dt>A testa, circa</dt><dd class="num">{soldi(x.ft)}</dd></div>}
+      {x.ft !== undefined ? <div><dt>A testa, circa</dt><dd class="num">{soldi(x.ft)}</dd></div> : x.fascia > 0 && <div><dt>Fascia indicativa</dt><dd>{'€'.repeat(x.fascia)}</dd></div>}
       {x.attesa && <div><dt>Attesa</dt><dd>{x.attesa}</dd></div>}
       {cat === 'mangiare' && x.aTavola !== undefined && <div><dt>A tavola</dt><dd>{x.aTavola} min</dd></div>}
     </dl>
+    {x.cucinaDaVerificare && <p class="u-did">Trovato con la ricerca per parole. Il tipo di cucina va verificato.</p>}
+    {ricco && <div style="margin:12px 0">
+      <Tasto tipo="sec" piccolo onClick={() => dettagliAperti ? setDettagliAperti(false) : apriDettagli()}>
+        {dettagliAperti ? 'Nascondi dettagli' : 'Dettagli e menu'}
+      </Tasto>
+      {dettagliAperti && <section aria-label="Dettagli e menu">
+        {dettagli === undefined ? <p class="u-did" role="status">Carico i dettagli…</p> : dettagli === null ? <>
+          <p class="u-did" role="status">Non riesco a caricare i dettagli. Puoi usare il link di Google Maps.</p>
+          <Tasto tipo="ter" piccolo onClick={apriDettagli}>Riprova dettagli</Tasto>
+        </> : <>
+          <dl class="kv">
+            {dettagli.sito && <div><dt>Menu e informazioni</dt><dd><a href={dettagli.menu ?? dettagli.sito} target="_blank" rel="noopener">{dettagli.menu ? 'Apri il menu del locale' : 'Apri il sito del locale'}</a></dd></div>}
+            {dettagli.telefono && <div><dt>Telefono</dt><dd><a href={'tel:' + dettagli.telefono.replace(/[^+\d]/g, '')}>{dettagli.telefono}</a></dd></div>}
+            {fascia && <div><dt>Fascia indicativa</dt><dd>{fascia}</dd></div>}
+          </dl>
+          {dettagli.orari.length > 0 && <details><summary>Orari della settimana</summary><ul class="u-did">{dettagli.orari.map((o) => <li key={o}>{o}</li>)}</ul></details>}
+          {!dettagli.menu && <p class="u-did">{dettagli.sito ? 'Non ho un link diretto al menu: controlla sul sito del locale.' : 'Non è disponibile un link al menu.'}</p>}
+          <p class="u-did">Dati di Google Maps.</p>
+        </>}
+      </section>}
+    </div>}
     {(perche || x.nota) && <div class="detto"><Firma ruolo="cercatore" testo={serv ? 'Da sapere' : 'Perché ve lo propongo'} />{!serv && perche && <p class="u-detto">{perche}</p>}{x.nota && <p class="u-detto">{x.nota}</p>}</div>}
     {((x.pro?.length ?? 0) + (x.contro?.length ?? 0)) > 0 && <><h3 class="sottotitolo">{x.fonte === 'web' ? 'Cosa dice il web' : 'Cosa dicono le recensioni'}</h3><ul class="rec">{x.pro?.map((y) => <li class="p"><span>+</span>{y}</li>)}{x.contro?.map((y) => <li class="m"><span>–</span>{y}</li>)}</ul>
       <p class="u-did src"><Icone.fonte />{x.fonte === 'google' ? <span>Google Places{x.recensioni ? `, ${x.recensioni.toLocaleString('it-IT')} recensioni` : ''} · controllato il {new Date((x.controllato ?? p.m.data) + 'T12:00:00').toLocaleDateString('it-IT')}</span>
