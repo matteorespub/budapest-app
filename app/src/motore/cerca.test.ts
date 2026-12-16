@@ -162,6 +162,39 @@ describe('dal momento al piano', () => {
   });
 });
 
+describe('Filtro orari di Cerca', () => {
+  const chiuso = P({ id: 'chiuso', orari: ogni(840, 1320) });
+  const aBreve = P({ id: 'a-breve', orari: ogni(660, 780) });
+  const sconosciuto = P({ id: 'sconosciuto', orari: null });
+  const c = criteriBase('mangiare');
+
+  it('non scarta un locale ancora aperto ma avverte se chiude presto', () => {
+    const esito = valuta([chiuso, aBreve, sconosciuto], 'mangiare', c, M);
+    expect(esito.esc[0]).toMatchObject({ motivo: 'apre alle 14:00' });
+    expect(esito.out.find((p) => p.id === 'a-breve')).toMatchObject({ chiusoAllArrivo: false, chiudePresto: true });
+    expect(esito.out.find((p) => p.id === 'sconosciuto')).toMatchObject({ orariIgnoti: true });
+  });
+
+  it('il filtro spento conserva i chiusi con etichetta, ma non cambia raggio o richieste Google', () => {
+    const spento = { ...c, nascondiChiusi: false };
+    const lontano = P({ id: 'lontano', lat: 47.40 });
+    const esito = valuta([chiuso, lontano], 'mangiare', spento, M);
+    expect(esito.out[0]).toMatchObject({ chiusoAllArrivo: true, apre: 840 });
+    expect(esito.esc[0]?.posto.id).toBe('lontano');
+    expect(firmaRicercaGoogle('mangiare', c, M.qui)).toBe(firmaRicercaGoogle('mangiare', spento, M.qui));
+  });
+
+  it('un arrivo oltre mezzanotte usa il giorno giusto e non avverte di chiusure per un 24/7', () => {
+    expect(apertura([{ giorno: 4, apre: 0, chiude: 120 }], M.data, 1450, 45)).toMatchObject({ aperto: true, chiude: 1560 });
+    expect(apertura(ogni(0, 1440), M.data, 1435, 45)).toEqual({ aperto: true });
+  });
+
+  it('allargare una ricerca di spesa non cambia tipo di servizio', () => {
+    const spesa = { ...criteriBase('servizi'), cosa: ['spesa'] };
+    expect(affina('allarga', 'servizi', spesa).criteri.cosa).toEqual(['spesa']);
+  });
+});
+
 describe('Google Places', () => {
   it('trasforma un posto con prezzo in fiorini', () => {
     const p = postoDaGoogle({ id: 'x1', displayName: { text: 'Bistro' }, location: { latitude: 47.5, longitude: 19.05 }, types: ['hungarian_restaurant', 'restaurant'], rating: 4.6, userRatingCount: 300, priceLevel: 'PRICE_LEVEL_MODERATE',

@@ -9,7 +9,7 @@ import type { Posto, TipoCerca, Criteri } from '../motore/cerca';
 import { cucinaDa } from '../motore/cerca';
 import type { Punto } from '../motore/piano';
 
-export interface Fonte { posti: Posto[]; fonte: 'google' | 'catalogo'; avviso?: string; ricerca?: string }
+export interface Fonte { posti: Posto[]; fonte: 'google' | 'catalogo'; avviso?: string; ricerca?: string; limite?: boolean }
 
 const TEXT_SEARCH = 'https://places.googleapis.com/v1/places:searchText';
 const NEARBY_SEARCH = 'https://places.googleapis.com/v1/places:searchNearby';
@@ -25,7 +25,7 @@ const TIPI_SERVIZI = {
   spesa: ['supermarket', 'grocery_store', 'convenience_store', 'discount_supermarket', 'hypermarket', 'asian_grocery_store'],
 } satisfies Record<string, string[]>;
 const GRUPPI_CIBO = [
-  ['restaurant', 'steak_house', 'bar_and_grill'],
+  ['restaurant', 'steak_house', 'bar_and_grill', 'bistro', 'brewpub', 'pub'],
   ['cafe', 'bakery', 'meal_takeaway', 'fast_food_restaurant', 'food_court', 'sandwich_shop', 'deli'],
 ];
 type Servizio = keyof typeof TIPI_SERVIZI;
@@ -110,7 +110,8 @@ export async function cercaPosti(o: { chiaveGoogle?: string; cat: TipoCerca; cri
     const oggi = new Date().toISOString().slice(0, 10);
     const posti = grezzi.map((p) => postoDaGoogle(p, o.cat, oggi)).filter((p): p is Posto => !!p && (o.cat !== 'servizi' || p.tag.includes(o.criteri.cosa[0])));
     const parziale = riuscite.length < richieste.length;
-    return { posti, fonte: 'google', ricerca, ...(parziale ? { avviso: 'Una parte della scansione non ha risposto: mostro comunque tutti i locali ricevuti.' } : {}) };
+    const limite = riuscite.some((r) => (r.value.places?.length ?? 0) >= 20);
+    return { posti, fonte: 'google', ricerca, limite, ...(parziale ? { avviso: 'Una parte della scansione non ha risposto: mostro comunque tutti i locali ricevuti.' } : {}) };
   } catch (e) {
     return { posti: catalogo, fonte: 'catalogo', ricerca, avviso: `${e instanceof ErroreGoogle ? e.message : 'Google non ha risposto.'} Uso il catalogo dell'app, da verificare.` };
   }

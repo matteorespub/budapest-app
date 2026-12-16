@@ -98,7 +98,12 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
   const calc = useMemo(() => (ctx && g ? conAnticipo(calcolaGiorno(g.voci, ctx.contesto(data))) : null), [ctx, g, data]);
   const nomeR = (r: RigaV) => (ctx ? nomeVoce(r.voce, ctx.mappa) : '');
   const casa = ctx?.alloggio ?? { lat: 47.4979, lng: 19.0402, nome: 'Centro' };
-  const m: Momento = useMemo(() => momentoPer(cat, data, t, calc, casa, nomeR), [cat, data, t, calc, ctx]);
+  const haAlloggio = !!ctx?.alloggio;
+  function momentoDi(k: TipoCerca, c: Criteri): Momento {
+    const mo = momentoPer(k, data, t, calc, casa, nomeR);
+    return c.origine === 'alloggio' && haAlloggio ? { ...mo, qui: casa } : mo;
+  }
+  const m: Momento = useMemo(() => momentoDi(cat, cr), [cat, data, t, calc, ctx, cr.origine]);
   const tutti = useMemo(() => [...(fonte?.posti ?? []), ...web], [fonte, web]);
   const ris = useMemo(() => valuta(tutti, cat, cr, m, ord), [tutti, cat, cr, m, ord]);
 
@@ -117,13 +122,19 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
     const c = { ...base, ...parziali };
     setCat(k); setCr(c); setWeb([]); setPar(null); setParErr(null); setCmp([]); setAtt(null); setAperti(false); setOrd(ctx!.imp.chiaveGoogle && (k === 'mangiare' || k === 'servizi') ? 'vicini' : 'voi'); setMsg(testoMsg ?? null);
     setScr('criteri');
-    const mo = momentoPer(k, data, t, calc, casa, nomeR);
+    const mo = momentoDi(k, c);
     setFonte(null);
     const f = await cercaPosti({ chiaveGoogle: ctx!.imp.chiaveGoogle, cat: k, criteri: c, qui: mo.qui });
     if (id === idRicerca.current) setFonte(f);
   }
   /** Mostra i risultati e chiede il parere al Cercatore: UNA chiamata, dopo il gesto dell'utente. */
+  function cambiaOrari(nascondiChiusi: boolean) {
+    setCr({ ...cr, nascondiChiusi });
+    if (scr === 'ris' && fonte) { idRicerca.current++; setInCorso(false); }
+    setPar(null); setMsg(null); setAtt(null); setCmp([]);
+  }
   async function mostra(c: Criteri = cr, nota?: string) {
+    const m = momentoDi(cat, c);
     const id = ++idRicerca.current;
     setScr('ris'); setSh(null); setAtt(null);
     setPar(null); setParErr(null); setInCorso(true); setWeb([]);
@@ -135,8 +146,10 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
       setFonte(f);
     }
     const r = valuta(f?.posti ?? [], cat, c, m, ord);
+    const consigliabili = r.out.filter((x) => !x.chiusoAllArrivo);
+    if (r.out.length && !consigliabili.length) { setInCorso(false); return; }
     try {
-      const pa = await chiediParere({ chiave: ctx!.imp.chiave ?? '', livello: ctx!.imp.livello, citta: ctx!.dest.nome, cat, criteri: c, momento: { ...m, dove: dove.breve }, risultati: r.out, esclusi: r.esc,
+      const pa = await chiediParere({ chiave: ctx!.imp.chiave ?? '', livello: ctx!.imp.livello, citta: ctx!.dest.nome, cat, criteri: c, momento: { ...m, dove: dove.breve }, risultati: consigliabili, esclusi: r.esc,
         preferenze: preferenze(pref, ctx!), conWeb: cat !== 'servizi' && f?.fonte !== 'google' });
       if (id !== idRicerca.current) return;
       const oggi = new Date().toISOString().slice(0, 10);
@@ -160,7 +173,7 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
     apriCat(r.tipo, c.info ? {} : c.criteri, 'Ho capito questo dalla vostra frase: controllate e cambiate quello che non va.');
   };
   function barra(q: string) {
-    if (/^\s*nome:\s*\S/i.test(q)) { apriCat('mangiare', { testo: q }); return; }
+    if (/^\s*nome:\s*\S/i.test(q)) { apriCat('mangiare', { testo: q, nascondiChiusi: false }); return; }
     const r = capisci(q);
     // il codice capisce i tipi chiari; correzioni, preferenze, modifiche, frasi vaghe o senza senso le legge il Cercatore (turno comune)
     const k = classifica(q);
@@ -262,7 +275,7 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
     const daAggiornare = !!ctx.imp.chiaveGoogle && !!fonte && (fonte.ricerca !== firmaRicercaGoogle(cat, cr, m.qui) || fonte.fonte === 'catalogo');
     const n = fonte && !daAggiornare ? ris.out.length : null;
     const alla0 = n === 0 && fonte ? allargamento(fonte.posti, cat, cr, m) : null;
-    const gia = cat === 'bere' ? [`Per stasera: dopo la cena, verso le ${hm(m.ora)}`, `Partite da ${dove.zona(m.qui)}`] : cat === 'mangiare' && m.slot ? [`${dove.titolo}`, `Tempo: dalle ${hm(m.slot.da)} alle ${hm(m.slot.a)}${m.dopo ? `, poi ${m.dopo.nome} alle ${hm(m.dopo.ora)}` : ''}`, 'Solo posti aperti quando arrivate'] : [dove.titolo, 'Solo posti aperti quando arrivate'];
+    const gia = cat === 'bere' ? [`Per stasera: dopo la cena, verso le ${hm(m.ora)}`, `Partite da ${dove.zona(m.qui)}`] : cat === 'mangiare' && m.slot ? [cr.origine === 'alloggio' ? 'Punto di partenza: alloggio' : dove.titolo, `Tempo: dalle ${hm(m.slot.da)} alle ${hm(m.slot.a)}${m.dopo ? `, poi ${m.dopo.nome} alle ${hm(m.dopo.ora)}` : ''}`] : [cr.origine === 'alloggio' ? 'Punto di partenza: alloggio' : dove.titolo];
     const filtro = (on: boolean, nome: string, sotto: string | undefined, f: () => void) => <button type="button" class="u-filtro" aria-pressed={on} onClick={f}>{nome}{sotto && <small>{sotto}</small>}</button>;
     corpo = <>
       <Testata titolo={titoloCat(cat, m)} sotto="Due scelte e vi mostro i posti" indietro={() => setScr('home')} />
@@ -283,6 +296,13 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
           <div class="u-filtri">{([['piedi', 'A piedi'], ['mezzi', 'Anche con i mezzi', 'tram, metro, bus']] as [Criteri['arrivo'], string, string?][]).map(([id, nome, sotto]) => filtro(cr.arrivo === id, nome, sotto, () => setCr({ ...cr, arrivo: id })))}</div>
           <div class="u-filtri" style="margin-top:8px">{[5, 10, 15, 20, 30].map((x) => filtro(cr.max === x, `${x} min`, undefined, () => setCr({ ...cr, max: x })))}</div>
         </div>
+        {haAlloggio && <div class="grp"><h3>Punto di partenza</h3>
+          <div class="u-filtri">
+            {filtro(!cr.origine, 'Dal piano', 'posizione stimata', () => setCr({ ...cr, origine: undefined }))}
+            {filtro(cr.origine === 'alloggio', 'Dall’alloggio', undefined, () => setCr({ ...cr, origine: 'alloggio' }))}
+          </div>
+        </div>}
+        <FiltroOrari attivo={cr.nascondiChiusi !== false} cambia={cambiaOrari} />
         {cat !== 'servizi' && <label class="interruttore riga tog"><span class="cresce">Evita i posti per turisti<small class="u-did">li metto in fondo, non li nascondo</small></span><input type="checkbox" checked={cr.noTur} onChange={() => setCr({ ...cr, noTur: !cr.noTur })} /></label>}
         <Piede>
           {servizioMancante ? <Tasto largo disabled>Scegli cosa cercare</Tasto>
@@ -299,7 +319,7 @@ export function CercaSchermata(p: { dati: Dati; imp: Impostazioni; salva: Salva;
       </div>
     </>;
   } else if (scr === 'ris') {
-    corpo = <Risultati {...{ cat, cr, setCr, m, ris, par, parErr, inCorso, ord, setOrd, att, setAtt, cmp, setCmp, setSh, msg, setMsg, aperti, setAperti, fonte, posti: tutti, mostra, ctx, dove, CATd, val, conWeb }} indietro={() => setScr('criteri')} />;
+    corpo = <Risultati {...{ cat, cr, setCr, m, ris, par, parErr, inCorso, cambiaOrari, ord, setOrd, att, setAtt, cmp, setCmp, setSh, msg, setMsg, aperti, setAperti, fonte, posti: tutti, mostra, ctx, dove, CATd, val, conWeb }} indietro={() => setScr('criteri')} />;
   } else if (scr === 'info') {
     corpo = <>
       <Testata titolo="Domande" sotto="Risposte pratiche, con la fonte e la data" indietro={() => setScr('home')} />
@@ -411,7 +431,7 @@ function ProvaMomento(p: { data: string; t: number; v: { dal: string; al: string
 
 // ---------- risultati: una pagina che scorre, la mappa in alto si comprime ----------
 function Risultati(p: {
-  cat: TipoCerca; cr: Criteri; setCr: (c: Criteri) => void; m: Momento; ris: { out: Risultato[]; esc: Escluso[] }; par: Parere | null; parErr: string | null; inCorso: boolean;
+  cat: TipoCerca; cr: Criteri; setCr: (c: Criteri) => void; cambiaOrari: (v: boolean) => void; m: Momento; ris: { out: Risultato[]; esc: Escluso[] }; par: Parere | null; parErr: string | null; inCorso: boolean;
   ord: Ordine; setOrd: (o: Ordine) => void; att: string | null; setAtt: (s: string | null) => void; cmp: string[]; setCmp: (x: string[]) => void; setSh: (s: Sh) => void;
   msg: string | null; setMsg: (s: string | null) => void; aperti: boolean; setAperti: (b: boolean) => void; fonte: Fonte | null; posti: Posto[]; mostra: (c?: Criteri, nota?: string) => void;
   ctx: CtxPrepara; dove: ReturnType<typeof descriviDove>; indietro: () => void; CATd: Record<TipoCerca, { gruppi: { id: string; opz: [string, string, string?][] }[] }>; val: string; conWeb: boolean;
@@ -422,6 +442,7 @@ function Risultati(p: {
   const crit: string[] = [];
   if (cr.cosa.length) crit.push(et('cosa', cr.cosa));
   if (cr.prezzo.length) crit.push(cr.prezzo.map((x) => '€'.repeat(Number(x))).join(' '));
+  if (cr.origine === 'alloggio') crit.push('dall’alloggio');
   if (cr.atm.length) crit.push(et('atm', cr.atm));
   crit.push(`${cr.arrivo === 'mezzi' ? 'anche coi mezzi' : 'a piedi'}, entro ${cr.max} min`);
   if (cr.noTur && cat !== 'servizi') crit.push('niente turistici');
@@ -449,10 +470,11 @@ function Risultati(p: {
         <button type="button" class="criteri u-sec" onClick={() => p.setSh({ k: 'affina' })}>{crit.join(' · ')}</button>
         <Tasto tipo="ter" piccolo class="solo-basso" onClick={() => setMappaAperta(!mappaAperta)}>{mappaAperta ? 'Nascondi mappa' : 'Mappa'}</Tasto>
       </div>
+      <FiltroOrari attivo={cr.nascondiChiusi !== false} cambia={p.cambiaOrari} />
       {detto && <div class="detto ris-parere" role={p.inCorso ? 'status' : undefined}><Firma ruolo="cercatore" /><p class="u-detto">{detto}</p></div>}
       {p.parErr && <p class="u-nota warn"><Icone.avviso /><span>{p.parErr}</span></p>}
       {p.fonte?.avviso && <p class="u-nota"><Icone.info /><span>{p.fonte.avviso}</span></p>}
-      {!p.fonte && p.inCorso ? <p class="u-sec" role="status">Aggiorno i posti…</p> : n === 0 ? <Vuoto icona={Icone.cerca} titolo="Nessun posto aperto" testo={alla ? `Con ${alla.testo} ne trovo ${alla.n}.` : 'Con questi criteri non resta niente qui vicino.'}>
+      {!p.fonte && p.inCorso ? <p class="u-sec" role="status">Aggiorno i posti…</p> : n === 0 ? <Vuoto icona={Icone.cerca} titolo="Nessun posto con questi filtri" testo={alla ? `Con ${alla.testo} ne trovo ${alla.n}.` : 'Con questi criteri non resta niente qui vicino.'}>
           {alla && <Tasto onClick={() => allarga(alla)}>Allarga</Tasto>}
           {p.conWeb && <Tasto tipo={alla ? 'sec' : 'pri'} onClick={() => p.mostra()}>Cerca sul web</Tasto>}
           <Tasto tipo="sec" onClick={p.indietro}>Cambia criteri</Tasto>
@@ -462,13 +484,14 @@ function Risultati(p: {
         {ordina(ris.out, p.ord).map((x) => <RigaLuogo dati={{ 'data-card': x.id }} attiva={p.att === x.id} icona={ICONA[x.cat]} numero={x.rk} etichetta={x.nome}
           onApri={() => { seleziona(x.id, false); p.setSh({ k: 'scheda', id: x.id }); }}
           nome={<>{x.nome}{x.fonte === 'web' && <span class="web"> · dal web</span>}</>}
-          meta={<>{x.genere} · {comeArrivo(x)}{x.orariIgnoti ? ' · orari da verificare' : x.chiude !== undefined ? ` · fino alle ${hm(x.chiude)}` : ''}<br />
+          meta={<>{x.genere} · {comeArrivo(x)}{statoOrari(x)}<br />
             {x.ft ? <span class="num">{prezzoDoppio(x.ft, p.ctx.imp.cambio, p.val)}</span> : x.fascia ? '€'.repeat(x.fascia) : null}{x.voto ? <> · {voto(x)}</> : null}{cat === 'mangiare' && x.aTavola !== undefined && <> · <span class={x.aTavola >= 45 ? 'ok' : 'no'}>{x.aTavola} min a tavola</span></>}</>}
           nota={perVoi(x.id) && <span class="pv">{perVoi(x.id)}</span>}
           destra={cat !== 'servizi' && <button type="button" class={`cf ${p.cmp.includes(x.id) ? 'on' : ''}`} aria-label={`Confronta ${x.nome}`} aria-pressed={p.cmp.includes(x.id)} onClick={(e) => { e.stopPropagation(); p.setCmp(p.cmp.includes(x.id) ? p.cmp.filter((y) => y !== x.id) : [...p.cmp, x.id].slice(-3)); }}><span><Icone.ok /></span></button>} />)}
       </div>
       {ris.esc.length > 0 && <div class="escl"><span class="u-sec">{ris.esc.length} esclusi dai criteri.</span> <Tasto tipo="ter" piccolo onClick={() => p.setAperti(!p.aperti)}>{p.aperti ? 'Nascondi' : 'Vedi perché'}</Tasto>
         {p.aperti && <ul>{ris.esc.map((e) => <li><span>{e.posto.nome}</span><span class="u-sec">{e.motivo}</span></li>)}</ul>}</div>}
+      {p.fonte?.limite && <p class="u-nota"><Icone.info /><span>Google ha raggiunto il limite per una parte della zona. Se manca un posto, prova a cercarlo per nome o cambia punto di partenza.</span></p>}
       <p class="u-did piede-nota">{p.fonte?.fonte === 'google' ? `Dati di Google Places, letti alle ${hm(m.ora)}.` : 'Catalogo dell\'app (orari, prezzi e voti stimati); i posti «dal web» li ha trovati il Cercatore, con la fonte.'} Tempi stimati in linea retta.</p>
       {p.cmp.length > 0 && <Piede><div class="cmpbar"><span>{p.cmp.length} da confrontare{p.cmp.length < 2 ? ': sceglietene un altro' : ''}</span>{p.cmp.length >= 2 && <Tasto piccolo onClick={() => p.setSh({ k: 'confronto' })}>Confronta</Tasto>}<Tasto tipo="sec" piccolo onClick={() => p.setCmp([])}>Togli</Tasto></div></Piede>}
     </div>
@@ -476,6 +499,20 @@ function Risultati(p: {
 }
 
 /** Affina: ordine, richieste rapide e una frase libera. In un foglio, così il campo non sta mai fisso sulla pagina. */
+function FiltroOrari(p: { attivo: boolean; cambia: (v: boolean) => void }) {
+  return <label class="interruttore riga tog"><span class="cresce">Nascondi i chiusi
+    <small class="u-did">All’arrivo. Se l’orario non è noto, il posto resta visibile.</small></span>
+    <input type="checkbox" checked={p.attivo} onChange={(e) => p.cambia((e.target as HTMLInputElement).checked)} />
+  </label>;
+}
+
+function statoOrari(x: Risultato): string {
+  if (x.orariIgnoti) return ' · orari da verificare';
+  if (x.chiusoAllArrivo) return x.apre !== undefined ? ` · chiuso all’arrivo, apre alle ${hm(x.apre)}` : ' · chiuso all’arrivo';
+  if (x.chiude !== undefined) return x.chiudePresto ? ` · chiude presto (${hm(x.chiude)})` : ` · fino alle ${hm(x.chiude)}`;
+  return '';
+}
+
 function Affina(p: { cat: TipoCerca; cr: Criteri; m: Momento; ord: Ordine; setOrd: (o: Ordine) => void; posti: Posto[]; fonte: Fonte | null; setCr: (c: Criteri) => void; setMsg: (s: string | null) => void;
   mostra: (c?: Criteri, nota?: string) => void; chiudi: () => void; criteri: () => void; chiedi: (x: string) => void }) {
   const [avviso, setAvviso] = useState<string | null>(null);
@@ -483,8 +520,9 @@ function Affina(p: { cat: TipoCerca; cr: Criteri; m: Momento; ord: Ordine; setOr
     const a = affina(x, p.cat, p.cr);
     // frase che il codice non sa tradurre in criteri: la legge il Cercatore (turno comune), senza azzerare i risultati
     if (a.nota && !cucinaDa(x)) { p.chiedi(x); return; } const n = valuta(p.posti, p.cat, a.criteri, p.m).out.length;
-    if (!n && !(cucinaDa(a.criteri.testo) && p.fonte?.fonte !== 'google')) { setAvviso('Con questa richiesta non resta nessun posto: ho lasciato i criteri com\'erano. Scrivete «allarga» per vedere tutto.'); return; }
-    const t = `${a.msg} ${n === 1 ? 'Resta 1 posto' : `Restano ${n} posti`}.`;
+    const coperturaDiversa = p.fonte?.fonte === 'google' && p.fonte.ricerca !== firmaRicercaGoogle(p.cat, a.criteri, p.m.qui);
+    if (!n && !coperturaDiversa && a.criteri.nascondiChiusi === p.cr.nascondiChiusi && !(cucinaDa(a.criteri.testo) && p.fonte?.fonte !== 'google')) { setAvviso('Con questa richiesta non resta nessun posto: ho lasciato i criteri com\'erano. Scrivete «allarga» per vedere tutto.'); return; }
+    const t = coperturaDiversa ? a.msg : `${a.msg} ${n === 1 ? 'Resta 1 posto' : `Restano ${n} posti`}.`;
     p.setCr(a.criteri); p.setMsg(t); p.chiudi(); p.mostra(a.criteri, t);
   };
   return <Foglio chiudi={p.chiudi} etichetta="Affina la ricerca" titolo="Affina"

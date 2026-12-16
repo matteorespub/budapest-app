@@ -95,3 +95,12 @@ per ricerca**, solo dopo un gesto (Mostra, Sorprendimi, Allarga, affinare). Nien
   Il ramo di correzione non aggiorna l'anteprima di viaggio.
 - Esito: 316 test automatici e build riusciti. Il nuovo test browser
   `e2e/cerca-google.mjs` passa in chiaro e in notte, con Places simulato.
+
+### Orari e origine
+- «Nascondi i chiusi» è attivo di default e si può cambiare anche nella lista,
+  senza altra richiesta a Google. I locali con orari ignoti restano visibili.
+  Quelli ancora aperti ma prossimi alla chiusura si vedono con un avviso.
+- Se c’è un alloggio, Cerca può partire dall’alloggio invece di usare la
+  posizione stimata dal piano, senza permesso GPS.
+- Se una scansione raggiunge il tetto di Google, la lista lo dice. Cercare
+  esplicitamente per nome è un controllo separato e mostra anche i chiusi.

@@ -74,6 +74,14 @@ describe('Cerca con il fornitore simulato', () => {
     expect(r.avviso).toMatch(/Una parte/);
   });
 
+  it('segnala esplicitamente quando una ricerca raggiunge il tetto di Google', async () => {
+    google.mockResolvedValueOnce({ places: Array.from({ length: 20 }, (_, i) => luogo(String(i), 'Locale ' + i, ['restaurant'])) })
+      .mockResolvedValueOnce({ places: [] });
+    const r = await cercaPosti({ chiaveGoogle: 'test', cat: 'mangiare', criteri: criteriBase('mangiare'), qui });
+    expect(r.limite).toBe(true);
+    expect(r.posti).toHaveLength(20);
+  });
+
   it('richiede la foto separatamente e restituisce il credito', async () => {
     google.mockResolvedValueOnce({ photos: [{ name: 'places/id/photos/foto', authorAttributions: [{ displayName: 'Autore Esempio' }] }] })
       .mockResolvedValueOnce({ photoUri: 'https://example.com/foto.jpg' });

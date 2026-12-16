@@ -27,6 +27,11 @@ const bistrot = luogo('bistrot', 'Bistrot Esempio', 'bar_and_grill', 47.5009, 19
   priceLevel: 'PRICE_LEVEL_EXPENSIVE', formattedAddress: 'Via Esempio 1',
   googleMapsUri: 'https://maps.google.com/?q=test',
 });
+const periodi = (da, a) => ({ periods: [{
+  open: { day: 3, hour: da[0], minute: da[1] }, close: { day: 3, hour: a[0], minute: a[1] },
+}] });
+const chiuso = luogo('chiuso', 'Ristorante Chiuso Esempio', 'restaurant', 47.5011, 19.054, { regularOpeningHours: periodi([14, 0], [22, 0]) });
+const chiude = luogo('chiude', 'Ristorante In Chiusura Esempio', 'restaurant', 47.5011, 19.054, { regularOpeningHours: periodi([11, 0], [13, 0]) });
 const spesa = [luogo('alimentari', 'Alimentari Uno', 'grocery_store'), luogo('mini', 'Minimarket Due', 'convenience_store')];
 const farmacia = luogo('farmacia', 'Farmacia di Prova', 'pharmacy', 47.501, 19.054, { types: ['pharmacy', 'grocery_store'] });
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: ['--disable-dev-shm-usage'] });
@@ -46,7 +51,7 @@ try {
       if (u.pathname.endsWith(':searchText')) return f({ places: [bistrot] });
       if (c.includedTypes?.includes('grocery_store')) return f({ places: [...spesa, farmacia] });
       if (c.includedTypes?.includes('pharmacy')) return f({ places: [farmacia] });
-      return f({ places: c.includedTypes?.includes('bar_and_grill') ? [bistrot] : [] });
+      return f({ places: c.includedTypes?.includes('bar_and_grill') ? [bistrot, chiuso, chiude] : [] });
     });
     await ctx.route('https://img.example.test/foto.jpg', (r) => r.fulfill({
       contentType: 'image/gif', body: Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64'),
@@ -98,6 +103,17 @@ try {
     await click(/^Mangiare/);
     await click(/Mostra .* sulla mappa/);
     await righe.filter({ hasText: 'Bistrot Esempio' }).waitFor();
+    const filtroOrari = p.getByRole('checkbox', { name: /Nascondi i chiusi/ });
+    assert.equal(await filtroOrari.isChecked(), true);
+    assert.equal(await righe.filter({ hasText: 'Ristorante Chiuso Esempio' }).count(), 0);
+    assert.match(await righe.filter({ hasText: 'Ristorante In Chiusura Esempio' }).textContent(), /chiude presto/);
+    const primaOrari = chiamate.length;
+    await filtroOrari.uncheck();
+    await righe.filter({ hasText: 'Ristorante Chiuso Esempio' }).waitFor();
+    assert.match(await righe.filter({ hasText: 'Ristorante Chiuso Esempio' }).textContent(), /chiuso all’arrivo/);
+    assert.equal(chiamate.length, primaOrari);
+    await filtroOrari.check();
+    await righe.filter({ hasText: 'Ristorante Chiuso Esempio' }).waitFor({ state: 'detached' });
     await click('Bistrot Esempio');
     await p.getByText('Via Esempio 1').waitFor();
     await p.getByRole('link', { name: 'Foto, recensioni e dettagli su Google Maps' }).waitFor();
@@ -113,8 +129,14 @@ try {
     await righe.filter({ hasText: 'Bistrot Esempio' }).waitFor();
     assert.equal(chiamate.at(-1).textQuery, 'Bistrot Esempio');
     assert.ok(chiamate.at(-1).locationBias.circle);
+    await home();
+    await click(/^Mangiare/);
+    await click('Dall’alloggio');
+    await click('Cerca con questi criteri');
+    await p.waitForFunction(() => !!document.querySelector('.res') && !document.body.textContent.includes('Aggiorno i posti…'));
+    assert.equal(chiamate.at(-1).locationRestriction.circle.center.latitude, 47.5003);
     assert.deepEqual(errori, []);
-    console.log(`OK tema ${tema}: 5 flussi, distanza, esclusione farmacia, foto e nessun errore JS`);
+    console.log(`OK tema ${tema}: filtri orari, punto di partenza, distanza, esclusione farmacia, foto e nessun errore JS`);
     await ctx.close();
   }
 } finally { await b.close(); srv.close(); }
