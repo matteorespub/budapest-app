@@ -46,7 +46,7 @@ describe('filtro e ordinamento', () => {
     P({ id: 'veg', tag: ['veg'] }),
     P({ id: 'ignoto', orari: null, lat: 47.5015, lng: 19.0530 }),
   ];
-  const c = { ...criteriBase('mangiare'), cosa: ['ung'], max: 10 };
+  const c = { ...criteriBase('mangiare'), cosa: ['ung'], prezzo: ['1', '2'], max: 10 };
   const r = valuta(posti, 'mangiare', c, M);
   const motivo = (id: string) => r.esc.find((e) => e.posto.id === id)?.motivo;
   it('esclude con il motivo: chiuso, lontano, prezzo, genere', () => {
@@ -172,16 +172,17 @@ describe('Google Places', () => {
     const richieste = richiesteGoogle('mangiare', criteriBase('mangiare'), BASILICA);
     expect(richieste).toHaveLength(2);
     expect(richieste.every((x) => x.url.endsWith('places:searchNearby'))).toBe(true);
-    expect(richieste[0].corpo).toMatchObject({ includedTypes: ['restaurant'], maxResultCount: 20, rankPreference: 'DISTANCE' });
+    expect(richieste[0].corpo).toMatchObject({ includedTypes: expect.arrayContaining(['restaurant', 'steak_house', 'bar_and_grill']), maxResultCount: 20, rankPreference: 'DISTANCE' });
     expect(richieste[1].corpo).toMatchObject({ includedTypes: expect.arrayContaining(['cafe', 'bakery', 'meal_takeaway', 'fast_food_restaurant']) });
     expect(richieste[0].corpo).toMatchObject({ locationRestriction: { circle: { radius: 1100 } } });
   });
   it('una cucina precisa resta una ricerca testuale, ma limitata alla zona raggiungibile', () => {
     const c = { ...criteriBase('mangiare'), testo: 'cucina georgiana' };
     const richieste = richiesteGoogle('mangiare', c, BASILICA);
-    expect(richieste).toHaveLength(1);
+    expect(richieste).toHaveLength(2);
     expect(richieste[0].url).toMatch(/places:searchText$/);
-    expect(richieste[0].corpo).toMatchObject({ textQuery: 'ristorante cucina georgiana', locationRestriction: { circle: { radius: 1100 } } });
+    expect(richieste[0].corpo).toMatchObject({ textQuery: 'ristorante cucina georgiana', locationBias: { circle: { radius: 1100 } } });
+    expect(richieste[0].corpo).not.toHaveProperty('locationRestriction');
   });
   it('cambiando raggio o mezzo la copertura viene considerata diversa', () => {
     const base = criteriBase('mangiare');

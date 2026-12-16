@@ -75,3 +75,23 @@ per ricerca**, solo dopo un gesto (Mostra, Sorprendimi, Allarga, affinare). Nien
 - Foto dei posti: segnaposto colorato con le iniziali, come nel prototipo (niente foto di Google scaricate per i risultati).
 - La voce dipende dal browser (su iPhone Safari c'è; su alcuni Android no: lo dice).
 - Le schermate interne di Cerca non cambiano l'indirizzo: il tasto Indietro del telefono esce da Cerca.
+
+## Correzione del 16 dicembre: risultati pertinenti
+- «Mangiare» non nasconde i locali costosi finché non si sceglie una fascia.
+  Con Google Places, «Mangiare» e «Servizi» partono dai più vicini. La ricerca
+  generica include anche steakhouse, bar con cucina e gastronomia; le ricerche
+  per cucina usano un bias geografico valido e il motore continua a controllare
+  il tempo massimo. «nome: …» cerca un locale specifico.
+- «Supermercato» include supermercati, alimentari e minimarket. L'app non
+  rietichetta i risultati senza tipo e non mostra le farmacie nella spesa.
+  Cambiando tipo o copertura, si può lanciare una nuova ricerca anche se con
+  i criteri precedenti non c'erano risultati.
+- La scheda mostra indirizzo e collegamento Google Maps se disponibili. Il
+  pulsante foto carica la foto con il credito solo quando richiesto (fino a due
+  chiamate Places supplementari; nessuna foto o risorsa temporanea salvata).
+- Verifiche previste: risposta Places simulata con un locale vicino di fascia
+  alta, due distanze di ricerca, alimentari e farmacia come controllo negativo.
+  Le risposte reali e gli orari attuali richiedono la chiave sul telefono.
+  Il ramo di correzione non aggiorna l'anteprima di viaggio.
+- Esito: 316 test automatici e build riusciti. Il nuovo test browser
+  `e2e/cerca-google.mjs` passa in chiaro e in notte, con Places simulato.

@@ -21,7 +21,7 @@ await new Promise((ok) => srv.on('listening', ok));
 const URL = `http://localhost:${srv.address().port}${BASE}`;
 const esiti = []; const ok = (nome, cond, info = '') => esiti.push({ nome, ok: !!cond, info });
 
-const b = await chromium.launch();
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 const ctx = await b.newContext({ ...devices[DISP], defaultBrowserType: undefined, deviceScaleFactor: 1, timezoneId: 'Europe/Rome', locale: 'it-IT', serviceWorkers: 'allow' });
 const chiamate = [];
 await ctx.route(/api\.anthropic\.com|googleapis\.com/, (r) => { chiamate.push(r.request().url()); return r.abort(); });

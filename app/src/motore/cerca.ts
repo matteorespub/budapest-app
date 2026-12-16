@@ -39,6 +39,8 @@ export interface Posto extends Punto {
   fonteWeb?: { titolo: string; url: string; data: string };
   controllato?: string;
   googleId?: string;
+  indirizzo?: string;
+  mapsUrl?: string;
 }
 
 export interface Criteri {
@@ -108,7 +110,7 @@ export const DURATA: Record<TipoCerca, number> = { mangiare: 60, caffe: 30, bere
 
 export function criteriBase(cat: TipoCerca): Criteri {
   const c = CAT[cat];
-  return { cosa: [], prezzo: cat === 'mangiare' ? ['1', '2'] : [], atm: [], arrivo: c.arrivo, max: c.max, noTur: cat !== 'servizi', testo: '' };
+  return { cosa: [], prezzo: [], atm: [], arrivo: c.arrivo, max: c.max, noTur: cat !== 'servizi', testo: '' };
 }
 
 // ---------- prezzi: sempre fiorini con l'euro accanto ----------
@@ -202,7 +204,8 @@ export function etichetta(cat: TipoCerca, gruppo: Gruppo['id'], vals: string[]):
 export function valuta(posti: Posto[], cat: TipoCerca, c: Criteri, m: Momento, ord: Ordine = 'voi'): { out: Risultato[]; esc: Escluso[] } {
   const out: Risultato[] = [];
   const esc: Escluso[] = [];
-  const cucina = cucinaDa(c.testo);
+  const nome = c.testo.match(/^\s*nome:\s*(.+?)\s*$/i)?.[1];
+  const cucina = nome ? '' : cucinaDa(c.testo);
   const altre = parole(c.testo.replace(/cucina\s+\w+/i, ''));
   for (const p of posti.filter((x) => x.cat === cat)) {
     const t = tempi(m.qui, p, c.arrivo);
@@ -213,6 +216,7 @@ export function valuta(posti: Posto[], cat: TipoCerca, c: Criteri, m: Momento, o
       esc.push({ posto: p, motivo: ap.chiude !== undefined ? `chiude alle ${hm(ap.chiude)}` : ap.apre !== undefined ? `apre alle ${hm(ap.apre)}` : 'chiuso a quell\'ora' });
       continue;
     }
+    if (nome && !norma(p.nome).includes(norma(nome))) { esc.push({ posto: p, motivo: 'nome diverso' }); continue; }
     if (cucina && !(p.cucina ?? []).includes(cucina)) { esc.push({ posto: p, motivo: `non è cucina ${cucina}` }); continue; }
     if (!cucina && c.cosa.length && !c.cosa.some((v) => p.tag.includes(v))) { esc.push({ posto: p, motivo: `non è ${etichetta(cat, 'cosa', c.cosa).toLowerCase()}` }); continue; }
     if (c.prezzo.length && p.fascia && !c.prezzo.includes(String(p.fascia))) { esc.push({ posto: p, motivo: 'fuori prezzo' }); continue; }
