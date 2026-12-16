@@ -1,0 +1,1 @@
+import{Ut as e}from"./index-ChgI15T2.js";e(`guida.pausa`,()=>({posti:[],zona:[],fonti:[]}));
