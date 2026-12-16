@@ -39,8 +39,11 @@ type Servizio = keyof typeof TIPI_SERVIZI;
 interface RichiestaGoogle { url: string; corpo: Record<string, unknown>; cucina?: string }
 
 export function richiesteGoogle(cat: TipoCerca, c: Criteri, qui: Punto): RichiestaGoogle[] {
-  const radius = Math.max(600, Math.min(10000, c.max * (c.arrivo === 'mezzi' ? 350 : 110)));
+  const radius = Math.max(600, Math.min(25000, c.max * (c.arrivo === 'mezzi' ? 350 : 110)));
   const circle = { center: { latitude: qui.lat, longitude: qui.lng }, radius };
+  const ampia = c.origine === 'citta';
+  const rectangle = budapest(qui) ? { low: { latitude: 47.34, longitude: 18.91 }, high: { latitude: 47.62, longitude: 19.34 } }
+    : { low: { latitude: qui.lat - .13, longitude: qui.lng - .19 }, high: { latitude: qui.lat + .13, longitude: qui.lng + .19 } };
   const nome = c.testo.match(/^\s*nome:\s*(.+?)\s*$/i)?.[1];
   const cucina = !nome && cat === 'mangiare' ? cucinaDa(c.testo) : null;
   const parole = c.testo.trim().slice(0, 100);
@@ -51,16 +54,28 @@ export function richiesteGoogle(cat: TipoCerca, c: Criteri, qui: Punto): Richies
     locationRestriction: { circle },
   } });
   // Text Search accetta un cerchio solo come bias; il raggio è poi verificato dal motore.
-  const testo = (textQuery: string, cucina?: string): RichiestaGoogle => ({ url: TEXT_SEARCH, cucina, corpo: {
-    textQuery, languageCode: 'it', pageSize: 20, locationBias: { circle },
+  const testo = (textQuery: string, cucina?: string, tipo?: string): RichiestaGoogle => ({ url: TEXT_SEARCH, cucina, corpo: {
+    textQuery, languageCode: 'it', pageSize: 20, ...(ampia ? { locationRestriction: { rectangle } } : { locationBias: { circle } }),
+    ...(tipo ? { includedType: tipo, strictTypeFiltering: true } : {}),
   } });
   if (nome && (cat !== 'servizi' || c.cosa[0] === 'spesa')) return [testo(nome)];
+  if (cucina === 'thailandese') return [
+    testo(budapest(qui) ? 'thai étterem' : 'Thai restaurant', undefined, 'thai_restaurant'),
+    ...(ampia ? [testo('Thai restaurant', undefined, 'thai_restaurant')] : [vicino(['thai_restaurant'])]),
+  ];
   if (cucina === 'georgiana') return [testo('Georgian restaurant', cucina), testo(budapest(qui) ? 'grúz étterem' : 'ristorante georgiano', cucina)];
-  if (cucina) return [testo(`ristorante cucina ${cucina}`, cucina), vicino(GRUPPI_CIBO[0])];
+  if (cucina) return [testo(`ristorante cucina ${cucina}`, cucina), ...(ampia ? [] : [vicino(GRUPPI_CIBO[0])])];
   if (parole && cat !== 'servizi') {
     const contesto = cat === 'mangiare' ? 'ristorante' : cat === 'caffe' ? 'caffetteria' : 'bar';
     const normalizzata = parole.toLowerCase();
     return [testo(normalizzata.startsWith(contesto) ? parole : `${contesto} ${parole}`)];
+  }
+  if (ampia) {
+    if (cat === 'mangiare') return [testo('ristoranti', undefined, 'restaurant'), testo('bistrot e ristoranti informali')];
+    if (cat === 'caffe') return [testo('caffetterie e pasticcerie')];
+    if (cat === 'bere') return [testo('bar pub enoteche')];
+    const query = { farmacia: 'farmacia', atm: 'bancomat', wc: 'bagni pubblici', spesa: 'supermercati e alimentari' }[c.cosa[0]];
+    return query ? [testo(query)] : [];
   }
   if (cat === 'mangiare') return GRUPPI_CIBO.map((tipi) => vicino(tipi));
   if (cat === 'caffe') return [vicino(TIPI_PAUSA)];
@@ -104,7 +119,7 @@ export function postoDaGoogle(p: PostoG, cat: TipoCerca, oggi: string, cucinaDaR
   const huf = p.priceRange?.startPrice?.currencyCode === 'HUF';
   return {
     id: 'g-' + p.id, googleId: p.id, nome: p.displayName.text, cat, genere: p.primaryTypeDisplayName?.text ?? 'Locale',
-    lat: p.location.latitude, lng: p.location.longitude, tag, cucinaDaRicerca, cucina: cucine.map((c) => ({ hungarian: 'ungherese', georgian: 'georgiana', italian: 'italiana', indian: 'indiana', japanese: 'giapponese', vietnamese: 'vietnamita', chinese: 'cinese', mexican: 'messicana', greek: 'greca', turkish: 'turca', middle_eastern: 'mediorientale', vegan: 'vegana' } as Record<string, string>)[c] ?? c),
+    lat: p.location.latitude, lng: p.location.longitude, tag, cucinaDaRicerca, cucina: cucine.map((c) => ({ hungarian: 'ungherese', georgian: 'georgiana', thai: 'thailandese', italian: 'italiana', indian: 'indiana', japanese: 'giapponese', vietnamese: 'vietnamita', chinese: 'cinese', mexican: 'messicana', greek: 'greca', turkish: 'turca', middle_eastern: 'mediorientale', vegan: 'vegana' } as Record<string, string>)[c] ?? c),
     fascia: p.priceLevel ? FASCIA[p.priceLevel] ?? 0 : 0, ft: huf && a ? Math.round(b ? (a + b) / 2 : a) : undefined,
     indirizzo: p.formattedAddress, mapsUrl: p.googleMapsUri,
     voto: p.rating, recensioni: p.userRatingCount, orari: orariDaGoogle(p.regularOpeningHours), fonte: 'google', controllato: oggi,
@@ -120,7 +135,7 @@ export async function cercaPosti(o: { chiaveGoogle?: string; cat: TipoCerca; cri
     if (!richieste.length) return { posti: [], fonte: 'google', ricerca };
     const esegui = (x: RichiestaGoogle) => chiama<{ places?: PostoG[] }>(x.url, o.chiaveGoogle!, CAMPI, x.corpo);
     const esiti = await Promise.allSettled(richieste.map(esegui));
-    const spesaGenerica = o.cat === 'servizi' && o.criteri.cosa[0] === 'spesa' && !o.criteri.testo.trim();
+    const spesaGenerica = o.cat === 'servizi' && o.criteri.cosa[0] === 'spesa' && !o.criteri.testo.trim() && o.criteri.origine !== 'citta';
     const capacita = esiti.map((r) => r.status === 'fulfilled' ? r.value.places?.length ?? 0 : 0);
     if (spesaGenerica && (capacita.some((n) => n >= 20) || capacita.every((n) => n === 0))) {
       const area = richieste[0].corpo.locationRestriction;

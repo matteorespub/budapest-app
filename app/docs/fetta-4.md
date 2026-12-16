@@ -118,3 +118,16 @@ per ricerca**, solo dopo un gesto (Mostra, Sorprendimi, Allarga, affinare). Nien
 - Per compilare la variante web isolata: `npm run build -- --mode cerca-prova`.
   Usa un database separato, non registra un service worker e non avvia la
   sincronizzazione né include i documenti simulati delle prenotazioni.
+
+### Ricerca cittadina, GPS e guida
+- «Vicino a me» chiede al browser una sola lettura dopo il tocco; la posizione esatta
+  resta in memoria e serve alla ricerca Places, non alla guida Claude. Dal piano,
+  dall’alloggio o dal GPS si può estendere la stima di viaggio fino a 60 minuti.
+  «Tutta la città» cerca in un’area approssimativa, senza stimare tempi da una partenza fittizia.
+- La cucina thailandese usa il tipo Places specifico; «allarga» non cancella più
+  la parola chiave né gli altri filtri. La ricerca web della guida è esplicita,
+  non un’aggiunta di ristoranti o coordinate non verificate ai risultati sulla mappa.
+- La guida a testo verifica fonti web e la foto richiede conferma prima di inviarla,
+  senza metadati incorporati. In prova è indicato chiaramente che non analizza foto reali.
+  Nell’anteprima si può copiare in locale una chiave Claude già salvata sullo stesso
+  browser; l’uso reale e a pagamento richiede una conferma separata.

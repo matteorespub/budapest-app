@@ -173,7 +173,9 @@ async function prova(t) {
     await mp.setContent('<body style="font:22px Georgia;padding:30px;background:#f4ecd8"><h1>Napi menü</h1><p>Gulyásleves ........ 2.490 Ft</p><p>Halászlé ........ 3.290 Ft</p><p>Töltött káposzta ........ 3.590 Ft</p><p>Paprikás csirke galuskával ........ 3.890 Ft</p><p>Túrós csusza ........ 2.290 Ft</p><p>Somlói galuska ........ 1.690 Ft</p><small>Felszolgálási díj 12%</small></body>');
     await mp.screenshot({ path: '/tmp/menu-prova.png' }); await mp.close();
   }
-  await p.setInputFiles('input[type=file]', '/tmp/menu-prova.png'); await pausa(900);
+  await p.setInputFiles('input[type=file]', '/tmp/menu-prova.png');
+  await p.getByLabel('Domanda o indizio (facoltativo)').fill('Traduci il menu');
+  await p.getByRole('button', { name: 'Analizza la foto' }).click(); await pausa(900);
   await attendi(() => /Gulyásleves/.test(document.body.textContent));
   s = await testo();
   ok(`${T} foto del menu spiegata`, /Gulyásleves/.test(s) && /Zuppa gulasch/.test(s) && /2\.490 Ft/.test(s) && /6,38 €/.test(s), s.slice(0, 300));

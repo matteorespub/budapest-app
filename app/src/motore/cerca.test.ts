@@ -195,6 +195,28 @@ describe('Filtro orari di Cerca', () => {
   });
 });
 
+describe('Zona ampia e cucina', () => {
+  it('allargare non cancella la cucina selezionata o il limite già superiore', () => {
+    const c = { ...criteriBase('mangiare'), testo: 'ristorante thailandese', max: 45 };
+    const a = affina('allarga', 'mangiare', c);
+    expect(a.criteri).toMatchObject({ testo: c.testo, max: 45, arrivo: 'mezzi' });
+    expect(cucinaDa(c.testo)).toBe('thailandese');
+  });
+  it('il luogo lontano è escluso da vicino ma non dalla ricerca in città', () => {
+    const p = P({ id: 'lontano', lat: 47.56, nome: 'Thai Esempio', cucina: ['thailandese'] });
+    const c = { ...criteriBase('mangiare'), testo: 'ristorante thailandese', max: 30 };
+    expect(valuta([p], 'mangiare', c, M).out).toEqual([]);
+    expect(valuta([p], 'mangiare', { ...c, origine: 'citta' }, M).out[0]).toMatchObject({ senzaPartenza: true });
+  });
+  it('la ricerca thai è circoscritta al tipo, con rettangolo solo in città', () => {
+    const c = { ...criteriBase('mangiare'), testo: 'thai' };
+    expect(richiesteGoogle('mangiare', c, BASILICA)[0].corpo).toMatchObject({ includedType: 'thai_restaurant', strictTypeFiltering: true });
+    const ampie = richiesteGoogle('mangiare', { ...c, origine: 'citta' }, BASILICA);
+    expect(ampie.every((r) => r.url.endsWith('searchText') && !!(r.corpo.locationRestriction as { rectangle: unknown }).rectangle)).toBe(true);
+    expect(ampie.every((r) => !('locationBias' in r.corpo))).toBe(true);
+  });
+});
+
 describe('Google Places', () => {
   it('trasforma un posto con prezzo in fiorini', () => {
     const p = postoDaGoogle({ id: 'x1', displayName: { text: 'Bistro' }, location: { latitude: 47.5, longitude: 19.05 }, types: ['hungarian_restaurant', 'restaurant'], rating: 4.6, userRatingCount: 300, priceLevel: 'PRICE_LEVEL_MODERATE',

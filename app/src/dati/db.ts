@@ -103,6 +103,17 @@ async function preparaCopiaCerca(d: IDBPDatabase) {
   ]);
 }
 
+/** Solo dopo aver toccato il pulsante nell’anteprima; non cambia il database originale. */
+export async function copiaChiaveClaudePerProva(): Promise<Pick<Impostazioni, 'chiave' | 'chiaveEsito'> | null> {
+  if (!ANTEPRIMA_CERCA) return null;
+  const originale = await openDB('viaggio', undefined, { upgrade(_db, _old, _new, tx) { tx.abort(); } }).catch(() => null);
+  if (!originale) return null;
+  try {
+    const imp = originale.objectStoreNames.contains('impostazioni') ? await originale.get('impostazioni', 'principali') as Impostazioni | undefined : undefined;
+    return imp?.chiave ? { chiave: imp.chiave, chiaveEsito: imp.chiaveEsito } : null;
+  } finally { originale.close(); }
+}
+
 export async function leggiImpostazioni(): Promise<Impostazioni> {
   const v = (await (await apri()).get('impostazioni', 'principali')) as Partial<Impostazioni> | undefined;
   return { ...PREDEFINITE, ...v };

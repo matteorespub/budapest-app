@@ -39,11 +39,16 @@ const bar = luogo('bar', 'Cocktail Bar Esempio', 'cocktail_bar');
 const georgiano = luogo('geo', 'Ristorante Quercia', 'restaurant', 47.501, 19.054, { primaryTypeDisplayName: { text: 'Ristorante georgiano' } });
 const forse = luogo('forse', 'Ristorante Olmo', 'restaurant');
 const marca = luogo('marca', 'SPAR di prova', 'store');
+const thai = luogo('thai', 'Thai di prova vicino', 'thai_restaurant');
+const thaiLontano = luogo('thai-lontano', 'Thai di prova lontano', 'thai_restaurant', 47.555, 19.10);
+const ungherese = luogo('ung', 'Ungherese da escludere', 'hungarian_restaurant');
 const gom = ['--disable-dev-shm-usage', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, args: gom });
 try {
   for (const [tema, device] of [['chiaro', 'Pixel 7'], ['notte', 'iPhone 13']]) {
     const ctx = await b.newContext({ ...devices[device], defaultBrowserType: undefined, locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block' });
+    await ctx.grantPermissions(['geolocation']);
+    await ctx.setGeolocation({ latitude: 47.4945, longitude: 19.0685, accuracy: 18 });
     const chiamate = [];
     const richiesteDettagli = [];
     await ctx.route('**/*', async (r) => {
@@ -65,6 +70,7 @@ try {
       }
       const c = r.request().postDataJSON() ?? {};
       chiamate.push(c);
+      if (c.includedType === 'thai_restaurant' || c.includedTypes?.includes('thai_restaurant')) return f({ places: [thai, thaiLontano, ungherese] });
       if (u.pathname.endsWith(':searchText')) {
         if (/georgian|grúz/.test(c.textQuery ?? '')) return f({ places: [georgiano, forse] });
         return f({ places: /^spar$/i.test(c.textQuery) ? [marca] : [bistrot] });
@@ -208,6 +214,49 @@ try {
     await click(/Mostra .* sulla mappa/);
     await righe.filter({ hasText: 'Bistrot Esempio' }).waitFor();
     assert.equal(chiamate.at(-1).textQuery, 'ristorante senza glutine');
+    await home();
+    await campo.fill('ristorante thailandese');
+    await campo.press('Enter');
+    await click(/Mostra .* sulla mappa/);
+    await righe.filter({ hasText: 'Thai di prova vicino' }).waitFor();
+    assert.equal(await righe.filter({ hasText: 'Ungherese da escludere' }).count(), 0);
+    assert.equal(await righe.filter({ hasText: 'Thai di prova lontano' }).count(), 0);
+    await click('Indietro');
+    await click('Tutta la città');
+    assert.equal(await p.getByRole('button', { name: '30 min', exact: true }).count(), 0);
+    await click('Cerca con questi criteri');
+    await righe.filter({ hasText: 'Thai di prova lontano' }).waitFor();
+    assert.equal(await righe.filter({ hasText: 'Ungherese da escludere' }).count(), 0);
+    assert.ok(chiamate.at(-1).locationRestriction.rectangle);
+    assert.doesNotMatch(await righe.first().textContent(), /\d+ min a piedi/);
+    await click('Indietro');
+    await click('Vicino a me');
+    await p.getByRole('button', { name: /Vicino a me/ }).and(p.locator('[aria-pressed="true"]')).waitFor();
+    await click('60 min');
+    await click('Cerca con questi criteri');
+    await p.waitForFunction(() => !!document.querySelector('.res') && !document.body.textContent.includes('Aggiorno i posti…'));
+    assert.equal(chiamate.at(-1).locationRestriction.circle.center.latitude, 47.4945);
+    assert.equal(chiamate.at(-1).locationRestriction.circle.radius, 6600);
+    await click('Cerca sul web con la guida');
+    await p.getByRole('heading', { name: 'Guida turistica' }).waitFor();
+    await p.getByText('Guida in modalità prova', { exact: false }).waitFor();
+
+    await home();
+    await campo.fill('Perché la Basilica è dedicata a Santo Stefano?');
+    await campo.press('Enter');
+    await p.getByRole('heading', { name: 'Guida turistica' }).waitFor();
+    await p.getByText(/Sacra Destra/).waitFor();
+    await home();
+    const scena = await ctx.newPage();
+    await scena.setContent('<main style="background:#eee;color:#222;padding:24px">Soggetto di prova</main>');
+    const foto = await scena.screenshot({ type: 'png' });
+    await scena.close();
+    await p.locator('input[aria-label="Foto da spiegare"]').setInputFiles({ name: 'prova.png', mimeType: 'image/png', buffer: foto });
+    await p.getByRole('button', { name: 'Analizza la foto' }).waitFor();
+    assert.equal(await p.getByText(/Foto non analizzata in modalità prova/).count(), 0);
+    await p.getByLabel('Domanda o indizio (facoltativo)').fill('Che monumento è?');
+    await click('Analizza la foto');
+    await p.getByRole('heading', { name: 'Foto non analizzata in modalità prova' }).waitFor();
     assert.deepEqual(errori, []);
     console.log(`OK tema ${tema}: categorie, distanze e orari, parole chiave e nome, schede su richiesta e nessun errore JS`);
     await ctx.close();

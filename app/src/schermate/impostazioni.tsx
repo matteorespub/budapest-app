@@ -8,6 +8,7 @@ import { DESTINAZIONI } from '../motore/destinazioni';
 import { useEffect, useState } from 'preact/hooks';
 import { LIVELLI, sceltaPer, nomeBreve, type Livello } from '../motore/modelli';
 import { totaleDelMese, totaleDelGiorno, giornoDi, dollari, EURO_PER_DOLLARO, costoTipicoEuro, circaEuro, type VoceSpesa } from '../motore/spesa';
+import { ANTEPRIMA_CERCA, copiaChiaveClaudePerProva } from '../dati/db';
 import type { Compito } from '../motore/modelli';
 import { simulatoAttivo } from '../ai/simulato';
 import { albaTramonto, oraLocale, BUDAPEST } from '../motore/tramonto';
@@ -45,6 +46,7 @@ function ChiaveClaude(p: { imp: Imp; salva: Salva }) {
   const [bozza, setBozza] = useState('');
   const [inCorso, setInCorso] = useState(false);
   const [rifiuto, setRifiuto] = useState<EsitoChiave | null>(null);
+  const [copiaMsg, setCopiaMsg] = useState('');
   const [dettaglio, setDettaglio] = useState<string | null>(null);
   async function verifica(testo: string) {
     const chiave = pulisciChiave(testo);
@@ -54,9 +56,17 @@ function ChiaveClaude(p: { imp: Imp; salva: Salva }) {
     const q = new Date().toISOString();
     if (esito === 'verificata' || esito === 'senza-rete' || imp.chiave === chiave) {
       // una chiave nuova: si passa a Claude vero (l'interruttore "simulato" torna al suo valore predefinito)
-      salva((i) => ({ ...i, chiave, chiaveEsito: { esito, quando: q }, ...(i.chiave !== chiave ? { claudeSimulato: undefined } : {}) }));
+      salva((i) => ({ ...i, chiave, chiaveEsito: { esito, quando: q }, ...(i.chiave !== chiave ? { claudeSimulato: ANTEPRIMA_CERCA ? true : undefined } : {}) }));
       setBozza('');
     } else setRifiuto(esito);
+  }
+  async function copiaDaApp() {
+    setCopiaMsg('');
+    try {
+      const c = await copiaChiaveClaudePerProva();
+      if (!c?.chiave) { setCopiaMsg('Non trovo una chiave nell’app su questo browser. Puoi inserirla qui sotto.'); return; }
+      salva((i) => ({ ...i, ...c, claudeSimulato: true }));
+    } catch { setCopiaMsg('Non riesco a leggere la chiave salvata su questo browser.'); }
   }
   const e = imp.chiaveEsito ? TESTO_ESITO[imp.chiaveEsito.esito] : null;
   if (imp.chiave) return <div class="blk">
@@ -67,6 +77,11 @@ function ChiaveClaude(p: { imp: Imp; salva: Salva }) {
     <div class="row2"><button class="db ln sm" disabled={inCorso} onClick={() => verifica(imp.chiave!)}>{inCorso ? 'Verifico…' : 'Verifica di nuovo'}</button><button class="db ln sm" onClick={() => salva(({ chiave: _c, chiaveEsito: _e, ...resto }) => resto)}>Togli la chiave</button></div>
   </div>;
   return <div class="blk">
+    {ANTEPRIMA_CERCA && <div>
+      <button type="button" class="db ln sm" onClick={copiaDaApp}>Copia la chiave dall’app installata</button>
+      <p class="dnota">La copia resta in questo browser. La guida rimane simulata finché non confermi l’attivazione qui sotto.</p>
+      {copiaMsg && <p class="dnota" role="status">{copiaMsg}</p>}
+    </div>}
     <label class="lbl" for="chiave">Chiave di Claude</label>
     <input id="chiave" class="fld" style="margin-top:6px" type="password" autoComplete="off" spellcheck={false} placeholder="sk-ant-…" value={bozza}
       onInput={(ev) => setBozza((ev.target as HTMLInputElement).value)} onChange={(ev) => setBozza((ev.target as HTMLInputElement).value)}

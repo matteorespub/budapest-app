@@ -53,7 +53,14 @@ registraSimulazione('cercatore.parere', (r) => {
   return { intro, pareri, nuovi } satisfies Parere;
 });
 
-registraSimulazione('cercatore.foto', () => ({
+registraSimulazione('cercatore.foto', (r) => {
+  const d = r.dati as { domanda?: string } | undefined;
+  if (!/men[ùu]/i.test(d?.domanda ?? '')) return {
+    tipo: 'altro', titolo: 'Foto non analizzata in modalità prova',
+    spiegazione: 'Questa è una simulazione: non ho identificato la foto. Attiva la guida reale per analizzarla e verificare ciò che si vede.',
+    piatti: [], consiglio: null, dubbi: [], fonti: [],
+  };
+  return ({
   tipo: 'menu', titolo: 'Menu del giorno (Napi menü)',
   spiegazione: 'È il menu di una trattoria ungherese: zuppe (levesek), secondi (főételek) e dolci (desszertek). In fondo c\'è scritto "Felszolgálási díj 12%": il servizio del 12% viene aggiunto al conto, quindi la mancia è già compresa.',
   piatti: [
@@ -67,7 +74,7 @@ registraSimulazione('cercatore.foto', () => ({
   consiglio: 'Se è la prima volta: Gulyásleves e Somlói galuska. Attenzione all\'Halászlé se non amate il piccante.',
   dubbi: ['Il prezzo del Túrós csusza è scritto a mano: controllatelo sul menu.'],
   fonti: [],
-}));
+}); });
 
 const RISPOSTE: [RegExp, string, string][] = [
   [/manc/, 'Di solito si lascia il 10-15%. Guardate però il conto: molti ristoranti aggiungono già il servizio ("szervízdíj" o "felszolgálási díj", 10-15%). Se c\'è, non serve altro. Al bar si arrotonda.', 'Mance in Ungheria'],

@@ -54,7 +54,7 @@ export interface Criteri {
   max: number;
   noTur: boolean;
   nascondiChiusi?: boolean;
-  origine?: 'alloggio';
+  origine?: 'alloggio' | 'gps' | 'citta';
   /** dettagli scritti a mano ("cucina georgiana", "lei non mangia piccante") */
   testo: string;
   /** Sorprendimi: cucine e opzioni che non avreste pensato */
@@ -172,7 +172,7 @@ const norma = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g
 
 /** Cucine riconosciute nel testo libero: diventano un criterio vero (filtro), non solo una nota. */
 const CUCINE: [RegExp, string][] = [
-  [/georgian|gruz|khachapuri|hachapuri|khinkali|hacsapuri/, 'georgiana'], [/giappon|sushi|ramen/, 'giapponese'], [/indian/, 'indiana'], [/vietnam|pho\b/, 'vietnamita'],
+  [/georgian|gruz|khachapuri|hachapuri|khinkali|hacsapuri/, 'georgiana'], [/thailand|\bthai\b|pad thai/, 'thailandese'], [/giappon|sushi|ramen/, 'giapponese'], [/indian/, 'indiana'], [/vietnam|pho\b/, 'vietnamita'],
   [/italian|pizza|pasta/, 'italiana'], [/ebraic|kosher|israel/, 'ebraica'], [/mediorient|libanes|falafel|hummus/, 'mediorientale'],
   [/messican|taco/, 'messicana'], [/vegan/, 'vegana'], [/cines/, 'cinese'], [/turc|kebab/, 'turca'], [/greca|gyros/, 'greca'],
 ];
@@ -188,6 +188,7 @@ const parole = (t: string) => norma(t).split(/[^a-z0-9]+/).filter((w) => w.lengt
 
 export interface Risultato extends Posto {
   cucinaDaVerificare?: boolean;
+  senzaPartenza?: boolean;
   min: number; modo: 'piedi' | 'mezzi'; piedi: number;
   /** ora d'arrivo (minuti) */
   arrivo: number;
@@ -220,33 +221,34 @@ export function valuta(posti: Posto[], cat: TipoCerca, c: Criteri, m: Momento, o
   const altre = parole(c.testo.replace(/cucina\s+\w+/i, ''));
   for (const p of posti.filter((x) => x.cat === cat)) {
     const t = tempi(m.qui, p, c.arrivo);
-    const arrivo = m.ora + t.min;
+    const senzaPartenza = c.origine === 'citta';
+    const arrivo = m.ora + (senzaPartenza ? 0 : t.min);
     const ap = apertura(p.orari, m.data, arrivo, 0);
     const chiuso = ap?.aperto === false;
     const chiudePresto = ap?.aperto && ap.chiude !== undefined && ap.chiude - arrivo < PERMANENZA[cat];
-    if (t.min > c.max) { esc.push({ posto: p, motivo: c.arrivo === 'piedi' && t.mezzi < t.piedi ? `${t.piedi} min a piedi (coi mezzi ${t.mezzi})` : `${t.min} min ${t.modo === 'mezzi' ? 'coi mezzi' : 'a piedi'}` }); continue; }
+    if (!senzaPartenza && t.min > c.max) { esc.push({ posto: p, motivo: c.arrivo === 'piedi' && t.mezzi < t.piedi ? `${t.piedi} min a piedi (coi mezzi ${t.mezzi})` : `${t.min} min ${t.modo === 'mezzi' ? 'coi mezzi' : 'a piedi'}` }); continue; }
     if (chiuso && c.nascondiChiusi !== false) {
       esc.push({ posto: p, motivo: ap.apre !== undefined ? `apre alle ${hm(ap.apre)}` : 'chiuso a quell\'ora' });
       continue;
     }
     if (nome && !norma(p.nome).includes(norma(nome))) { esc.push({ posto: p, motivo: 'nome diverso' }); continue; }
     const cucinaConfermata = !!cucina && ((p.cucina ?? []).includes(cucina) || cucinaDa(p.genere + ' ' + p.nome) === cucina);
-    const cucinaDaVerificare = !!cucina && !cucinaConfermata && p.cucinaDaRicerca === cucina && !(p.cucina?.length);
+    const cucinaDaVerificare = !!cucina && !cucinaConfermata && p.cucinaDaRicerca === cucina && !(p.cucina ?? []).some((x) => !['asian', 'asian_fusion', 'fusion', 'western', 'international', 'european'].includes(x));
     if (cucina && !cucinaConfermata && !cucinaDaVerificare) { esc.push({ posto: p, motivo: `cucina ${cucina} non identificata` }); continue; }
     if (!cucina && c.cosa.length && !c.cosa.some((v) => p.tag.includes(v))) { esc.push({ posto: p, motivo: `non è ${etichetta(cat, 'cosa', c.cosa).toLowerCase()}` }); continue; }
     if (c.prezzo.length && p.fascia && !c.prezzo.includes(String(p.fascia))) { esc.push({ posto: p, motivo: 'fuori prezzo' }); continue; }
     let s = (p.voto ?? 4) * 2;
     c.atm.forEach((a) => { if (p.tag.includes(a)) s += 1.5; });
     if (c.noTur && p.turistico) s -= 3;
-    s -= t.min * 0.08;
+    if (!senzaPartenza) s -= t.min * 0.08;
     if (chiuso) s -= 4;
     else if (chiudePresto) s -= 1;
     const testoPosto = norma([p.nome, p.genere, ...(p.cucina ?? []), ...(p.piatti ?? []).map((x) => x[0]), p.nota ?? '', ...(p.pro ?? [])].join(' '));
     altre.forEach((w) => { if (testoPosto.includes(w)) s += 1.5; });
     if (c.sorpresa && !p.tag.includes('ung') && !p.tag.includes('storico')) s += 2;
     let aTavola: number | undefined;
-    if (cat === 'mangiare' && m.slot) { aTavola = m.slot.a - arrivo; if (aTavola < 30) s -= 2; }
-    out.push({ ...p, cucinaDaVerificare, min: t.min, modo: t.modo, piedi: t.piedi, arrivo, chiude: ap?.chiude, apre: ap?.apre, chiusoAllArrivo: chiuso, chiudePresto, orariIgnoti: !ap, aTavola, punti: Math.round(s * 100) / 100, rk: 0 });
+    if (!senzaPartenza && cat === 'mangiare' && m.slot) { aTavola = m.slot.a - arrivo; if (aTavola < 30) s -= 2; }
+    out.push({ ...p, senzaPartenza, cucinaDaVerificare, min: t.min, modo: t.modo, piedi: t.piedi, arrivo, chiude: ap?.chiude, apre: ap?.apre, chiusoAllArrivo: chiuso, chiudePresto, orariIgnoti: !ap, aTavola, punti: Math.round(s * 100) / 100, rk: 0 });
   }
   let lista = out;
   // Sorprendimi: un posto per genere, i più diversi tra loro
@@ -256,7 +258,7 @@ export function valuta(posti: Posto[], cat: TipoCerca, c: Criteri, m: Momento, o
   }
   const rank = [...lista].sort((a, b) => Number(a.cucinaDaVerificare) - Number(b.cucinaDaVerificare) || b.punti - a.punti || a.min - b.min || a.nome.localeCompare(b.nome)).map((x) => x.id);
   lista.forEach((x) => { x.rk = rank.indexOf(x.id) + 1; });
-  return { out: ordina(lista, ord), esc };
+  return { out: ordina(lista, c.origine === 'citta' && ord === 'vicini' ? 'voi' : ord), esc };
 }
 
 export function ordina(lista: Risultato[], ord: Ordine): Risultato[] {
@@ -272,8 +274,8 @@ export function allargamento(posti: Posto[], cat: TipoCerca, c: Criteri, m: Mome
   const prove: [Criteri, string][] = [];
   const g = CAT[cat].gruppi.map((x) => x.id);
   if (g.includes('prezzo') && c.prezzo.length) prove.push([{ ...c, prezzo: [] }, 'qualsiasi prezzo']);
-  if (c.arrivo === 'piedi') prove.push([{ ...c, arrivo: 'mezzi', max: Math.max(c.max, 20) }, 'anche con i mezzi']);
-  else if (c.max < 30) prove.push([{ ...c, max: 30 }, 'fino a 30 minuti']);
+  if (c.origine !== 'citta' && c.arrivo === 'piedi') prove.push([{ ...c, arrivo: 'mezzi', max: Math.max(c.max, 20) }, 'anche con i mezzi']);
+  else if (c.origine !== 'citta' && c.max < 30) prove.push([{ ...c, max: 30 }, 'fino a 30 minuti']);
   if (cat !== 'servizi' && c.cosa.length) prove.push([{ ...c, cosa: [] }, 'qualsiasi genere']);
   let best: { criteri: Criteri; testo: string; n: number } | null = null;
   for (const [cr, testo] of prove) {
@@ -289,7 +291,7 @@ export function migliore(xs: Risultato[], cat: TipoCerca): { id: string; motivo:
   const b = [...xs].sort((a, b2) => a.rk - b2.rk)[0];
   const r: string[] = [];
   if (!b.turistico) r.push('non è un posto per turisti');
-  if (b.min === Math.min(...xs.map((x) => x.min))) r.push('è il più vicino');
+  if (!b.senzaPartenza && b.min === Math.min(...xs.map((x) => x.min))) r.push('è il più vicino');
   if (b.ft !== undefined && b.ft === Math.min(...xs.map((x) => x.ft ?? 1e9))) r.push('spendete meno');
   if (cat === 'mangiare' && b.aTavola !== undefined && b.aTavola >= 45) r.push('ci state comodi prima della tappa dopo');
   return { id: b.id, motivo: (r.slice(0, 3).join(', ') || 'ha le recensioni migliori') + '.' };
@@ -342,7 +344,7 @@ export function affina(testo: string, cat: TipoCerca, c: Criteri): { criteri: Cr
   if (/veg/.test(t) && cat === 'mangiare') return { criteri: { ...c, cosa: ['veg'] }, msg: 'Solo posti con piatti vegetariani.', nota: false };
   if (/subito|veloc|fretta/.test(t)) return { criteri: { ...c, atm: ['veloce'] }, msg: 'Prima i posti dove si fa presto.', nota: false };
   if (/tranquill|calm|rumor/.test(t)) return { criteri: { ...c, atm: ['tranq'] }, msg: 'Prima i posti tranquilli.', nota: false };
-  if (/qualsiasi|tutto|allarga/.test(t)) return { criteri: { ...c, cosa: cat === 'servizi' ? c.cosa : [], prezzo: [], arrivo: 'mezzi', max: 30, testo: '' }, msg: 'Ho allargato fino a 30 minuti, anche coi mezzi.', nota: false };
+  if (/qualsiasi|tutto|allarga/.test(t)) return { criteri: { ...c, arrivo: 'mezzi', max: Math.max(c.max, 30) }, msg: 'Ho allargato la zona raggiungibile, anche coi mezzi. Gli altri filtri restano uguali.', nota: false };
   if (cucinaDa(testo)) return { criteri: { ...c, cosa: [], testo: testo.trim() }, msg: `Cerco ${testo.trim()}.`, nota: false };
   return { criteri: { ...c, testo: [c.testo, testo.trim()].filter(Boolean).join('; ') }, msg: `Ne tengo conto: rileggo i posti cercando «${testo.trim()}».`, nota: true };
 }

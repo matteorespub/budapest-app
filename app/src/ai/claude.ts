@@ -29,6 +29,7 @@ export interface RichiestaJSON {
   flusso?: boolean;
   /** abilita la ricerca web di Claude (strumento lato server), con un numero massimo di ricerche */
   ricercaWeb?: { maxUsi: number };
+  verificaFonti?: boolean;
   /** quale risposta registrata usare con Claude simulato, e i dati che le servono (es. il parco). Senza: si usa il compito. */
   simulazione?: { chiave: string; dati?: unknown };
   /** conversazione precedente (al massimo poche coppie, già filtrate): va prima del messaggio nuovo */
@@ -99,5 +100,34 @@ export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
   // con la ricerca web la risposta contiene anche i risultati: il JSON è il testo dopo l'ultimo blocco di ricerca
   const ultimoStrumento = contenutoFinale.findLastIndex((b) => b.type !== 'text');
   const testo = contenutoFinale.slice(ultimoStrumento + 1).filter((b): b is Anthropic.TextBlock => b.type === 'text').map((b) => b.text).join('');
-  try { return JSON.parse(testo) as T; } catch { throw new ErroreAI('risposta', 'Risposta non leggibile. Riprovate.'); }
+  try {
+    const json = JSON.parse(testo);
+    if (o.verificaFonti && Array.isArray(json?.fonti)) {
+      const consultate = new Map<string, { titolo: string; url: string }>();
+      for (const b of contenutoFinale) {
+        if (b.type !== 'web_search_tool_result' || !Array.isArray(b.content)) continue;
+        for (const f of b.content) {
+          const url = urlFonte(f.url);
+          if (url) consultate.set(url, { titolo: f.title, url });
+        }
+      }
+      const viste = new Set<string>();
+      json.fonti = (json.fonti as { url?: string }[]).flatMap((f) => {
+        const url = urlFonte(f?.url);
+        if (!url || viste.has(url) || !consultate.has(url)) return [];
+        viste.add(url);
+        return [{ ...consultate.get(url), data: new Date().toISOString().slice(0, 10) }];
+      }).slice(0, 5);
+    }
+    return json as T;
+  } catch { throw new ErroreAI('risposta', 'Risposta non leggibile. Riprovate.'); }
+}
+
+function urlFonte(raw?: string): string | undefined {
+  try {
+    const u = new URL(raw ?? '');
+    if (u.protocol !== 'https:' || u.username || u.password) return undefined;
+    u.hash = '';
+    return u.href;
+  } catch { return undefined; }
 }
