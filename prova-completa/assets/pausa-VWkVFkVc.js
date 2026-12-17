@@ -1,0 +1,1 @@
+import{on as e}from"./index-B_8nB1ue.js";e(`guida.pausa`,()=>({posti:[],zona:[],fonti:[]}));
