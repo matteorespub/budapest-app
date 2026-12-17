@@ -1,24 +1,13 @@
 # Viaggio
 
-App personale con AI per seguire un viaggio dal telefono. Primo caso: Budapest, dicembre 2026.
+**[Apri Viaggio, versione ufficiale](https://matteorespub.github.io/budapest-app/prova-completa/)**
 
-## Cosa fa
+App personale da telefono: **Adesso** per seguire la giornata, **Prepara** per modificare l’itinerario, **Cerca** per luoghi, menu e guida turistica, **Strumenti** per documenti, valuta, sicurezza e altri servizi.
 
-- **Viaggio:** scheda del viaggio (date, alloggio, preferenze), idee, itinerario, criteri di ricerca salvati, impostazioni, backup.
-- **Chiedi:** conversazioni con Claude di tre tipi (Esplora, Itinerario, Durante). Ognuna conosce già scheda, idee, itinerario, criteri, ora e posizione GPS: non serve rispiegare. Claude cerca sul web e mostra le alternative come schede con link a Google Maps, contatti e messaggio in inglese pronto.
-- **Oggi:** la prossima cosa in programma, ricerche rapide "qui vicino" e il pulsante "Cambio di programma".
-- **Mappa:** alloggio, tappe del giorno, idee e ultime opzioni proposte.
+## Quale versione usare
 
-## Dati e chiave
+La versione ufficiale usa lo stesso indirizzo e gli stessi dati locali della precedente anteprima completa. Se la usavi già, non creare o copiare un secondo viaggio. Per installarla, apri il collegamento in Chrome e usa **Impostazioni → Questa versione** o il menu di Chrome.
 
-- Tutti i dati restano nel browser del telefono. Nel repository c'è solo il codice.
-- La chiave API Anthropic si inserisce nell'app (Viaggio → Impostazioni) e resta solo sul telefono.
+La prova della sola sezione Cerca rimanda alla versione ufficiale. L’app precedente già installata e le fonti storiche non sono state eliminate: servono come recupero se su un telefono ci sono viaggi o allegati non trasferiti. La copia dall’app precedente è facoltativa, locale e non sovrascrive un viaggio esistente; non trasferisce allegati, chiavi o collegamenti tra telefoni.
 
-## Sviluppo
-
-```
-npm install
-npm run build   # crea dist/app.js e dist/app.css
-```
-
-La cartella `dist/` è inclusa nel repository perché GitHub Pages pubblica i file così come sono.
+Per la versione pubblicata si usa la cartella `prova-completa/` sul ramo `main`. Gli altri rami e le versioni storiche non sono nuovi indirizzi da installare.

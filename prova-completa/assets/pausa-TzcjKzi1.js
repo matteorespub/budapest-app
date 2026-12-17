@@ -1,0 +1,1 @@
+import{Bt as e}from"./index-BgHbTvpj.js";e(`guida.pausa`,()=>({posti:[],zona:[],fonti:[]}));
