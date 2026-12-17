@@ -1,0 +1,1 @@
+import{Bt as e}from"./index-BKpIGzu-.js";e(`cercatore.menu`,()=>({locali:[],fonti:[]}));
