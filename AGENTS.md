@@ -17,7 +17,7 @@ Decide cosa costruire ed è il primo utente. Non programma. Quindi: italiano sem
 - `app/`: l'app nuova (TypeScript, Preact, Vite, IndexedDB, MapLibre, PWA). Lavora qui.
 - `worker/`: il servizio Cloudflare (sincronizzazione cifrata, Sentinella, notifiche). Si pubblica da GitHub Actions quando cambia su `main`.
 - `percorsi/`, `stile/`: prototipi approvati, pubblicati su GitHub Pages. Sono la regola dell'aspetto e dei flussi.
-- `anteprima/` (solo su `main`): la build dell'app che Matteo prova sul telefono.
+- `prova-completa/` (solo su `main`): la build della versione ufficiale che Matteo usa sul telefono (compilata con `npm run build -- --mode completa-ufficiale`). Le vecchie `anteprima/` e `prova-cerca/` sono state ritirate il 21 dicembre 2026.
 - Radice (`src/`, `dist/`, `index.html`): la v1 vecchia. Non toccarla.
 
 ## Comandi (in `app/`)
@@ -27,7 +27,7 @@ Decide cosa costruire ed è il primo utente. Non programma. Quindi: italiano sem
 ## Regole
 
 1. Un compito, un ramo, partendo da `completa`. Commit in italiano che dicono cosa cambia e perché. Pull request verso `completa`.
-2. Mai unire codice in `main` senza il sì di Matteo. Su `main` va solo l'anteprima compilata (cartella `anteprima/`), dopo averla provata.
+2. Mai unire codice in `main` senza il sì di Matteo. Su `main` va solo la versione compilata (cartella `prova-completa/`), dopo averla provata, e solo da un commit già salvato su GitHub: prima si fa push del sorgente, poi si pubblica la build. Il 16-17 dicembre il sorgente era rimasto nella cartella di un agente ed è andato quasi perso.
 3. Ogni schermata parte dal codice del suo prototipo e si confronta affiancata. Le differenze si decidono con Matteo.
 4. Il codice calcola (orari, distanze, valuta, costi), l'AI ragiona. Il piano non cambia mai da solo: prima si mostra cosa cambia.
 5. Mai chiavi, token o dati reali nel repository. Solo dati inventati. Codici di prenotazione, documenti, nomi completi e indirizzo esatto non vanno mai all'AI.
