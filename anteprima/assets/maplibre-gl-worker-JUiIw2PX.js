@@ -1,1 +1,0 @@
-var e=new URL(`maplibre-gl-worker-Cz3vIE41.mjs`,import.meta.url).href;export{e as default};

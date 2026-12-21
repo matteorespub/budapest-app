@@ -1,15 +1,10 @@
-// Service worker minimo: l'app si apre anche con rete debole.
-// Strategia: prima la rete, se fallisce la copia salvata. Le chiamate a Claude e le mappe non passano dalla cache.
-const CACHE = "viaggio-v1";
-const FILES = ["./", "index.html", "dist/app.js", "dist/app.css", "manifest.webmanifest", "icon.svg", "icon-192.png"];
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
-self.addEventListener("activate", (e) => { e.waitUntil(self.clients.claim()); });
-self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin) return;
-  e.respondWith(
-    fetch(e.request)
-      .then((r) => { const copia = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copia)); return r; })
-      .catch(() => caches.match(e.request))
-  );
+// Questa versione dell'app è stata ritirata (21 dicembre 2026): il service worker si toglie da solo.
+// Cancella solo le proprie copie salvate (nome === 'viaggio-v1'), non quelle della versione ufficiale né i dati del viaggio.
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const nome of await caches.keys()) if (nome === 'viaggio-v1') await caches.delete(nome);
+    await self.registration.unregister();
+    for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url);
+  })());
 });

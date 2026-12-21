@@ -8,6 +8,6 @@ App personale da telefono: **Adesso** per seguire la giornata, **Prepara** per m
 
 La versione ufficiale usa lo stesso indirizzo e gli stessi dati locali della precedente anteprima completa. Se la usavi già, non creare o copiare un secondo viaggio. Per installarla, apri il collegamento in Chrome e usa **Impostazioni → Questa versione** o il menu di Chrome.
 
-La prova della sola sezione Cerca rimanda alla versione ufficiale. L’app precedente già installata e le fonti storiche non sono state eliminate: servono come recupero se su un telefono ci sono viaggi o allegati non trasferiti. La copia dall’app precedente è facoltativa, locale e non sovrascrive un viaggio esistente; non trasferisce allegati, chiavi o collegamenti tra telefoni.
+Il 21 dicembre 2026 le versioni precedenti (prima versione alla radice, `anteprima/`, `prova-cerca/`, `prototipo/`) sono state ritirate: ai loro indirizzi resta solo un rimando alla versione ufficiale, e le loro copie salvate sul telefono si cancellano da sole. I dati dei viaggi nel browser non vengono toccati. Restano i prototipi approvati in `percorsi/` e `stile/`, che sono il modello del design. Il codice sorgente della versione ufficiale sta nel ramo `completa`, cartella `app/`.
 
 Per la versione pubblicata si usa la cartella `prova-completa/` sul ramo `main`. Gli altri rami e le versioni storiche non sono nuovi indirizzi da installare.

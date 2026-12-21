@@ -1,1 +1,0 @@
-var e=`https://moovitapp.com/index/en/public_transit-Budapest-602`;function t(e,t,n){if(!(e!==`budapest`||!Number.isFinite(t.lat)||Math.abs(t.lat)>90||!Number.isFinite(t.lng)||Math.abs(t.lng)>180))return`moovit://directions?`+new URLSearchParams({dest_lat:String(t.lat),dest_lon:String(t.lng),dest_name:n,auto_run:`true`,partner_id:`Viaggio`})}export{t as n,e as t};
