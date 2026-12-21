@@ -42,18 +42,18 @@ export function Firma(p: { ruolo: Ruolo; testo?: string }) {
 }
 
 /** Barra dell'assistente: campo da 48 px con l'icona del ruolo e l'invio; sopra, suggerimenti sottili facoltativi. */
-export function BarraAssistente(p: { ruolo: Ruolo; segnaposto: string; etichetta?: string; onInvia: (testo: string) => void; suggerimenti?: string[]; extra?: ComponentChildren; autofocus?: boolean }) {
+export function BarraAssistente(p: { ruolo: Ruolo; segnaposto: string; etichetta?: string; onInvia: (testo: string) => void; suggerimenti?: string[]; extra?: ComponentChildren; autofocus?: boolean; occupato?: boolean }) {
   const [t, setT] = useState('');
   const I = Icone[p.ruolo];
   const rif = useRef<HTMLInputElement>(null);
   useEffect(() => { if (p.autofocus) rif.current?.focus(); }, []);
-  const invia = (x: string) => { const q = x.trim(); if (!q) return; setT(''); p.onInvia(q); };
+  const invia = (x: string) => { const q = x.trim(); if (!q || p.occupato) return; setT(''); p.onInvia(q); };
   return <div>
     <form class={`u-ass ${p.ruolo}`} onSubmit={(e) => { e.preventDefault(); invia(t); }}>
       <span class="u-ruolo" aria-hidden="true"><I /></span>
       <input ref={rif} value={t} aria-label={p.etichetta ?? p.segnaposto} placeholder={p.segnaposto} autocomplete="off" enterkeyhint="send" onInput={(e) => setT((e.target as HTMLInputElement).value)} />
       {p.extra}
-      <button type="submit" aria-label="Invia" disabled={!t.trim()}><Icone.invia /></button>
+      <button type="submit" aria-label="Invia" disabled={p.occupato || !t.trim()}><Icone.invia /></button>
     </form>
     {p.suggerimenti && p.suggerimenti.length > 0 && <div class="u-suggerimenti">{p.suggerimenti.map((s) => <button type="button" onClick={() => invia(s)}>{s}</button>)}</div>}
   </div>;

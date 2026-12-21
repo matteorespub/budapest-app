@@ -179,4 +179,12 @@ export function SoluzioniMezzi(p: { chiave?: string; da: Punto; a: Punto; daNome
         </div>}
       </div>}
       <div class="mz-az">
-        {
+        {p.chiave && <><button class="u-tasto sec" onClick={() => sposta(-30)}>30 min prima</button><button class="u-tasto sec" onClick={() => sposta(30)}>30 min dopo</button></>}
+        <a class="u-tasto ter" href={linkMaps(p.da, p.a)} target="_blank" rel="noopener">Apri in Google Maps</a>
+        {moovit && <a class="u-tasto pri" href={moovit}>Indicazioni con Moovit</a>}
+        {moovit && <a class="u-tasto ter" href={MOOVIT_BUDAPEST} target="_blank" rel="noopener">Moovit sul web</a>}
+      </div>
+      {p.chiave && <p class="u-did">Orari letti da Google dagli orari ufficiali pubblicati. Ritardi, scioperi e lavori non sempre ci sono: prima di salire controllate il tabellone alla fermata{p.citta?.id === 'budapest' ? " o l'app BudapestGO" : ''}.</p>}
+    </div>
+  );
+}

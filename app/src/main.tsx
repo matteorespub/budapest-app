@@ -17,7 +17,7 @@ import type { Installa } from './schermate/impostazioni';
 const CercaSchermata = pigro(() => import('./schermate/cerca').then((m) => m.CercaSchermata));
 const Strumenti = pigro(() => import('./schermate/strumenti').then((m) => m.Strumenti));
 const SchermataImpostazioni = pigro(() => import('./schermate/impostazioni').then((m) => m.Impostazioni));
-import { ANTEPRIMA_CERCA, ANTEPRIMA_COMPLETA, leggiImpostazioni, salvaImpostazioni, leggiViaggio, leggiPrenotazioni, leggiTratte, type Impostazioni, type Viaggio } from './dati/db';
+import { ANTEPRIMA_CERCA, ANTEPRIMA_COMPLETA, UFFICIALE, leggiImpostazioni, salvaImpostazioni, leggiViaggio, leggiPrenotazioni, leggiTratte, type Impostazioni, type Viaggio } from './dati/db';
 import type { Prenotazione } from './motore/prenotazioni';
 import type { Tratta } from './motore/logistica';
 
@@ -78,7 +78,7 @@ function App() {
     addEventListener('viaggio-aggiornato', aggiornato);
     const errJs = (e: ErrorEvent) => registraEvento('errore', `js: ${(e.message || '').slice(0, 60)}`);
     addEventListener('error', errJs);
-    return () => { removeEventListener('unhandledrejection', errore); document.removeEventListener('db-bloccato', bloccato); };
+    return () => { removeEventListener('unhandledrejection', errore); removeEventListener('viaggio-aggiornato', aggiornato); removeEventListener('error', errJs); document.removeEventListener('db-bloccato', bloccato); };
   }, []);
   useEffect(() => { if (rotta !== 'impostazioni') setDaDove(rotta); }, [rotta]);
   const [hashCompleto, setHashCompleto] = useState(location.hash);
@@ -137,7 +137,7 @@ function App() {
           <a class="tondo" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
         )}
       </header>}
-      {(ANTEPRIMA_CERCA || ANTEPRIMA_COMPLETA) && <div class="u-did" style="padding:8px 16px;text-align:center;border-bottom:1px solid var(--line)">
+      {(ANTEPRIMA_CERCA || (ANTEPRIMA_COMPLETA && !UFFICIALE)) && <div class="u-did" style="padding:8px 16px;text-align:center;border-bottom:1px solid var(--line)">
         {ANTEPRIMA_COMPLETA ? "Anteprima completa" : "Anteprima Cerca"} · modifiche separate dall’app installata · <a href="#/impostazioni">Impostazioni</a>
       </div>}
       <main class={rotta === 'impostazioni' || rotta === 'crea' || sottopagina ? 'senza-schede' : cartolina ? 'con-cartolina' : undefined}>

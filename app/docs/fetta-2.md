@@ -31,3 +31,14 @@ L’anteprima integra Adesso, Prepara, Cerca, Strumenti. Usa un archivio separat
 - Nelle schede di Cerca e dei mezzi, Moovit riceve solo la destinazione. Il planner web di Budapest è il ripiego perché il link web documentato con parametri li perde nel redirect. I tempi nelle schede Cerca restano indicativi; le ricerche immediate di corse non riusano la cache degli orari programmati.
 - Build: `npm run build -- --mode completa-prova --outDir /tmp/budapest-completa --emptyOutDir`. La versione originale e quella solo Cerca rimangono invariate.
 - In Proponi, il Consulente valuta base e varianti con visite per quartiere, sostituzioni brevi o al coperto e motivi per giorno. La schermata offre tre tagli. Fino a sei alternative nuove, se motivate e documentate, entrano nel parco senza dover inserirle nel piano.
+
+## Rivedere una giornata
+- Rivedi parte da oggi, se presente nel piano. Da Adesso il collegamento apre lo stesso giorno.
+- Le alternative sono visibili sopra la mappa, anche a elenco vuoto. Una tappa non prenotata può essere sostituita usando i luoghi fuori dal piano, ordinati per compatibilità e vicinanza. L’anteprima mostra il risultato prima di salvare.
+- La richiesta al Consulente contiene gli orari, i vincoli e le tappe del viaggio intero, con il giorno aperto come riferimento. Le operazioni sono validate, le prenotazioni protette e i giorni coinvolti mostrati prima del salvataggio. Una bozza aperta prima di un altro salvataggio non lo sovrascrive.
+- Su una giornata si caricano solo i suoi tragitti; quelli già letti compaiono anche se uno dopo fallisce. La richiesta rapida all’IA non cerca sul web, non riprova in automatico ed è interrompibile.
+
+## Cambio sul posto e passaggio tra sezioni
+- In Rivedi, il pulsante Cambio di programma registra attività effettiva, eventuale tappa non svolta e pranzo già fatto. La nuova partenza ricalcola oggi; gli impegni fissi non si possono togliere da questo flusso. Il piano, lo storico e le idee restano locali.
+- Il GPS è un gesto distinto. La coordinata esatta vive solo nella memoria della scheda, per non più di dieci minuti. Serve a stimare le distanze e a ordinare alternative; gli assistenti ricevono il contesto del cambio e stime, non la coordinata. Se in Cerca si riusa questo punto, la richiesta a Google Places usa un’area approssimata; Google Routes non usa la partenza GPS.
+- Prepara e Adesso aprono in Cerca la scheda della stessa tappa già salvata. I link passano a Moovit e Google Maps solo la destinazione. Da Cerca, la nuova tappa entra nello stesso piano solo dopo conferma; luogo, piano e storico sono salvati insieme.

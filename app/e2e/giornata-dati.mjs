@@ -1,10 +1,10 @@
 // Dati per la giornata (fetta 3): il viaggio della fetta 1 (treno per Bari, volo Ryanair con due passeggeri, alloggio)
 // più un parco e un piano confermato come dopo Prepara. Tutto inventato.
 // USO: node e2e/confronto.mjs giornata "#/adesso/2026-12-16/0930" --prepara e2e/giornata-dati.mjs --proto-js "S.t=570;render()"
-export default async ({ page: p }) => {
-  await p.evaluate(async () => {
+export default async ({ page: p, dbNome = 'viaggio' }) => {
+  await p.evaluate(async (dbNome) => {
     localStorage.setItem('simulato-attesa', '60');
-    const db = await new Promise((ok, ko) => { const r = indexedDB.open('viaggio', 3); r.onsuccess = () => ok(r.result); r.onerror = ko; });
+    const db = await new Promise((ok, ko) => { const r = indexedDB.open(dbNome); r.onsuccess = () => ok(r.result); r.onerror = ko; });
     const put = (s, v, k) => new Promise((ok, ko) => { const tx = db.transaction(s, 'readwrite'); k ? tx.objectStore(s).put(v, k) : tx.objectStore(s).put(v); tx.oncomplete = ok; tx.onerror = ko; });
     await put('impostazioni', { tema: 'chiaro', livello: 'bilanciato', tettoMeseDollari: 20, tettoGiornoEuro: 1, cambio: { ftPerEuro: 390, data: '2026-12-14', fonte: 'valore di esempio' } }, 'principali');
     await put('viaggio', { id: 'v1', destinazione: 'budapest', dal: '2026-12-15', al: '2026-12-20', persone: 2, chi: 'due', alloggio: { nome: 'Dob Apartman', indirizzo: 'Dob utca 61, Budapest', lat: 47.5003, lng: 19.0689, zona: 'Quartiere VII, Erzsébetváros', posizione: 'via', confermata: true }, trasferimento: { andata: 'bus100e', ritorno: 'taxi' }, stato: 'pronto', creato: '2026-12-14' }, 'corrente');
@@ -46,6 +46,6 @@ export default async ({ page: p }) => {
       { data: '2026-12-20', titolo: 'Ritorno', voci: [] },
     ] }, 'corrente');
     db.close();
-  });
+  }, dbNome);
   await p.reload({ waitUntil: 'networkidle' });
 };

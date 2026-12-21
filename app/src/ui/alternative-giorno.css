@@ -1,0 +1,24 @@
+.alt-dialogo h3 { margin-bottom: .45rem; }
+.alt-inizio,.alt-consulente { padding: .8rem 1rem; border-radius: 14px; background: var(--sur2, var(--line)); border: 1px solid var(--br, #7776); line-height: 1.5; }
+.alt-tipi { border: 0; display: flex; flex-wrap: wrap; gap: .45rem; padding: 0; margin: .8rem 0 .45rem; }
+.alt-tipi legend { font-weight: 650; margin-bottom: .4rem; }
+.alt-tipi legend small { display: block; opacity: .8; font-weight: normal; }
+.alt-tipi label { display: flex; gap: .4rem; align-items: center; padding: .55rem .65rem; border: 1px solid var(--br,#7779); border-radius: 12px; cursor: pointer; min-height: 42px; }
+.alt-tipi label.attiva { border: 2px solid currentColor; padding: calc(.55rem - 1px) calc(.65rem - 1px); font-weight: 700; }
+.alt-tipi input,.alt-spunta input { accent-color: var(--as, #9352cd); }
+.alt-selezione { font-size: .9rem; margin: .45rem 0 .7rem; }
+.alt-regola { padding: .6rem 0; }
+.alt-regola summary { cursor: pointer; }
+.alt-regola .pnota { display: block; margin-top: .55rem; }
+.alt-storia:empty { display: none; }
+.alt-utente { margin-left: 12%; padding: .6rem .8rem; border-inline-start: 2px solid currentColor; }
+.alt-composer { margin: .75rem 0; }
+.alt-composer label { display:block; font-size: .9rem; font-weight: 650; margin-bottom:.35rem; }
+.alt-composer textarea { width:100%; min-height: 4rem; margin-bottom: .45rem; }
+.alt-schede h4 { margin: .55rem 0 .25rem; }
+.alt-carta { padding: .9rem 0; border-top: 1px solid var(--br,#7776); }
+.alt-carta .row, .alt-schede .row { flex-wrap: wrap; gap: .4rem; }
+.alt-carta p { margin: .3rem 0 .55rem; line-height: 1.45; }
+.alt-genere { font-size: .82rem; font-weight: 650; }
+.alt-spunta { display: block; padding: .65rem .2rem .15rem; }
+.alt-extra,.alt-menu { padding: .55rem; border-inline-start: 2px solid var(--br,#777); margin: .65rem 0; }

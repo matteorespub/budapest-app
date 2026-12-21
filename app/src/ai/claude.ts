@@ -28,8 +28,11 @@ export interface RichiestaJSON {
   /** risposte lunghe (il Consulente): si riceve a flusso, così la richiesta non scade */
   flusso?: boolean;
   /** abilita la ricerca web di Claude (strumento lato server), con un numero massimo di ricerche */
-  ricercaWeb?: { maxUsi: number };
+  ricercaWeb?: { maxUsi: number; diretta?: boolean };
   verificaFonti?: boolean;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  sforzoRapido?: boolean;
   verificaFontiNuoviLuoghi?: boolean;
   verificaFontiRisultati?: boolean;
   /** quale risposta registrata usare con Claude simulato, e i dati che le servono (es. il parco). Senza: si usa il compito. */
@@ -63,7 +66,7 @@ export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
   const c = await client(o.chiave);
   // le istruzioni fisse in un blocco con cache: dalla seconda richiesta costano un decimo
   const system: Anthropic.TextBlockParam[] = [{ type: 'text', text: o.sistema, cache_control: { type: 'ephemeral' } }];
-  const tools: Anthropic.ToolUnion[] | undefined = o.ricercaWeb ? [{ type: 'web_search_20260318', name: 'web_search', max_uses: o.ricercaWeb.maxUsi }] : undefined;
+  const tools: Anthropic.ToolUnion[] | undefined = o.ricercaWeb ? [{ type: o.ricercaWeb.diretta ? 'web_search_20250305' : 'web_search_20260318', name: 'web_search', max_uses: o.ricercaWeb.maxUsi, ...(o.ricercaWeb.diretta ? { allowed_callers: ['direct'] as ['direct'] } : {}) }] : undefined;
   const messages: Anthropic.MessageParam[] = [...(o.storico ?? []), { role: 'user', content: o.contenuto }];
   const contenutoFinale: Anthropic.ContentBlock[] = [];
   const somma = { input: 0, output: 0, cacheLettura: 0, cacheScrittura: 0, ricercheWeb: 0 };
@@ -73,9 +76,9 @@ export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
     for (;;) {
       const corpo: Anthropic.MessageCreateParamsNonStreaming = {
         model: modello, max_tokens: o.maxToken ?? 8000, system, messages, ...(tools ? { tools } : {}),
-        output_config: { effort: sforzo, format: { type: 'json_schema' as const, schema: o.schema } },
+        output_config: { effort: o.sforzoRapido ? 'low' : sforzo, format: { type: 'json_schema' as const, schema: o.schema } },
       };
-      r = o.flusso ? await c.messages.stream(corpo, { timeout: 600_000 }).finalMessage() : await c.messages.create(corpo);
+      r = o.flusso ? await c.messages.stream(corpo, { timeout: 600_000 }).finalMessage() : await c.messages.create(corpo, { signal: o.signal, ...(o.timeoutMs ? { timeout: o.timeoutMs, maxRetries: 0 } : {}) });
       const u = r.usage;
       somma.input += u.input_tokens; somma.output += u.output_tokens;
       somma.cacheLettura += u.cache_read_input_tokens ?? 0; somma.cacheScrittura += u.cache_creation_input_tokens ?? 0;
@@ -87,6 +90,8 @@ export async function chiediJSON<T>(o: RichiestaJSON): Promise<T> {
       riprese++;
     }
   } catch (e) {
+    if (o.signal?.aborted || (o.ricercaWeb?.diretta && e instanceof sdk.APIConnectionTimeoutError)) throw new ErroreAI('rete', 'La verifica sul web si è interrotta. Potete riprovare o aprire le schede dei locali.');
+    if (e instanceof sdk.APIConnectionTimeoutError) throw new ErroreAI('rete', 'Claude non ha risposto in tempo. Potete cambiare la tappa dal piano senza aspettare l’IA.');
     if (e instanceof sdk.AuthenticationError || e instanceof sdk.PermissionDeniedError) throw new ErroreAI('chiave', 'Claude non accetta la chiave.');
     if (e instanceof sdk.APIConnectionError) throw new ErroreAI('rete', 'Claude non è raggiungibile.');
     if (e instanceof sdk.RateLimitError) throw new ErroreAI('altro', 'Troppe richieste a Claude in poco tempo. Riprovate tra un minuto.');

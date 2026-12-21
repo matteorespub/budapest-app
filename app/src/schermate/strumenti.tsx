@@ -16,7 +16,7 @@ import { conAnticipo } from '../motore/giornata';
 import { inOrdine, type Prenotazione } from '../motore/prenotazioni';
 import { euro, fiorini, inEuro, inFiorini, leggiNumero } from '../motore/valuta';
 import { indirizzoUngherese, cambioDaFrankfurter, verificaPiano } from '../motore/strumenti';
-import { leggiImmagini, aggiungiImmagini } from '../dati/db';
+import { ANTEPRIMA_COMPLETA, leggiImmagini, aggiungiImmagini } from '../dati/db';
 import { NoteViaggio } from './insieme';
 import type { Dati, Salva } from '../main';
 import type { Impostazioni } from '../dati/db';
@@ -55,7 +55,7 @@ export function Strumenti(p: { dati: Dati; imp: Impostazioni; salva: Salva; perc
     verifica: () => <Verifica ctx={ctx} />,
     note: () => <NoteViaggio />,
   };
-  return <div class="gd st"><Top titolo={s.nome} sub={SCOPO[s.id](ctx)} indietro="#/strumenti" /><div class="pg">{corpo[s.id]()}<div style="height:24px" /></div></div>;
+  return <div class="gd st"><Top titolo={s.nome} sub={s.id === 'note' && ANTEPRIMA_COMPLETA ? 'Appunti salvati su questo telefono' : SCOPO[s.id](ctx)} indietro="#/strumenti" /><div class="pg">{corpo[s.id]()}<div style="height:24px" /></div></div>;
 }
 
 /** La riga sotto il titolo di ogni strumento: a cosa serve (e se funziona senza rete). */
@@ -90,15 +90,17 @@ function Indice(p: { ctx: CtxPrepara; imp: Impostazioni }) {
     mappa: tappe ? `${tappe} ${tappe === 1 ? 'tappa' : 'tappe'} · ${dataLunga(data).replace(/ \w+$/, '')}` : 'il giorno sulla mappa',
     meteo: ctx.meteo ? `${ctx.meteo.giorni.length} giorni, ora per ora` : 'previsioni non ancora disponibili',
     verifica: !ver ? 'nessun piano ancora' : gravi ? `${gravi} ${gravi === 1 ? 'cosa' : 'cose'} da sistemare` : 'tutto in regola',
-    note: 'appunti per tutti e due',
+    note: ANTEPRIMA_COMPLETA ? 'appunti su questo telefono' : 'appunti per tutti e due',
   };
   return <div class="gd st">
     <Top titolo="Strumenti" sub="Quello che serve sul posto, anche senza rete" />
     <div class="pg">
+      {(['Durante il viaggio', 'Per controllare il piano'] as const).map((sezione, i) => <section key={sezione}>
+      <h2 class="u-sezione">{sezione}</h2>
       <div class="u-lista">
-        {STRUMENTI.map((s) => <RigaLuogo piccola href={`#/strumenti/${s.id}`} icona={s.I} nome={s.nome}
+        {STRUMENTI.filter((s) => (['mappa', 'meteo', 'verifica'].includes(s.id) ? 1 : 0) === i).map((s) => <RigaLuogo piccola href={`#/strumenti/${s.id}`} icona={s.I} nome={s.nome}
           meta={<span class="num" style={s.id === 'verifica' && gravi ? 'color:var(--warn)' : undefined}>{sotto[s.id]}</span>} destra={<Icone.avanti />} />)}
-      </div>
+      </div></section>)}
       <div style="height:24px" />
     </div>
   </div>;

@@ -11,7 +11,7 @@ export default defineConfig(({ mode }) => ({
   build: { chunkSizeWarningLimit: 1200 },
   plugins: [
     preact(),
-    ...(mode === 'completa-prova' ? [{
+    ...(['completa-prova', 'completa-ufficiale'].includes(mode) ? [{
       name: 'anteprima-completa-identificabile',
       transform: (code: string, id: string) => {
         if (!id.replaceAll('\\', '/').endsWith('/ai/simulazioni/prenotazioni.ts')) return;
@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
           return { prenotazioni: daTesto(r.testo.replace(/^[\\s\\S]*?<conferma>/, ''), v?.dal.slice(0, 4) ?? '2026', v?.dal, v?.al) };
         });`);
       },
-      transformIndexHtml: (html: string) => html.replace('<title>Viaggio</title>', '<meta name="robots" content="noindex,nofollow"><title>Viaggio · prova completa</title>'),
+      transformIndexHtml: (html: string) => html.replace('<title>Viaggio</title>', '<meta name="robots" content="noindex,nofollow"><title>' + (mode === 'completa-ufficiale' ? 'Viaggio' : 'Viaggio · prova completa') + '</title>'),
     }] : []),
     ...(mode === 'cerca-prova' ? [{
       name: 'anteprima-cerca-senza-worker',
@@ -68,7 +68,7 @@ export default defineConfig(({ mode }) => ({
         skipWaiting: true,
         clientsClaim: true,
         // notifiche della Sentinella (fetta 6): gestori "push" e "notificationclick" in public/sw-avvisi.js
-        importScripts: mode === 'completa-prova' ? [] : ['sw-avvisi.js'],
+        importScripts: ['completa-prova', 'completa-ufficiale'].includes(mode) ? [] : ['sw-avvisi.js'],
       },
     })]),
   ],

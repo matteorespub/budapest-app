@@ -26,7 +26,7 @@ function conta(): void {
   localStorage.setItem('google-chiamate', JSON.stringify({ giorno: oggi, n: n + 1 }));
 }
 
-export async function chiama<T>(url: string, chiave: string, campi: string, corpo?: unknown): Promise<T> {
+export async function chiama<T>(url: string, chiave: string, campi: string, corpo?: unknown, signal?: AbortSignal): Promise<T> {
   if (!navigator.onLine) throw new ErroreGoogle('rete', 'Nessuna rete.');
   conta();
   let r: Response;
@@ -34,7 +34,7 @@ export async function chiama<T>(url: string, chiave: string, campi: string, corp
     r = await fetch(url, {
       method: corpo ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': chiave, ...(campi ? { 'X-Goog-FieldMask': campi } : {}) },
-      body: corpo ? JSON.stringify(corpo) : undefined,
+      body: corpo ? JSON.stringify(corpo) : undefined, signal,
     });
   } catch { throw new ErroreGoogle('rete', 'Google non è raggiungibile.'); }
   if (r.ok) return (await r.json()) as T;

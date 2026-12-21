@@ -1,3 +1,4 @@
+import { UFFICIALE } from '../dati/db';
 // Primo avvio (benvenuto, unisciti) e Home PRIMA della partenza: cartolina, conto alla rovescia, il primo passo,
 // al massimo due avvisi, accesso al viaggio completo. Nasce dal prototipo "nuovo" (benvenuto e cartolina finale)
 // e da "giornata" (stato grande, "Da sapere"). Niente doppioni con Prepara: le idee e il piano stanno là.
@@ -19,7 +20,7 @@ export function Benvenuto(p: { provaCompleta?: boolean }) {
       <div class="ben">
         <img src={`${BASE}foto/benvenuto.jpg`} alt="" />
         <div class="sh" />
-        <div class="brand">{p.provaCompleta ? "VIAGGIO · ANTEPRIMA COMPLETA" : "VIAGGIO"}</div>
+        <div class="brand">{p.provaCompleta && !UFFICIALE ? "VIAGGIO · ANTEPRIMA COMPLETA" : "VIAGGIO"}</div>
         <a class="ib ing" href="#/impostazioni" aria-label="Impostazioni"><Icone.impostazioni /></a>
         <div class="tx">
           <h1>Il vostro viaggio, tutto in un posto.</h1>
@@ -30,7 +31,7 @@ export function Benvenuto(p: { provaCompleta?: boolean }) {
           </ul>
           {p.provaCompleta ? <>
             <a class="nb w" href="#/impostazioni">Copia il viaggio dall’app installata</a>
-            <a class="nb g" href="#/crea/1">Crea un viaggio di prova</a>
+            <a class="nb g" href="#/crea/1">{UFFICIALE ? 'Crea un viaggio' : 'Crea un viaggio di prova'}</a>
           </> : <>
             <a class="nb w" href="#/crea/1">Crea il viaggio</a>
             <a class="nb g" href="#/unisciti">Unisciti a un viaggio</a>

@@ -198,6 +198,7 @@ export interface DettagliPostoGoogle {
   menu?: string;
   telefono?: string;
   orari: string[];
+  descrizione?: string; indirizzo?: string; genere?: string; vegetariani?: boolean; musica?: boolean; terrazza?: boolean; prenotabile?: boolean;
   prezzo?: { da?: number; a?: number; valuta: string };
 }
 
@@ -209,15 +210,16 @@ function sitoGoogle(url?: string): string | undefined {
 }
 
 /** Una chiamata solo su gesto esplicito, senza aggiungere questi campi alla lista. */
-export async function dettagliSchedaGoogle(id: string, chiave: string): Promise<DettagliPostoGoogle> {
+export async function dettagliSchedaGoogle(id: string, chiave: string, extra?: { signal: AbortSignal }): Promise<DettagliPostoGoogle> {
   type Prezzo = { units?: string; currencyCode?: string; nanos?: number };
   const dati = await chiama<{
     websiteUri?: string;
+    editorialSummary?: { text?: string }; formattedAddress?: string; primaryTypeDisplayName?: { text?: string }; servesVegetarianFood?: boolean; liveMusic?: boolean; outdoorSeating?: boolean; reservable?: boolean;
     nationalPhoneNumber?: string;
     regularOpeningHours?: { weekdayDescriptions?: string[] };
     priceRange?: { startPrice?: Prezzo; endPrice?: Prezzo };
   }>('https://places.googleapis.com/v1/places/' + encodeURIComponent(id) + '?languageCode=it',
-    chiave, 'websiteUri,nationalPhoneNumber,regularOpeningHours.weekdayDescriptions,priceRange');
+    chiave, 'websiteUri,nationalPhoneNumber,regularOpeningHours.weekdayDescriptions,priceRange' + (extra ? ',editorialSummary,formattedAddress,primaryTypeDisplayName,servesVegetarianFood,liveMusic,outdoorSeating,reservable' : ''), undefined, extra ? AbortSignal.any([extra.signal,AbortSignal.timeout(10_000)]) : undefined);
   const sito = sitoGoogle(dati.websiteUri);
   const menu = sito && /(?:^|\/)(?:menu|menus|etlap|étlap|carta|carte)(?:[\/.?#_-]|$)/i.test(sito) ? sito : undefined;
   const valore = (p?: Prezzo) => {
@@ -231,6 +233,7 @@ export async function dettagliSchedaGoogle(id: string, chiave: string): Promise<
   const prezzo = valuta && /^[A-Z]{3}$/.test(valuta) && (da !== undefined || a !== undefined)
     && (!inizio?.currencyCode || !fine?.currencyCode || inizio.currencyCode === fine.currencyCode) ? { da, a, valuta } : undefined;
   const telefono = dati.nationalPhoneNumber?.trim();
-  return { sito, menu, telefono: telefono && /^[+\d\s()\-./]+$/.test(telefono) ? telefono : undefined,
+  return { sito, menu, ...(extra ? { descrizione: dati.editorialSummary?.text?.trim().slice(0, 500), indirizzo: dati.formattedAddress, genere: dati.primaryTypeDisplayName?.text,
+    vegetariani: dati.servesVegetarianFood, musica: dati.liveMusic, terrazza: dati.outdoorSeating, prenotabile: dati.reservable } : {}), telefono: telefono && /^[+\d\s()\-./]+$/.test(telefono) ? telefono : undefined,
     orari: (dati.regularOpeningHours?.weekdayDescriptions ?? []).filter((x) => !!x.trim()), prezzo };
 }

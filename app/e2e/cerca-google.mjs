@@ -8,7 +8,7 @@ import { resolve, extname, sep } from 'node:path';
 import dati from './giornata-dati.mjs';
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright');
-const dist = resolve('dist');
+const dist = resolve(process.env.DIST_APP ?? 'dist');
 const base = '/budapest-app/anteprima/';
 const mime = { '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html', '.css': 'text/css', '.json': 'application/json' };
 const srv = createServer(async (req, res) => {
@@ -92,13 +92,14 @@ try {
     const errori = [];
     p.on('pageerror', (e) => errori.push(e.message));
     await p.goto(url, { waitUntil: 'networkidle' });
-    await dati({ page: p });
-    await p.evaluate(async (tema) => {
-      const db = await new Promise((ok) => { const r = indexedDB.open('viaggio'); r.onsuccess = () => ok(r.result); });
+    if (process.env.DB_APP) await p.getByRole('link', {name:'Copia il viaggio dall’app installata'}).waitFor();
+    await dati({ page: p, dbNome: process.env.DB_APP });
+    await p.evaluate(async ({ tema, dbNome }) => {
+      const db = await new Promise((ok) => { const r = indexedDB.open(dbNome); r.onsuccess = () => ok(r.result); });
       const imp = await new Promise((ok) => { const s = db.transaction('impostazioni').objectStore('impostazioni').get('principali'); s.onsuccess = () => ok(s.result); });
       await new Promise((ok) => { const tx = db.transaction('impostazioni', 'readwrite'); tx.objectStore('impostazioni').put({ ...imp, tema, chiaveGoogle: 'test-mock' }, 'principali'); tx.oncomplete = ok; });
       db.close();
-    }, tema);
+    }, { tema, dbNome: process.env.DB_APP ?? 'viaggio' });
     await p.goto(url + '#/cerca/2026-12-16/1240', { waitUntil: 'networkidle' });
     await p.reload({ waitUntil: 'networkidle' });
     const click = (name) => p.getByRole('button', { name }).first().click();
@@ -132,7 +133,7 @@ try {
 
     await home();
     await click(/^Mangiare/);
-    await click(/Mostra .* sulla mappa/);
+    await click(/Mostra.*post/);
     await righe.filter({ hasText: 'Bistrot Esempio' }).waitFor();
     const filtroOrari = p.getByRole('checkbox', { name: /Nascondi i chiusi/ });
     assert.equal(await filtroOrari.isChecked(), true);
@@ -167,7 +168,7 @@ try {
     const campo = p.locator('.big input[name=q]');
     await campo.fill('nome: Bistrot Esempio');
     await campo.press('Enter');
-    await click(/Mostra .* sulla mappa/);
+    await click(/Mostra.*post/);
     await righe.filter({ hasText: 'Bistrot Esempio' }).waitFor();
     assert.equal(chiamate.at(-1).textQuery, 'Bistrot Esempio');
     assert.ok(chiamate.at(-1).locationBias.circle);
@@ -180,12 +181,12 @@ try {
 
     await home();
     await click(/^Caffè e dolci/);
-    await click(/Mostra .* sulla mappa/);
+    await click(/Mostra.*post/);
     await righe.filter({ hasText: 'Caffetteria Esempio' }).waitFor();
     assert.equal(await righe.filter({ hasText: 'Bistrot Esempio' }).count(), 0);
     await home();
     await click(/^Bere la sera/);
-    await click(/Mostra .* sulla mappa/);
+    await click(/Mostra.*post/);
     await righe.filter({ hasText: 'Cocktail Bar Esempio' }).click();
     await click('Dettagli e menu');
     await p.getByRole('button', { name: 'Riprova dettagli' }).waitFor();
@@ -203,7 +204,7 @@ try {
     await home();
     await campo.fill('ristorante georgiano');
     await campo.press('Enter');
-    await click(/Mostra .* sulla mappa/);
+    await click(/Mostra.*post/);
     await righe.filter({ hasText: 'Ristorante Quercia' }).waitFor();
     assert.match(await righe.filter({ hasText: 'Ristorante Olmo' }).textContent(), /cucina da verificare/);
     assert.ok(chiamate.some((c) => c.textQuery === 'Georgian restaurant') && chiamate.some((c) => c.textQuery === 'grúz étterem'));
@@ -211,13 +212,13 @@ try {
     await home();
     await campo.fill('ristorante senza glutine');
     await campo.press('Enter');
-    await click(/Mostra .* sulla mappa/);
+    await click(/Mostra.*post/);
     await righe.filter({ hasText: 'Bistrot Esempio' }).waitFor();
     assert.equal(chiamate.at(-1).textQuery, 'ristorante senza glutine');
     await home();
     await campo.fill('ristorante thailandese');
     await campo.press('Enter');
-    await click(/Mostra .* sulla mappa/);
+    await click(/Mostra.*post/);
     await righe.filter({ hasText: 'Thai di prova vicino' }).waitFor();
     assert.equal(await righe.filter({ hasText: 'Ungherese da escludere' }).count(), 0);
     assert.equal(await righe.filter({ hasText: 'Thai di prova lontano' }).count(), 0);
@@ -237,7 +238,7 @@ try {
     await p.waitForFunction(() => !!document.querySelector('.res') && !document.body.textContent.includes('Aggiorno i posti…'));
     assert.equal(chiamate.at(-1).locationRestriction.circle.center.latitude, 47.4945);
     assert.equal(chiamate.at(-1).locationRestriction.circle.radius, 6600);
-    await click('Cerca sul web con la guida');
+    await click('Chiedi alla guida altri posti in città');
     await p.getByRole('heading', { name: 'Guida turistica' }).waitFor();
     await p.getByText('Guida in modalità prova', { exact: false }).waitFor();
 

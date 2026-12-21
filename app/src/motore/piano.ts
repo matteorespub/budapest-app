@@ -2,6 +2,7 @@
 // Il codice calcola orari, spostamenti, pasti e controlli; l'AI propone soltanto l'ordine delle cose.
 // Nessuna funzione qui modifica il piano salvato: si calcola un piano nuovo, si mostra cosa cambia, poi si decide.
 
+import type { CambioSulPosto } from './sul-posto';
 import { distanzaKm } from './mappe';
 
 export type TipoLuogo = 'monumento' | 'vista' | 'museo' | 'chiesa' | 'terme' | 'mercato' | 'passeggiata' | 'spettacolo' | 'locale' | 'altro';
@@ -45,12 +46,13 @@ export interface Voce {
   testo?: string;
   durata: number;
   bloccata?: number; // orario fisso in minuti
+  nonPrima?: number; // limite inferiore per una nuova tappa decisa sul posto, non è un orario fisso
   sera?: boolean; // va dopo cena (locali, spettacoli, passeggiate serali)
   /** è il pranzo o la cena (un locale scelto in Cerca): il motore non aggiunge il pasto libero */
   pasto?: 'pranzo' | 'cena';
 }
 
-export interface Giorno { data: string; titolo: string; tema?: string; voci: Voce[] }
+export interface Giorno { data: string; titolo: string; tema?: string; voci: Voce[]; cambiSulPosto?: CambioSulPosto[] }
 
 /** Compatibilità con i pasti liberi creati dal consulente nelle versioni precedenti. */
 export function tipoPasto(v: Voce): 'pranzo' | 'cena' | undefined {
@@ -128,6 +130,7 @@ export interface ContestoGiorno {
   finestra?: { da?: number; a?: number };
   /** Ore con pioggia probabile (0-23), dal meteo. */
   pioggia?: number[];
+  riparti?: { ora: number; punto?: Punto; pranzoFatto?: boolean };
   percorsi?: (a: Punto, b: Punto) => PercorsiNoti | undefined;
 }
 
@@ -173,15 +176,16 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
   const piove = (t: number) => !!c.pioggia?.includes(Math.floor(t / 60) % 24);
   let minutiPiedi = 0, minutiMezzi = 0;
   const fine = c.finestra?.a;
-  let cur = Math.max(c.criteri.inizio, c.finestra?.da ?? 0);
-  let pos: Punto = c.alloggio;
-  let pranzo = !c.criteri.pranzo || cur >= 15 * 60 || voci.some(v => tipoPasto(v) === 'pranzo');
+  let cur = Math.max(c.criteri.inizio, c.finestra?.da ?? 0, c.riparti?.ora ?? 0);
+  let pos: Punto = c.riparti?.punto ?? c.alloggio;
+  let partenzaIgnota = !!c.riparti && !c.riparti.punto;
+  let pranzo = c.riparti?.pranzoFatto || !c.criteri.pranzo || cur >= 15 * 60 || voci.some(v => tipoPasto(v) === 'pranzo');
   let cena = !c.criteri.cena || voci.some(v => tipoPasto(v) === 'cena');
 
   if (fine !== undefined && voci.length && fine <= cur) {
     avvisi.push({ testo: 'In questo giorno non c\'è tempo libero prima della partenza.', grave: true });
   }
-  righe.push({ t: 'casa', ora: cur, testo: c.finestra?.da !== undefined && c.finestra.da > c.criteri.inizio ? 'Dopo l\'arrivo in alloggio' : 'Partenza dall\'alloggio' });
+  righe.push({ t: 'casa', ora: cur, testo: c.riparti ? (c.riparti.punto ? 'Ripartenza dalla posizione attuale' : 'Ripartenza: posizione non indicata') : c.finestra?.da !== undefined && c.finestra.da > c.criteri.inizio ? 'Dopo l\'arrivo in alloggio' : 'Partenza dall\'alloggio' });
 
   const pasto = (tipo: 'pranzo' | 'cena') => {
     const inizio = Math.max(r5(cur), tipo === 'pranzo' ? 12 * 60 : 19 * 60);
@@ -206,6 +210,11 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     const l = v.luogoId ? c.luoghi[v.luogoId] : undefined;
     const dove: Punto = l ?? pos;
     const nome = nomeVoce(v, c.luoghi);
+    // Un impegno fisso già trascorso resta nello storico, non viene spostato né marcato come fatto.
+    if (c.riparti && v.bloccata !== undefined && v.bloccata + v.durata <= c.riparti.ora) {
+      righe.push({ t: 'voce', ora: v.bloccata, fine: v.bloccata + v.durata, voce: v, luogo: l, n: i + 1 });
+      orari[v.id] = v.bloccata; return;
+    }
     if (v.luogoId && !l) avvisi.push({ voceId: v.id, testo: `Una voce del giorno punta a un luogo tolto dal parco.`, grave: true });
     // i pasti cadono tra una cosa e l'altra, dove vi trovate
     if (v.pasto === 'pranzo') pranzo = true;
@@ -218,9 +227,13 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
     if (!cena && (cur >= 18 * 60 + 45 || v.sera) && v.bloccata === undefined) { pasto('cena'); cena = true; }
 
     const partenza = cur;
-    const viaggio = vai(dove, nome, partenza);
+    const viaggio = partenzaIgnota ? 0 : vai(dove, nome, partenza);
+    if (partenzaIgnota && l) {
+      avvisi.push({ voceId: v.id, testo: `Il tempo per raggiungere ${nome} non è incluso: indica la posizione o controlla Moovit.`, grave: false });
+      partenzaIgnota = false;
+    }
     const arrivo = r5(cur + viaggio);
-    let t = arrivo;
+    let t = Math.max(arrivo, v.nonPrima ?? 0);
     const oggi = l ? orariDel(l, gs) : null;
     if (oggi && oggi.length && !oggi.some((o) => t >= o.apre && t < o.chiude)) {
       // con orari spezzati (10-13, 15-18) si aspetta la prossima apertura, non solo la prima del giorno
@@ -263,7 +276,7 @@ export function calcolaGiorno(voci: Voce[], c: ContestoGiorno): Calcolo {
   if (!cena && cur <= 21 * 60 + 30 && (fine === undefined || fine >= 20 * 60 + 30)) { pasto('cena'); cena = true; }
   let rientro: number | null = null;
   if (voci.length || righe.some((r) => r.t === 'pasto')) {
-    const ritorno = vai(c.alloggio, c.alloggio.nome, cur);
+    const ritorno = partenzaIgnota ? 0 : vai(c.alloggio, c.alloggio.nome, cur);
     rientro = r5(cur + ritorno);
     righe.push({ t: 'casa', ora: rientro, testo: 'Rientro in alloggio' });
     if (fine !== undefined && rientro > fine) avvisi.push({ testo: `Rientrereste alle ${hm(rientro)}, ma dovete lasciare l'alloggio alle ${hm(fine)}.`, grave: true });
@@ -314,7 +327,11 @@ export function cosaCambia(
     if ((a?.titolo ?? '') !== (b?.titolo ?? '') || (a?.tema ?? '') !== (b?.tema ?? '')) {
       if (a && b) righe.push({ data, tipo: 'titolo', nome: 'Titolo del giorno', testo: `${a.titolo} → ${b.titolo}` });
     }
-    if (JSON.stringify(a?.voci) === JSON.stringify(b?.voci) && JSON.stringify(xa.criteri) === JSON.stringify(xb.criteri)) continue;
+    if (JSON.stringify(a?.cambiSulPosto) !== JSON.stringify(b?.cambiSulPosto) && b?.cambiSulPosto?.length) {
+      const ultimo = b.cambiSulPosto[b.cambiSulPosto.length - 1];
+      righe.push({ data, tipo: 'titolo', nome: 'Cambio di programma', testo: [ultimo.fatto && `Già fatto: ${ultimo.fatto}`, ultimo.rinviata && `Non svolta: ${ultimo.rinviata.nome}`, ultimo.pranzoFatto && 'Pranzo già fatto', `Ripartenza alle ${hm(ultimo.ora)}`].filter(Boolean).join(' · ') });
+    }
+    if (JSON.stringify(a?.cambiSulPosto) === JSON.stringify(b?.cambiSulPosto) && JSON.stringify(xa.riparti) === JSON.stringify(xb.riparti) && JSON.stringify(a?.voci) === JSON.stringify(b?.voci) && JSON.stringify(xa.criteri) === JSON.stringify(xb.criteri)) continue;
     const ca = calcolaGiorno(a?.voci ?? [], xa), cb = calcolaGiorno(b?.voci ?? [], xb);
     const voceDi = (k: string, g?: Giorno) => g?.voci.find((v) => v.id === k);
     const nome = (k: string, g?: Giorno) => (k === 'pranzo' ? 'Pranzo' : k === 'cena' ? 'Cena' : nomeVoce(voceDi(k, g)!, xb.luoghi));

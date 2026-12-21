@@ -146,3 +146,10 @@
 @media (max-width: 359px) { .cr .affina span { display: none } .cr .affina { padding: 0 12px } }
 .cr .u-riga { background: none }
 .cr .u-riga.attiva { background: var(--sf2) }
+
+.cr .cr-menu { margin-block: 18px; min-width: 0; }
+.cr .cr-menu h3, .cr .cr-menu h4 { margin: 0 0 6px; }
+.cr .cr-menu-locali { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin-top: 12px; }
+.cr .cr-menu-locale { padding: 12px; border: 1px solid currentColor; border-color: color-mix(in srgb, currentColor 20%, transparent); border-radius: 12px; min-width: 0; overflow-wrap: anywhere; }
+.cr .cr-menu-locale .piatti > div { gap: 12px; }
+.cr .cr-menu-locale .num { max-width: 110px; text-align: right; }

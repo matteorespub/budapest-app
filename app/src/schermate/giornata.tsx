@@ -8,7 +8,7 @@ import { fotoStatica } from '../ui/foto-luoghi';
 import { DaSapere } from './avvisi';
 import { Mappa, type Segnaposto, type Tratto } from '../ui/mappa';
 import { Icone, iconaMezzo } from '../ui/icone';
-import { Prova, Testata, Tasto, Firma, BarraAssistente, RigaLuogo, Piede, Foglio, Vuoto } from '../ui/sistema';
+import { Prova, Testata, Tasto, Firma, RigaLuogo, Foglio, Vuoto } from '../ui/sistema';
 import { calcolaGiorno, cosaCambia, hm, durataTesto, nomeVoce, NOMI_GIORNO, giornoSettimana, type Riga, type Voce, type Giorno, type Cambio, type Luogo, type PercorsiNoti, type Punto, type Linea, type Calcolo } from '../motore/piano';
 import { conAnticipo, statoAdesso, prossimaVoce, spostVerso, ultimaVoce, momenti, daSapere, statoTransito, durata, fineRiga, ANTICIPO, CAMBIO_GIORNO, giornoInCorso, type StatoGiornata } from '../motore/giornata';
 import { catena, nomePosto } from '../motore/catena';
@@ -16,6 +16,8 @@ import { scalo } from '../motore/aeroporti';
 import { controllaCatena, type Tratta } from '../motore/logistica';
 import { istante, oraIn, sposta, notti } from '../motore/date';
 import { SoluzioniMezzi, IndicazioniPiedi } from '../ui/mezzi-pigro';
+import { cercaDestinazione, cambiInChiaro, posizioneSulPosto } from '../motore/sul-posto';
+import { indicazioniMoovit } from '../motore/link-trasporti';
 import { distanzaKm } from '../motore/mappe';
 import { albaTramonto } from '../motore/tramonto';
 import { temaDa } from '../motore/tema';
@@ -105,7 +107,7 @@ function usePercorsiGiorno(ctx: CtxPrepara | null, voci: Voce[], data: string): 
     let vivo = true;
     (async () => {
       const c = calcolaGiorno(voci, ctx.contesto(data));
-      const coppie = c.righe.filter((r): r is Extract<Riga, { t: 'spost' }> => r.t === 'spost').map((r) => ({ a: r.da, b: r.a, ora: r.ora }));
+      const coppie = c.righe.filter((r): r is Extract<Riga, { t: 'spost' }> => r.t === 'spost' && r.da !== posizioneSulPosto(ctx.v.id, data)?.punto).map((r) => ({ a: r.da, b: r.a, ora: r.ora }));
       const mm = new Map<string, PercorsiNoti>();
       if (vivo) setM(new Map(mm));
       const g = ctx.imp.chiaveGoogle;
@@ -205,14 +207,13 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
     const succ = v.al > data ? [sposta(data, 1)] : [];
     const meteoD = ctx!.meteo?.giorni.find((x) => x.data === data);
     const tappe = tappeDi(ctx!, [data, ...succ]).filter((x) => x.data !== data || !x.fine || x.fine >= hm(t));
-    return { assistente: 'guida', citta: ctx!.dest.nome, dove: 'Adesso, durante il viaggio', memoria: `adesso:${data}`, data, ora: hm(t), giorni: ctx!.giorni,
+    return { assistente: 'guida', citta: ctx!.dest.nome, dove: 'Adesso, durante il viaggio', memoria: `adesso:${data}`, data, ora: hm(t), giorni: ctx!.giorni, cambiReali: cambiInChiaro(g),
       stato: ({ vuoto: 'giornata libera', prima: 'prima di uscire', spost: 'in viaggio verso una tappa', rientro: 'rientro in alloggio', voce: 'a una tappa', attesa: 'in attesa di entrare', pasto: 'pausa per mangiare', libero: 'tempo libero', sera: 'sera, in alloggio' } as const)[stato.tipo],
       qui: qui?.luogo ? { id: qui.voce.id, nome: qui.luogo.nome } : null, tappe,
       meteo: meteoFasce(meteoD as Parameters<typeof meteoFasce>[0]),
       vincoli: calc ? calc.avvisi.map((a) => a.testo).slice(0, 4) : [],
-      parco: parcoDi(ctx!, qui?.luogo ?? (nx?.luogo ?? ctx!.alloggio), data).slice(0, 8), preferenze: preferenzeDi(ctx!) };
+      parco: parcoDi(ctx!, posizioneSulPosto(ctx!.v.id, data)?.punto ?? qui?.luogo ?? (nx?.luogo ?? ctx!.alloggio), data).slice(0, 8), preferenze: preferenzeDi(ctx!) };
   };
-  function chiedi(q: string) { setSh({ k: 'turno' }); tg.invia(q); }
   function azioneGuida(r: RispostaGuida) {
     const voce = calc?.righe.find((x): x is RigaV => x.t === 'voce' && (x.voce.id === r.luogo_id || x.luogo?.id === r.luogo_id));
     if (r.azione === 'salta' && voce) salta(voce);
@@ -252,6 +253,10 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
       {anteprima && <Selettore v={v} ctx={ctx} data={data} t={t} prova={!!prova} />}
       <div class="u-pagina pg">
         {corpo}
+        {!!g?.cambiSulPosto?.length && <div class="detto"><h3>Cambio di programma</h3>{cambiInChiaro(g).map((c) => <p class="u-sec">{c}</p>)}
+          {nx?.luogo && <a class="u-tasto sec largo" href={cercaDestinazione(data, nx.luogo.id)}>Indicazioni per {nx.luogo.nome}</a>}
+        </div>}
+        {g && <a class="u-tasto sec largo" href={`#/prepara/giorno/${data}`}>Modifica questa giornata in Prepara</a>}
         <DaSapere oggi={data} altri={av} Ic={GI} />{/* avvisi della Sentinella prima, al massimo due in tutto (fetta 6) */}
         {calc && !transito && stato.tipo !== 'sera' && stato.tipo !== 'vuoto' && <>
           <div class="sec"><h3>Oggi</h3><span class="num">{fatti} di {totV} fatte</span></div>
@@ -260,10 +265,10 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
         {meteoG?.ore && !transito && stato.tipo !== 'sera' && <MeteoOre ore={meteoG.ore} t={t} tram={tram} />}
         {!meteoG && !transito && stato.tipo !== 'sera' && <p class="u-did ad-fonte">Meteo non disponibile adesso: lo riprovo quando c'è rete.</p>}
         <p class="u-did ad-fonte">{perc.size ? '' : 'Tempi a piedi e coi mezzi stimati in linea retta. '}Meteo Open-Meteo · mappa © OpenStreetMap.</p>
-        <Piede><div class="foot"><BarraAssistente ruolo="guida" segnaposto="Chiedete alla Guida…" etichetta="Chiedete alla Guida" onInvia={chiedi} /></div></Piede>
+        <Tasto tipo="sec" largo onClick={() => setSh({ k: 'turno' })}>Chiedi della giornata</Tasto>
       </div>
-      {sh && <Foglio classe="sheet ad-foglio" etichetta={sh.k === 'turno' ? 'Conversazione con la Guida' : titoloFoglio || 'Guida'} titolo={titoloFoglio || undefined} chiudi={() => setSh(null)}
-        piede={sh.k === 'luogo' ? <div class="u-fila">{sh.r.luogo && <Tasto onClick={() => setSh({ k: 'racconto', l: sh.r.luogo! })}>Racconto della Guida</Tasto>}<Tasto tipo="sec" icona={Icone.mappa} onClick={() => { const s = calc && spostVerso(calc, sh.r); setSh(null); setPiena(s ?? 'giorno'); }}>Indicazioni</Tasto></div>
+      {sh && <Foglio classe="sheet ad-foglio" etichetta={sh.k === 'turno' ? 'Conversazione con la Guida' : titoloFoglio || 'Guida'} titolo={titoloFoglio || undefined} chiudi={() => { if (sh.k === 'turno') tg.chiudi(); setSh(null); }}
+        piede={sh.k === 'luogo' ? <div class="u-fila">{sh.r.luogo && <a class="u-tasto sec" href={cercaDestinazione(data, sh.r.luogo.id)}>Apri in Cerca e Moovit</a>}{sh.r.luogo && <Tasto onClick={() => setSh({ k: 'racconto', l: sh.r.luogo! })}>Racconto della Guida</Tasto>}<Tasto tipo="sec" icona={Icone.mappa} onClick={() => { const s = calc && spostVerso(calc, sh.r); setSh(null); setPiena(s ?? 'giorno'); }}>Indicazioni</Tasto></div>
           : sh.k === 'cerca' ? <a class="u-tasto pri largo" href="#/cerca">Apri Cerca</a>
           : sh.k === 'idea' ? <Tasto largo onClick={() => { const dopo = calc ? ultimaVoce(calc, t) : undefined; const i = dopo ? g!.voci.findIndex((x) => x.id === dopo.voce.id) + 1 : 0; const nv = [...g!.voci]; nv.splice(i, 0, { id: Math.random().toString(36).slice(2, 10), luogoId: sh.l.id, durata: sh.l.durata }); proponi(nv, `Aggiungere ${sh.l.nome} adesso?`, `${sh.l.nome} aggiunto a oggi`); }}>Aggiungilo adesso</Tasto>
           : sh.k === 'cambia' && (sh.c.righe.length || sh.c.nuoviAvvisi.length) ? (prova ? <Tasto tipo="sec" largo onClick={() => setSh(null)}>Solo prova: il piano non cambia</Tasto>
@@ -279,7 +284,7 @@ export function Giornata(p: { dati: Dati; imp: Impostazioni; salva: Salva; hash:
           {!sh.r && !sh.err && <p class="u-sec" role="status">Ci penso…</p>}
           {sh.err && <p class="u-nota warn"><Icone.avviso /><span>{sh.err}</span></p>}
           {sh.r && <><Firma ruolo="guida" /><p class="u-detto">{sh.r.risposta}</p>{sh.r.azione && <div class="u-fila" style="margin-top:16px"><Tasto onClick={() => azioneGuida(sh.r!)}>{sh.r.bottone ?? 'Vai'}</Tasto><Tasto tipo="sec" onClick={() => setSh(null)}>Lascia così</Tasto></div>}</>}</>}
-        {sh.k === 'turno' && <VistaTurno ruolo="guida" t={tg} anteprima={(ops, q) => { const a = anteprimaPiano(ctx, ops, q, data); return a && prova ? { ...a, conferma: async () => { toast('Solo prova: il piano non cambia'); } } : a; }} onCriterio={(c) => annotaCriterio(ctx, c)} />}
+        {sh.k === 'turno' && <><p class="u-sec">Per un dubbio su quello che hai in programma oggi. Per cercare un posto o chiedere della città, usa <a href="#/cerca">Cerca</a>.</p><VistaTurno ruolo="guida" segnaposto="Chiedete alla Guida" t={tg} anteprima={(ops, q) => { const a = anteprimaPiano(ctx, ops, q, data); return a && prova ? { ...a, conferma: async () => { toast('Solo prova: il piano non cambia'); } } : a; }} onCriterio={(c) => annotaCriterio(ctx, c)} /></>}
         {sh.k === 'idea' && <><div class="ad-foto"><Foto nome={sh.l.nome} fotoId={sh.l.foto?.id} /></div><p class="u-sec num">{sh.min} min a piedi da qui · {durataTesto(sh.l.durata)}</p>{sh.l.nota && <p class="u-detto">{sh.l.nota}</p>}</>}
       </Foglio>}
       {piena && <MappaPiena ctx={ctx} calc={calc} piena={piena} io={io} t={t} nomeR={nomeR} data={data} chiudi={() => setPiena(null)} />}
@@ -596,15 +601,18 @@ function MappaPiena(p: { ctx: CtxPrepara; calc: Calcolo | null; piena: RigaS | '
   const r = p.piena;
   const casa = p.calc.righe[p.calc.righe.indexOf(r) + 1]?.t === 'casa';
   const verso = casa ? 'casa' : r.verso;
+  const gps = posizioneSulPosto(p.ctx.v.id, p.data);
+  const moovit = indicazioniMoovit(p.ctx.dest.id, r.a, verso);
   return <div class="mfull2"><Mappa punti={puntiTratto(p.io, r, casa)} tratti={[trattoDi(p.io, r)]} interattiva etichetta={`Percorso verso ${verso}`} altezza="100%" />
     <div class="bar"><button class="u-icona piena" aria-label="Chiudi" onClick={p.chiudi}><Icone.chiudi /></button><span class="t">Verso {verso}</span></div>
     <div class="pan"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><b class="pt2">{r.s.minuti} min {r.s.modo === 'mezzi' ? (r.s.linee?.length ? `con ${r.s.linee.map((l) => l.nome).join(' e ')}` : 'con i mezzi') : 'a piedi'}</b><span class="u-sec num">arrivo {hm(Math.max(p.t, r.ora) + r.s.minuti)}</span></div>
       <Passi s={r} t={p.t} verso={verso} />
-      {r.s.modo === 'piedi' && <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse('piedi')}>Indicazioni a piedi, passo passo</button>}
-      <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse('mezzi')}>Tutte le corse dei mezzi, con gli orari</button>
+      {moovit && <a class="u-tasto pri largo" href={moovit}>Indicazioni con Moovit</a>}
+      {!gps && r.s.modo === 'piedi' && <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse('piedi')}>Indicazioni a piedi, passo passo</button>}
+      {!gps && <button class="u-tasto sec largo" style="margin-top:10px" onClick={() => setCorse('mezzi')}>Tutte le corse dei mezzi, con gli orari</button>}
       <div class="u-did" style="margin-top:8px">{r.s.fonte === 'google' ? 'Percorso di Google.' : 'Tracciato in linea retta e tempo stimato: con la chiave di Google, percorso e linee vere.'}</div></div>
-    {corse === 'piedi' && <Foglio etichetta="Percorso a piedi" chiudi={() => setCorse(false)}><IndicazioniPiedi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} /></Foglio>}
-    {corse === 'mezzi' && <Foglio etichetta="Corse dei mezzi" chiudi={() => setCorse(false)}><SoluzioniMezzi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} fuso={p.ctx.dest.fuso} quando={{ parti: istante(p.data, hm(Math.max(p.t, r.ora) % (24 * 60)), p.ctx.dest.fuso) }} citta={p.ctx.dest} imp={p.ctx.imp} /></Foglio>}</div>;
+    {!gps && corse === 'piedi' && <Foglio etichetta="Percorso a piedi" chiudi={() => setCorse(false)}><IndicazioniPiedi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} /></Foglio>}
+    {!gps && corse === 'mezzi' && <Foglio etichetta="Corse dei mezzi" chiudi={() => setCorse(false)}><SoluzioniMezzi chiave={p.ctx.imp.chiaveGoogle} da={p.io} a={r.a} daNome="Dove siete" aNome={verso} fuso={p.ctx.dest.fuso} quando={{ parti: istante(p.data, hm(Math.max(p.t, r.ora) % (24 * 60)), p.ctx.dest.fuso) }} citta={p.ctx.dest} imp={p.ctx.imp} /></Foglio>}</div>;
 }
 
 
